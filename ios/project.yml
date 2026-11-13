@@ -28,6 +28,13 @@ targets:
         CFBundleDisplayName: Backlot Loader
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
+        # One window, made by SceneDelegate (iOS ends apps that don't use scenes).
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
         UIApplicationSupportsIndirectInputEvents: true
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
