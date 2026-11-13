@@ -73,20 +73,23 @@ and pay at 06:00), or **free plow** as a setting.
 
 ## iOS app status
 
-Set up, never built. Tomas has a Mac with Xcode and a developer account. To build:
+Builds and runs on Tomas's iPhone (TapZilla). Signing is in `ios/project.yml`: team
+`K6VJLG2HHY` (Tomas Jonsson, Individual), bundle ID `io.jonsson.backlotloader`, automatic signing.
+To build and install from the command line on the Mac:
 
 ```sh
-git clone git@github.com:zooper/tractor-game.git && cd tractor-game/ios
-brew install xcodegen && xcodegen generate && open BacklotLoader.xcodeproj
+cd ios && xcodegen generate
+xcodebuild -project BacklotLoader.xcodeproj -scheme BacklotLoader -configuration Debug \
+  -destination 'id=<device UDID>' -derivedDataPath build -allowProvisioningUpdates build
+xcrun devicectl device install app --device <device UDID> build/Build/Products/Debug-iphoneos/BacklotLoader.app
+xcrun devicectl device process launch --device <device UDID> io.jonsson.backlotloader
 ```
 
-Then set the team and bundle ID in Signing & Capabilities and run on the phone.
-`xcodegen generate` overwrites them, so they should go into `ios/project.yml`: `DEVELOPMENT_TEAM`
-and `PRODUCT_BUNDLE_IDENTIFIER` (placeholder `com.example.backlotloader`). We are waiting for
-Tomas's Team ID and chosen bundle ID.
+`xcrun devicectl list devices` shows the UDID. Not done yet: a TestFlight upload, which needs an
+App Store Connect app record for the bundle ID.
 
-Unverified on a device: that it builds first time, IndexedDB saves on the `app://` scheme,
-controllers in WKWebView, haptics, audio, and performance compared with Safari.
+Unverified on a device: IndexedDB saves on the `app://` scheme, controllers in WKWebView,
+haptics, audio, and performance compared with Safari.
 
 ## Known limitations
 
@@ -104,8 +107,7 @@ controllers in WKWebView, haptics, audio, and performance compared with Safari.
 
 ## Next plans
 
-1. **First iOS build on Tomas's Mac.** Fix build errors, put the team and bundle ID in
-   `project.yml`, then check saves, controllers, haptics, audio and performance in the app.
+1. **Check the iOS app on the phone:** saves, controllers, haptics, audio and performance.
 2. **Play-test and tune balance:** snowfall, shift pay, garage prices, the pit day length and
    customer rate, pile sizes and plant output rates.
 3. **Gravel pit depth:** let a plant's program be chosen, turn the boulder trade and big-bag

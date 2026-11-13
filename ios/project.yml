@@ -3,7 +3,7 @@
 # copies the web game into the app (copy-web.sh), so every change to the game lands in both.
 name: BacklotLoader
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: io.jonsson
   deploymentTarget:
     iOS: "15.0"
   createIntermediateGroups: true
@@ -14,7 +14,8 @@ settings:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-    DEVELOPMENT_TEAM: ""   # your Apple developer team ID, or pick it under Signing & Capabilities
+    DEVELOPMENT_TEAM: K6VJLG2HHY   # Tomas Jonsson (Individual)
+    CODE_SIGN_STYLE: Automatic
 targets:
   BacklotLoader:
     type: application
@@ -46,7 +47,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.backlotloader
+        PRODUCT_BUNDLE_IDENTIFIER: io.jonsson.backlotloader
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     postBuildScripts:
       - name: Copy the web game into the app
