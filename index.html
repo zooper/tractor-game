@@ -3575,6 +3575,12 @@ function boot(SCN, bootData, opts = {}) {
       const len = Math.hypot(x1 - x0, z1 - z0), m4 = new T.Matrix4().makeRotationY(Math.atan2(x1 - x0, z1 - z0)).setPosition((x0 + x1) / 2, y0, (z0 + z1) / 2);
       vBox(VM.white, 0.12, 1.15, len, 0, 0.58, 0, m4); vBox(VM.redP, 0.14, 0.16, len, 0, 1.08, 0, m4); vBox(VM.timber, 0.16, 0.1, len, 0, 0.12, 0, m4);
       vill.boards.push([x0, z0, x1, z1]);
+      // the ground under the boards counts as a wall (like a building): snow doesn't slide through it
+      for (let j = Math.floor((Math.min(z0, z1) - 0.6 + HALF) / CS); j <= Math.ceil((Math.max(z0, z1) + 0.6 + HALF) / CS); j++)
+        for (let i = Math.floor((Math.min(x0, x1) - 0.6 + HALF) / CS); i <= Math.ceil((Math.max(x0, x1) + 0.6 + HALF) / CS); i++) {
+          const k = idx(i, j); if (distSeg(wx(i), wz(j), x0, z0, x1, z1) > CS * 0.6) continue;
+          kind[k] = 7; h[k] = gnd[k]; dirtyRow(k);
+        }
     }
     for (const s of [-1, 1]) {
       const m4 = new T.Matrix4().makeRotationY(s > 0 ? -Math.PI / 2 : Math.PI / 2).setPosition(R.x + s * (hw - 2.2), y0, R.z);
@@ -5346,7 +5352,7 @@ function boot(SCN, bootData, opts = {}) {
     if (B.v !== 0) {
       const ny = B.yaw + B.v * Math.tan(B.steer) / 1.6 * dt, nx = B.x + Math.sin(ny) * B.v * dt, nz = B.z + Math.cos(ny) * B.v * dt;
       const hitAt = (x, z, y) => blowerPts(x, z, y).some(([a, b]) => obstacleHit(a, b, 0.72 * jamR('blower'), 'blower'));
-      const hitB = hitAt(nx, nz, ny) && !hitAt(B.x, B.z, B.yaw); if (act) jamTick('blower', hitB, !!thr, dt);
+      const hitB = hitAt(nx, nz, ny) && !hitAt(B.x, B.z, B.yaw) || crossesBoards(blowerPts(B.x, B.z, B.yaw), blowerPts(nx, nz, ny)); if (act) jamTick('blower', hitB, !!thr, dt);
       if (hitB) { thump(0.05); B.v *= -0.2; }
       else { B.x = nx; B.z = nz; B.yaw = ny; B.spin += B.v * dt / 0.36; }
     }
@@ -5470,7 +5476,7 @@ function boot(SCN, bootData, opts = {}) {
     if (S.v !== 0) {
       const ny = S.yaw + S.v * Math.tan(S.steer) / 4.8 * dt, nx = S.x + Math.sin(ny) * S.v * dt, nz = S.z + Math.cos(ny) * S.v * dt;
       const hitAt = (x, z, y) => saltPts(x, z, y).some(([a, b]) => obstacleHit(a, b, 1.25 * jamR('salt'), 'salt'));
-      const hitS = hitAt(nx, nz, ny) && !hitAt(S.x, S.z, S.yaw); if (active) jamTick('salt', hitS, !!thr, dt);
+      const hitS = hitAt(nx, nz, ny) && !hitAt(S.x, S.z, S.yaw) || crossesBoards(saltPts(S.x, S.z, S.yaw), saltPts(nx, nz, ny)); if (active) jamTick('salt', hitS, !!thr, dt);
       if (hitS) { thump(0.08); S.v *= -0.2; }
       else { S.x = nx; S.z = nz; S.yaw = ny; S.spin += S.v * dt / 0.55; }
     }
@@ -6333,6 +6339,21 @@ function boot(SCN, bootData, opts = {}) {
   const _v = new T.Vector3(), _n = new T.Vector3(), _p0 = new T.Vector3(), _inv = new T.Matrix4(), _l = new T.Vector3();
   let prevEdge = new T.Vector3();
 
+  // Kvarnby's rink boards are a wall for pushed snow: a push from (sx, sz) that would land across a board stays on
+  // this side (and so piles up against the boards)
+  function crossesBoard(sx, sz, tx, tz) {
+    if (!VILLAGE || !vill.boards.length) return false;
+    for (const [x0, z0, x1, z1] of vill.boards) {
+      const d1x = tx - sx, d1z = tz - sz, d2x = x1 - x0, d2z = z1 - z0, den = d1x * d2z - d1z * d2x;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((x0 - sx) * d2z - (z0 - sz) * d2x) / den, u = ((x0 - sx) * d1z - (z0 - sz) * d1x) / den;
+      if (t >= 0 && t <= 1 && u >= -0.02 && u <= 1.02) return true;
+    }
+    return false;
+  }
+  // a machine may wriggle free of what it is touching, but never through a board: no point of it may cross one
+  const crossesBoards = (from, to) => VILLAGE && from.some(([x, z], i) => crossesBoard(x, z, to[i][0], to[i][1]));
+  const pushTo = (sx, sz, tx, tz, vol, packing, m) => crossesBoard(sx, sz, tx, tz) ? depositAt(sx, sz, vol, packing, m) : depositAt(tx, tz, vol, packing, m);
   function depositAt(x, z, vol, packing, m) {
     const fx = clamp((x + HALF) / CS, 3, N - 4), fz = clamp((z + HALF) / CS, 3, N - 4);
     const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, k = j * ROW + i, dh = vol / A;
@@ -6393,6 +6414,7 @@ function boot(SCN, bootData, opts = {}) {
     const fling = clamp((Math.abs(L.v) - 0.8) / 5.2, 0, 1), packed = lerp(1, 0.1, fling);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = j * ROW + i; if (kind[k] >= 7) continue;
+      if (VILLAGE && crossesBoard(L.x, L.z, wx(i), wz(j))) continue; // a blade reaching over the rink's boards
       const x = wx(i), z = wz(j), rx = x - _e1.x, rz = z - _e1.z;
       const t = (rx * dx + rz * dz) / len, d = rx * _pf.x + rz * _pf.z;
       if (t < 0 || t > 1 || d < -0.1 || d > 0.6) continue;
@@ -6400,14 +6422,14 @@ function boot(SCN, bootData, opts = {}) {
       if (ex <= 0.004) continue;
       const em = mat ? mat[k] : undefined;
       h[k] -= ex; disturb(k);
-      if (sx === 0 && sz === 0) depositAt(x + _pf.x * 0.75, z + _pf.z * 0.75, ex * A, packed, em);
+      if (sx === 0 && sz === 0) pushTo(x, z, x + _pf.x * 0.75, z + _pf.z * 0.75, ex * A, packed, em);
       else {
         const tx = x + sx * 0.8 + _pf.x * 0.3, tz = z + sz * 0.8 + _pf.z * 0.3;
         const td = ((tx - _e1.x) * dx + (tz - _e1.z) * dz) / len;
         if (td < -0.02 || td > 1.02) {
           if (fling < 0.12 || parts.length >= MAXP - 4) {
             // slow: it rolls off the end and drops right there, so the windrow stays narrow and tall
-            depositAt(tx + sx * 0.3 + (Math.random() - 0.5) * 0.12, tz + sz * 0.3 + (Math.random() - 0.5) * 0.12, ex * A, packed, em);
+            pushTo(x, z, tx + sx * 0.3 + (Math.random() - 0.5) * 0.12, tz + sz * 0.3 + (Math.random() - 0.5) * 0.12, ex * A, packed, em);
           } else {
             // faster: thrown out further, higher and more scattered, so it lands in a wider, lower band
             for (let q = 0; q < 3; q++) {
@@ -6416,10 +6438,10 @@ function boot(SCN, bootData, opts = {}) {
               const jit = (Math.random() - 0.5) * lerp(0.3, 1.2, fling);
               parts.push({ x: tx, y: h[k] + 0.25 + Math.random() * 0.25, z: tz,
                 vx: sx * sp + _pf.x * fwd - sz * jit + hx * L.v * 0.6, vy: lerp(0.6, 1.8, fling) * (0.6 + Math.random() * 0.8),
-                vz: sz * sp + _pf.z * fwd + sx * jit + hz * L.v * 0.6, vol: ex * A / 3, r: Math.random() * 6, pack: packed, m: em });
+                vz: sz * sp + _pf.z * fwd + sx * jit + hz * L.v * 0.6, vol: ex * A / 3, r: Math.random() * 6, pack: packed, m: em, ox: x, oz: z });
             }
           }
-        } else depositAt(tx, tz, ex * A, packed, em);
+        } else pushTo(x, z, tx, tz, ex * A, packed, em);
       }
       pushed += ex * A;
     }
@@ -6462,6 +6484,7 @@ function boot(SCN, bootData, opts = {}) {
       const cells = []; let pen = 0;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const k = j * ROW + i, x = wx(i), z = wz(j);
+        if (VILLAGE && crossesBoard(L.x, L.z, x, z)) continue; // a bucket reaching over the rink's boards
         const yb = _p0.y - (_n.x * (x - _p0.x) + _n.z * (z - _p0.z)) / _n.y;
         if (h[k] <= yb - 0.3) continue;
         _l.set(x, yb, z).applyMatrix4(_inv);
@@ -6491,8 +6514,8 @@ function boot(SCN, bootData, opts = {}) {
           // full bucket or back-first: doze the extra ahead, or back-drag it behind the bucket when reversing
           h[k] -= excess; disturb(k);
           const em = mat ? mat[k] : undefined;
-          if (!back) depositAt(edge.x + rx * lx + hx * 0.55, edge.z + rz * lx + hz * 0.55, excess * A, undefined, em);
-          else depositAt(_bk.x + rx * lx - hx * 0.45, _bk.z + rz * lx - hz * 0.45, excess * A, undefined, em);
+          if (!back) pushTo(x, z, edge.x + rx * lx + hx * 0.55, edge.z + rz * lx + hz * 0.55, excess * A, undefined, em);
+          else pushTo(x, z, _bk.x + rx * lx - hx * 0.45, _bk.z + rz * lx - hz * 0.45, excess * A, undefined, em);
           pushed += excess * A; sfx.push += excess * A;
         }
       }
@@ -6544,7 +6567,7 @@ function boot(SCN, bootData, opts = {}) {
       }
       if (caught) { parts.splice(i, 1); continue; }
       const gy = heightAt(P.x, P.z);
-      if (P.y <= gy) { depositAt(P.x, P.z, P.vol, P.pack, P.m); if (!P.quiet) { moved += P.vol; sfx.ground += P.vol; } parts.splice(i, 1); continue; }
+      if (P.y <= gy) { if (P.ox !== undefined) pushTo(P.ox, P.oz, P.x, P.z, P.vol, P.pack, P.m); else depositAt(P.x, P.z, P.vol, P.pack, P.m); if (!P.quiet) { moved += P.vol; sfx.ground += P.vol; } parts.splice(i, 1); continue; }
     }
     for (const P of parts) { m.compose(p.set(P.x, P.y, P.z), q.setFromEuler(e.set(P.r, P.r * 0.7, 0)), s); if (!SNOW) pMesh.setColorAt(c, MAT_COL[P.m ?? MIXED]); pMesh.setMatrixAt(c++, m); }
     pMesh.count = c; pMesh.instanceMatrix.needsUpdate = true; if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true;
@@ -6624,7 +6647,19 @@ function boot(SCN, bootData, opts = {}) {
       const w = wheelHeights(wheelSpots(nx, nzz, tF, tR));
       const climb = ((w[0] + w[1]) - (w[2] + w[3])) / 2;
       const tooSteep = (L.v > 0 && climb > 2 * l * 0.7) || (L.v < 0 && -climb > 2 * l * 0.7);
-      const hitL = !tooSteep && collides(nx, nzz, tF, tR) && !collides(L.x, L.z, L.tF, L.tR); jamTick('loader', hitL, !!(thr || inp.left || inp.right), dt);
+      // nor may the ends of the blade or the bucket's edge cross one, unless the tool is lifted above the boards
+      let toolCross = false;
+      if (VILLAGE && (L.tool === 'plow' || L.tool === 'bucket')) {
+        const obj = L.tool === 'plow' ? L.plow : L.bucket, ends = L.tool === 'plow' ? [[-1.72, -0.35, PLOW_Z], [1.72, -0.35, PLOW_Z]] : [[-1.25, -0.57, 1.25], [1.25, -0.57, 1.25]];
+        const dyaw = tF - L.tF, c = Math.cos(dyaw), s = Math.sin(dyaw);
+        for (const e of ends) {
+          _v.set(e[0], e[1], e[2]).applyMatrix4(obj.matrixWorld);
+          if (_v.y > sampleAt(gnd, _v.x, _v.z) + 1.2) continue;
+          const rx = _v.x - L.x, rz = _v.z - L.z;
+          if (crossesBoard(_v.x, _v.z, nx + rx * c + rz * s, nzz - rx * s + rz * c)) toolCross = true;
+        }
+      }
+      const hitL = !tooSteep && (collides(nx, nzz, tF, tR) && !collides(L.x, L.z, L.tF, L.tR) || toolCross || crossesBoards(loaderPts(L.x, L.z, L.tF, L.tR), loaderPts(nx, nzz, tF, tR))); jamTick('loader', hitL, !!(thr || inp.left || inp.right), dt);
       if (tooSteep || hitL) { if (L.v !== 0) thump(0.06); L.v *= -0.15; }
       else { L.spin += (L.v * dt) / 0.7; L.x = nx; L.z = nzz; L.tF = tF; L.tR = tR; L.phi = phi; }
     }
