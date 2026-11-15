@@ -98,9 +98,16 @@ haptics, audio, and performance compared with Safari.
 Built from issue #1. It runs on the gravel pit's dirt-and-materials terrain (`RURAL`; `PIT` is the
 pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
 
-- **Map:** 360 m across, an 800-cell grid (540 on phones). Roads are in `RROADS`, houses in
-  `RHOUSES`, plus a forest lake (`LAKE`, ground kind 4) and the sawmill's log piles (`LOGS`). Saves
-  carry `ruralLayout: 2`; saves of the first, 240 m map start fresh.
+- **Map:** 550 m across, a 1100-cell grid (720 on phones, about 0.5 and 0.75 m cells). Roads are in
+  `RROADS`, houses in `RHOUSES`, plus a forest lake (`LAKE`, ground kind 4), the sawmill's log piles
+  (`LOGS`) and a gravel pit with a second heap (`PIT2`, `HEAP2`). `ruralSurface()` only measures to the
+  road segments listed for its 20 m tile (`segsNear`). Saves carry `ruralLayout: 3`; older, smaller
+  maps start fresh. A Granbacka save leaves out `orig`, `kind` and `nz` (`regen: true`):
+  `regenRuralBase()` works them out again from the map, so a save is about two thirds the size.
+- **Growing it further:** at this size the grid is about as big as a uniform grid should go (phones
+  especially). Beyond about 600 m: fine cells only along the roads and work sites with a coarse
+  heightfield elsewhere, terrain and forest in tiles that are culled out of view, and saves holding
+  only the cells play has changed.
 - **Traffic** (`updateRuralTraffic`): the roads' polyline points make a graph (`RNODES`, `RADJ`).
   Cars come in at the four map exits and route to another exit, sometimes by way of a dead end
   (a farm, the sawmill, the lake), where they stop and turn. They follow a carrot point in the
