@@ -1037,7 +1037,7 @@ function boot(SCN, bootData, opts = {}) {
     { id: 'screen', name: 'Sorteringsverket', x: -51, z: 8, out: { 1: 0.4, 2: 0.25, 5: 0.35 }, paint: 0x3f7a4a, rate: 0.3 },
   ];
   for (const pl of PLANTS) Object.assign(pl, { load: 0, mix: new Float32Array(MATS.length), cap: 7, heads: [], hop: null, fill: null, wheels: [], told: false });
-  const PLANT = PLANTS[0], RACK = { x: 10, z: -36 };
+  const PLANT = PLANTS[0], RACK = { x: 10, z: -36 }, RRACK = { x: 57.5, z: -15.5 }; // RRACK: Granbacka's tool rack, in the yard
   const POND = { x: -46, z: 52, rx: 9, rz: 6, level: -0.12 };
   const wob = (v, s) => 2.5 * Math.sin(v * 0.13 + s) + 1.2 * Math.sin(v * 0.37 + 1 + s);
   const bankEdge = x => -50 + wob(x, 0); // toe of the north pit face
@@ -1389,6 +1389,15 @@ function boot(SCN, bootData, opts = {}) {
       none: { g: couplerG, cap: 0.001, fill: df, heap: dh, name: 'Inget redskap', tool: 'none' },
     };
     L.toolKey = 'bucket'; L.cap = BUCKET_CAP;
+    if (RURAL) {
+      // Granbacka: the big bucket and the plow blade (a copy of the loader's own, which comes on when coupled),
+      // couplers toward the yard, so the loader comes at them heading south
+      const pg = L.plow.clone(true); pg.visible = true; pg.traverse(o => { o.visible = true; });
+      tools.plow = { g: pg, cap: 0.001, fill: df, heap: dh, name: 'Plogblad', tool: 'plow' };
+      delete tools.forks;
+      parkTool('big', RRACK.x - 2.6, RRACK.z, 0); parkTool('plow', RRACK.x + 2.6, RRACK.z, 0);
+      return;
+    }
     parkTool('big', RACK.x - 4, RACK.z + 1, Math.PI); parkTool('forks', RACK.x + 4, RACK.z + 1, Math.PI); // coupler side toward the yard
   }
   // set a tool down level on the ground where it is, its coupler side toward where the loader was
@@ -1400,6 +1409,12 @@ function boot(SCN, bootData, opts = {}) {
   }
   function couple(key) {
     const L = loader, Tl = tools[key];
+    if (key === 'plow') {
+      couple('none'); Tl.g.removeFromParent(); Tl.parked = null;
+      Object.assign(L, { tool: 'plow', toolKey: 'plow', plowAng: 0 });
+      $('machineTxt').textContent = 'Hjullastare · plogblad';
+      return;
+    }
     if (L.bucket.parent === L.arm) L.bucket.removeFromParent(); // a tool just set down stays where it was parked
     L.arm.add(Tl.g); Tl.g.position.set(0, 0, ARM_L); Tl.g.rotation.set(0, 0, 0); Tl.parked = null;
     Object.assign(L, { bucket: Tl.g, fill: Tl.fill, heap: Tl.heap, cap: Tl.cap, tool: Tl.tool, toolKey: key });
@@ -1411,7 +1426,7 @@ function boot(SCN, bootData, opts = {}) {
     if (L.toolKey !== 'none') {
       if (L.load > 0.05 || L.held) { toast('Töm redskapet innan du kopplar loss det', 1800); return; }
       if (L.a > 0.25) { toast('Sänk armen för att ställa ner redskapet', 1600); return; }
-      const key = L.toolKey, g = tools[key].g; L.fg.updateMatrixWorld(true);
+      const key = L.toolKey, g = key === 'plow' ? L.plow : tools[key].g; L.fg.updateMatrixWorld(true);
       const p = new T.Vector3().setFromMatrixPosition(g.matrixWorld);
       parkTool(key, p.x, p.z, L.tF);
       couple('none');
@@ -1420,7 +1435,8 @@ function boot(SCN, bootData, opts = {}) {
     }
     const cp = new T.Vector3(0, 0, ARM_L).applyMatrix4(L.arm.matrixWorld);
     let best = null, bd = 1e9;
-    for (const k of ['bucket', 'big', 'forks']) { const P = tools[k].parked; if (!P) continue; const d = Math.hypot(P.x - cp.x, P.z - cp.z); if (d < bd) { bd = d; best = k; } }
+    const plowAt = new T.Vector3().setFromMatrixPosition(L.plow.matrixWorld); // where the blade would sit on the loader
+    for (const k of ['bucket', 'big', 'forks', 'plow']) { const P = tools[k] && tools[k].parked; if (!P) continue; const c = k === 'plow' ? plowAt : cp, d = Math.hypot(P.x - c.x, P.z - c.z); if (d < bd) { bd = d; best = k; } }
     if (!best) return;
     if (bd > 1.6) { toast(`Kör fram fästet till ett redskap: ${tools[best].name.toLowerCase()} står ${bd.toFixed(0)} m bort`, 2000); return; }
     const P = tools[best].parked, dy = Math.atan2(Math.sin(L.tF - P.yaw), Math.cos(L.tF - P.yaw));
@@ -1716,7 +1732,7 @@ function boot(SCN, bootData, opts = {}) {
     let best = 1e9, dd = 0, bs = null;
     for (const s of RSEGS) { const d = distSeg(x, z, s.x0, s.z0, s.x1, s.z1); if (d - s.hw < best) { best = d - s.hw; dd = d; bs = s; } }
     if (yd === 0) { _rk = 3; return g + 0.08; }
-    if (best <= 0) { _rk = bs.R.yard ? 3 : 1; return g + 0.14 + (bs.R.yard ? 0 : 0.05 * (1 - (dd / bs.hw) ** 2)); } // a gentle crown sheds the rain
+    if (best <= 0) { _rk = bs.R.yard ? 3 : 1; return g + 0.14 + (bs.R.yard ? 0 : 0.05 * (1 - (dd / bs.hw) ** 2)) + 0.008 * Math.sin(x * 2.7 + z * 1.9) * Math.sin(z * 3.1 - x * 1.3); } // a gentle crown sheds the rain; a little unevenness
     const bump = 0.035 * Math.sin(x * 1.3 + z * 0.7) * Math.sin(z * 1.1 - x * 0.4);
     let y;
     if (best < 0.6) y = g + 0.14 - best * 0.15;                                                   // the shoulder falls away
@@ -1735,6 +1751,22 @@ function boot(SCN, bootData, opts = {}) {
     }
     orig = h.slice();
     fillHeap();
+  }
+  // Where each road cell lies across its road (-100 one edge, 0 the middle, 100 the other edge; 127 not a
+  // road), and whether that road is a narrow one with grass up the middle. Worked out from the road lines at
+  // boot, for the road's colours: wheel tracks, loose gravel at the edges and down the middle.
+  let rAcross = null, rNarrow = null;
+  function computeRoadAcross() {
+    rAcross = new Int8Array(NV).fill(127); rNarrow = new Uint8Array(NV);
+    for (let k = 0; k < NV; k++) {
+      if (kind[k] !== 1) continue;
+      const x = wx(k % ROW), z = wz((k / ROW) | 0);
+      let best = 1e9, sg = null;
+      for (const g of RSEGS) { if (g.R.yard) continue; const d = distSeg(x, z, g.x0, g.z0, g.x1, g.z1) - g.hw; if (d < best) { best = d; sg = g; } }
+      if (!sg) continue;
+      const ux = sg.x1 - sg.x0, uz = sg.z1 - sg.z0, l = Math.hypot(ux, uz) || 1, side = ((x - sg.x0) * -uz + (z - sg.z0) * ux) / l;
+      rAcross[k] = clamp(Math.round(side / sg.hw * 100), -100, 100); rNarrow[k] = sg.R.w < 5 ? 1 : 0;
+    }
   }
   // the supplier tops the heap back up overnight (and it starts full)
   function fillHeap() {
@@ -2212,7 +2244,7 @@ function boot(SCN, bootData, opts = {}) {
           pos.push(x0 + nx, y0, z0 + nzz, x1 + nx, y1, z1 + nzz, x1 - nx, y1, z1 - nzz, x0 + nx, y0, z0 + nzz, x1 - nx, y1, z1 - nzz, x0 - nx, y0, z0 - nzz);
         }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-        const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x9d9282, roughness: 0.95, side: T.DoubleSide })); m.receiveShadow = true; scene.add(m);
+        const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x9a8a72, roughness: 0.95, side: T.DoubleSide })); m.receiveShadow = true; scene.add(m);
       }
     }
   }
@@ -2390,6 +2422,18 @@ function boot(SCN, bootData, opts = {}) {
   const rcarHit = (px, pz, r) => rcars.some(C => boxHit({ x: C.x, z: C.z, yaw: C.yaw, hw: 0.95, hl: 2.3 }, px, pz, r));
   function clearRuralTraffic() { while (rcars.length) removeRuralCar(rcars[0]); rcarT = 3; }
   function seedRuralTraffic() { for (let k = 0; k < 12 && rcars.length < (MOBILE ? 2 : 3); k++) spawnRuralCar(true); }
+  // the tool rack's concrete pad, painted bays and sign
+  function buildRuralRack() {
+    const conc = std({ color: 0x9a968d, roughness: 0.9 }), y = heightAt(RRACK.x, RRACK.z);
+    const pad = box(9.4, 0.06, 4.2, conc, RRACK.x, y + 0.03, RRACK.z); pad.castShadow = false;
+    for (const bx of [-4.5, 0, 4.5]) box(0.12, 0.08, 3.6, std({ color: 0xe2b21c }), RRACK.x + bx, y + 0.07, RRACK.z);
+    const sg = new T.Group(), sx = RRACK.x, sz = RRACK.z + 3.4; sg.position.set(sx, heightAt(sx, sz), sz); sg.rotation.y = Math.PI; scene.add(sg);
+    const wood = std({ color: 0x6b5a45 });
+    for (const ox of [-1.1, 1.1]) box(0.12, 2.6, 0.12, wood, ox, 1.3, 0, sg);
+    const tex = pitSign([['REDSKAP', 80, 0.38], ['B: koppla loss · ställ dig rakt · B: koppla på', 40, 0.76]], 2.8, 1.1, '#2c2e30', '#f2c21a');
+    const bd = new T.Mesh(new T.BoxGeometry(2.8, 1.1, 0.08), [wood, wood, wood, wood, std({ map: tex }), wood]); bd.position.set(0, 2.2, 0); sg.add(bd);
+    for (const ox of [-1.1, 1.1]) rAddPost(sx + ox, sz, 0.15);
+  }
   function buildRural() {
     buildHall();
     for (const H of RHOUSES) buildFarmhouse(H);
@@ -2649,9 +2693,30 @@ function boot(SCN, bootData, opts = {}) {
   const lin = v => v <= 0 ? 0 : v * (v * (v * 0.305306011 + 0.682171111) + 0.012522878);
   const srgbTex = t => { t.colorSpace = T.SRGBColorSpace; return t; };
   let composer = null, aoPass = null, bloomPass = null;
+  // Resolution: the high setting's ambient occlusion and bloom cost per pixel, and a big retina window has a lot
+  // of them. The pixel ratio is capped so a frame is at most about 2 million pixels, and pxScale (0.6..1)
+  // then follows the frame time: it steps down when frames run slow and back up when there is room.
+  let pxScale = 1, pxT = 0, pxN = 0, pxSum = 0, pxDownT = -99;
+  function pixelRatio() {
+    const dpr = devicePixelRatio || 1, r = screen.getBoundingClientRect(), area = Math.max(1, r.width * r.height);
+    const cap = quality === 'high' ? Math.min(1.5, Math.sqrt(2.0e6 / area)) : 1;
+    return Math.max(0.6, Math.min(dpr, cap) * pxScale);
+  }
+  function pixelGovernor(raw) {
+    if (!raw || raw > 0.25) return; // a hitch (a tab switch, a save) says nothing about the frame rate
+    pxSum += raw; pxN++; pxT += raw;
+    if (pxT < 2) return;
+    const avg = pxSum / pxN; pxT = pxSum = pxN = 0;
+    // frames are capped at the display's refresh, so 'room to spare' only shows as keeping up with it; after
+    // a step down, wait a while before trying a step back up, so it doesn't bounce
+    const before = pxScale;
+    if (avg > 1 / 52 && pxScale > 0.6) { pxScale = Math.max(0.6, pxScale - 0.15); pxDownT = time; }
+    else if (avg < 1 / 57 && pxScale < 1 && time - pxDownT > 30) pxScale = Math.min(1, pxScale + 0.1);
+    if (pxScale !== before) { renderer.setPixelRatio(pixelRatio()); if (composer) composer.setPixelRatio(renderer.getPixelRatio()); resize(); }
+  }
   function buildComposer() {
     if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer = null; aoPass = bloomPass = null; }
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality === 'high' ? 1.5 : 1));
+    renderer.setPixelRatio(pixelRatio());
     const sm = MOBILE ? (quality === 'high' ? 2048 : 1024) : quality === 'high' ? 4096 : 2048;
     sun.shadow.mapSize.set(sm, sm);
     const ext = quality === 'high' ? 36 : MOBILE ? 18 : 24;
@@ -2889,8 +2954,19 @@ function boot(SCN, bootData, opts = {}) {
         const kd = kind[k], sp = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5, si = seasonIx(), S = SEASONS[si];
         if (kd === 4) { r = 0.3 + 0.04 * n; g = 0.3 + 0.03 * n; b = 0.24; }
         else if (kd === 1 || kd === 3) {
-          const v = 1 + 0.07 * sp + 0.04 * (n - 0.5) - (kd === 3 ? 0.06 : 0);
-          r = 0.6 * v; g = 0.565 * v; b = 0.5 * v;
+          // a grusväg: warm grey-brown gravel with stones in it, two packed and paler wheel tracks, looser and
+          // browner gravel along the edges and down the middle, and on the narrow roads a hint of grass there
+          const stone = ((Math.sin(k * 91.7) * 23421.631) % 1 + 1) % 1, v = 1 + 0.1 * sp + 0.05 * (n - 0.5);
+          r = 0.6 * v; g = 0.53 * v; b = 0.42 * v;
+          const t = kd === 1 && rAcross && rAcross[k] !== 127 ? Math.abs(rAcross[k]) / 100 : -1;
+          if (t >= 0) {
+            const track = Math.max(0, 1 - Math.abs(t - 0.48) / 0.17), mid = Math.max(0, 1 - t / 0.16), edge = clamp((t - 0.78) / 0.22, 0, 1);
+            r = lerp(r, 0.66 * v, 0.6 * track); g = lerp(g, 0.6 * v, 0.6 * track); b = lerp(b, 0.5 * v, 0.6 * track);
+            const loose = Math.max(edge, mid * 0.7);
+            r = lerp(r, 0.5 * v, loose); g = lerp(g, 0.42 * v, loose); b = lerp(b, 0.31 * v, loose);
+            if (rNarrow[k] && si !== 3) { const gr = mid * (0.35 + 0.3 * n); r = lerp(r, S.grass[0] * 0.85, gr); g = lerp(g, S.grass[1] * 0.85, gr); b = lerp(b, S.grass[2] * 0.85, gr); }
+          } else if (kd === 3) { r *= 0.96; g *= 0.95; b *= 0.94; }
+          if (stone > 0.86) { const d = stone > 0.95 ? 1.18 : 0.78; r *= d; g *= d; b *= d; } // pebbles, pale and dark
           if (si === 3) { r = lerp(r, 0.8, 0.25); g = lerp(g, 0.8, 0.25); b = lerp(b, 0.82, 0.25); } // frost on the gravel
         } else if (kd === 2) {
           if (si === 3) { r = 0.88 + 0.04 * n; g = 0.9 + 0.04 * n; b = 0.94 + 0.03 * n; }
@@ -4741,7 +4817,7 @@ function boot(SCN, bootData, opts = {}) {
     }
     return c;
   }
-  const EXC_HOME = RURAL ? { x: 58, z: -18, yaw: -Math.PI / 2 } : !SNOW ? { x: -32, z: -40, yaw: Math.PI } : (() => { const a = TLEN / 2, side = TRENCH.half + 3.6; return { x: TRENCH.x0 + TDX * a + TDZ * side, z: TRENCH.z0 + TDZ * a - TDX * side, yaw: Math.atan2(-TDZ, TDX) }; })();
+  const EXC_HOME = RURAL ? { x: 58.5, z: -36, yaw: Math.PI } : !SNOW ? { x: -32, z: -40, yaw: Math.PI } : (() => { const a = TLEN / 2, side = TRENCH.half + 3.6; return { x: TRENCH.x0 + TDX * a + TDZ * side, z: TRENCH.z0 + TDZ * a - TDX * side, yaw: Math.atan2(-TDZ, TDX) }; })();
   let exc;
   function buildExcavator() {
     const g = new T.Group(); g.rotation.order = 'YXZ';
@@ -6260,15 +6336,16 @@ function boot(SCN, bootData, opts = {}) {
       if (t < 0 || t > 1 || d < -0.1 || d > 0.6) continue;
       const floor = floating ? hMin[k] : Math.max(lerp(_e1.y, _e2.y, t), hMin[k], rearGround), ex = h[k] - floor;
       if (ex <= 0.004) continue;
+      const em = mat ? mat[k] : undefined;
       h[k] -= ex; disturb(k);
-      if (sx === 0 && sz === 0) depositAt(x + _pf.x * 0.75, z + _pf.z * 0.75, ex * A, packed);
+      if (sx === 0 && sz === 0) depositAt(x + _pf.x * 0.75, z + _pf.z * 0.75, ex * A, packed, em);
       else {
         const tx = x + sx * 0.8 + _pf.x * 0.3, tz = z + sz * 0.8 + _pf.z * 0.3;
         const td = ((tx - _e1.x) * dx + (tz - _e1.z) * dz) / len;
         if (td < -0.02 || td > 1.02) {
           if (fling < 0.12 || parts.length >= MAXP - 4) {
             // slow: it rolls off the end and drops right there, so the windrow stays narrow and tall
-            depositAt(tx + sx * 0.3 + (Math.random() - 0.5) * 0.12, tz + sz * 0.3 + (Math.random() - 0.5) * 0.12, ex * A, packed);
+            depositAt(tx + sx * 0.3 + (Math.random() - 0.5) * 0.12, tz + sz * 0.3 + (Math.random() - 0.5) * 0.12, ex * A, packed, em);
           } else {
             // faster: thrown out further, higher and more scattered, so it lands in a wider, lower band
             for (let q = 0; q < 3; q++) {
@@ -6277,10 +6354,10 @@ function boot(SCN, bootData, opts = {}) {
               const jit = (Math.random() - 0.5) * lerp(0.3, 1.2, fling);
               parts.push({ x: tx, y: h[k] + 0.25 + Math.random() * 0.25, z: tz,
                 vx: sx * sp + _pf.x * fwd - sz * jit + hx * L.v * 0.6, vy: lerp(0.6, 1.8, fling) * (0.6 + Math.random() * 0.8),
-                vz: sz * sp + _pf.z * fwd + sx * jit + hz * L.v * 0.6, vol: ex * A / 3, r: Math.random() * 6, pack: packed });
+                vz: sz * sp + _pf.z * fwd + sx * jit + hz * L.v * 0.6, vol: ex * A / 3, r: Math.random() * 6, pack: packed, m: em });
             }
           }
-        } else depositAt(tx, tz, ex * A, packed);
+        } else depositAt(tx, tz, ex * A, packed, em);
       }
       pushed += ex * A;
     }
@@ -6766,6 +6843,7 @@ function boot(SCN, bootData, opts = {}) {
 
   function resize() {
     const r = screen.getBoundingClientRect(), w = Math.max(1, r.width), hh = Math.max(1, r.height);
+    const pr = pixelRatio(); if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) renderer.setPixelRatio(pr); // a bigger window gets fewer pixels per point
     renderer.setSize(w, hh, false);
     if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, hh); }
     camera.aspect = w / hh; camera.updateProjectionMatrix();
@@ -6901,6 +6979,9 @@ function boot(SCN, bootData, opts = {}) {
     { id: 'tipper', when: () => RURAL && active === 'lorry' && lorry.load > 0.3,
       text: { key: 'I / K tippar flaket. B slår på spridaren: kör framåt över jobbet så fyller den svackorna upp till vägytan plus några cm (J / L)', touch: 'Höger spak upp / ner tippar flaket. SPRIDARE slår på spridaren: kör framåt över jobbet så fyller den svackorna', pad: 'Håll LB, höger spak tippar flaket. A slår på spridaren: kör framåt över jobbet så fyller den svackorna' },
       done: b => lorry.spread || lorry.tip > 0.3 || time - b.t > 14 },
+    { id: 'rack', when: () => RURAL && active === 'loader' && Math.hypot(loader.x - RRACK.x, loader.z - RRACK.z) < 14,
+      text: { key: 'Vid redskapsstället byter B redskap: ställ ner skopan, kör rakt fram till stora skopan eller plogbladet och tryck B igen', touch: 'Vid redskapsstället byter KONER-knappen redskap: ställ ner skopan, kör rakt fram till ett annat redskap och tryck igen', pad: 'Vid redskapsstället byter A redskap: ställ ner skopan, kör rakt fram till ett annat redskap och tryck A igen' },
+      done: () => loader.toolKey !== 'bucket' },
     { id: 'hall', when: () => RURAL && rur.today.done > 0, text: { all: 'Klar för dagen? Parkera lastaren i maskinhallen' }, done: b => time - b.t > 9 },
     { id: 'customer', when: () => PIT && !pit.choose, text: { all: 'Varje kund väntar vid högen de vill ha: leta efter den gröna ringen på kartan' }, done: b => time - b.t > 8 },
     { id: 'stock', when: () => PIT && !pit.choose, text: { all: 'Fyll på lagret: gräv naturgrus i brytväggen med grävmaskinen och tippa det i krossen (söder) eller sorteringsverket (väster)' }, done: b => time - b.t > 9 },
@@ -7182,7 +7263,7 @@ function boot(SCN, bootData, opts = {}) {
     if (RURAL) {
       const kd = kind[k], dep = h[k] - hMin[k], si = seasonIx();
       if (mat[k] && dep > 0.03) return [176, 162, 140];
-      if (kd === 1) return orig[k] - h[k] > 0.03 ? [96, 76, 58] : [196, 184, 162];
+      if (kd === 1) return orig[k] - h[k] > 0.03 ? [96, 76, 58] : [188, 168, 134];
       if (kd === 3) return [172, 164, 148];
       if (kd === 4) return si === 3 ? [214, 226, 234] : [66, 96, 114];
       if (si === 3) return kd === 2 ? [196, 204, 210] : [226, 230, 236];
@@ -7741,7 +7822,7 @@ function boot(SCN, bootData, opts = {}) {
     if (code === 'KeyB' && active === 'lorry') { lorry.spread = !lorry.spread; toast(lorry.spread ? `Spridaren på · fyller till ${Math.round(lorry.layer * 100)} cm över vägen` : 'Spridaren av', 1500); }
     if (code === 'KeyB' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spridaren på' : 'Spridaren av', 1100); }
     if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Snöslungan på' : 'Snöslungan av', 1100); }
-    if (code === 'KeyB' && active === 'loader' && RURAL) coneAction();
+    if (code === 'KeyB' && active === 'loader' && RURAL) { if (Math.hypot(loader.x - RRACK.x, loader.z - (RRACK.z - 4)) < 9) toolAction(); else coneAction(); } // at the rack B swaps tools
     else if (code === 'KeyB' && active === 'loader' && !SNOW) toolAction();
     else if (code === 'KeyB' && active === 'loader') {
       if (loader.load > 0.05) { toast('Töm skopan först', 1400); return; }
@@ -7823,7 +7904,7 @@ function boot(SCN, bootData, opts = {}) {
     const exc0 = active === 'exc';
     if ($stickMode) $stickMode.hidden = !exc0;
     $stickLL.textContent = exc0 && digMode ? 'Sväng · sticka' : exc0 ? 'Band' : 'Kör';
-    if (RURAL && $touchB) $touchB.textContent = active === 'lorry' ? 'SPRIDARE' : 'KONER';
+    if (RURAL && $touchB) $touchB.textContent = active === 'lorry' ? 'SPRIDARE' : Math.hypot(loader.x - RRACK.x, loader.z - (RRACK.z - 4)) < 9 ? 'REDSKAP' : 'KONER';
     $stickRL.textContent = active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
   }
   const K = c => keys.has(c) ? 1 : 0;
@@ -8040,6 +8121,7 @@ function boot(SCN, bootData, opts = {}) {
     if (++frame % 8 === 0) hud();
     if (frame % 20 === 0) refreshTracks();
     if (time - lastSaveT > 45) autosave();
+    pixelGovernor(raw);
     requestAnimationFrame(loop);
   }
 
@@ -8396,6 +8478,7 @@ function boot(SCN, bootData, opts = {}) {
       } catch (e) { restored = false; }
     }
     if (!restored) gen();
+    if (RURAL) computeRoadAcross();
     buildTerrain();
     if (SNOW) { buildRoadMarkings(); buildCity(); buildShops(); buildCars(); buildStreetlights(); buildRail(); buildStreetTrees(); buildTraffic(); if (!VILLAGE) { buildBackdrop(); buildColgateClock(); } else buildSnowPoles(); buildSnowfall(); }
     else if (RURAL) { buildTufts(); buildMeadow(); buildRural(); }
@@ -8456,6 +8539,7 @@ function boot(SCN, bootData, opts = {}) {
       $endDay = document.createElement('button'); $endDay.type = 'button'; $endDay.className = 'endday'; $endDay.textContent = 'Avsluta dagen'; $endDay.hidden = true;
       $endDay.addEventListener('click', () => RURAL ? showRurEvening() : showSummary()); $grade.closest('.hud').appendChild($endDay);
       if (PIT) { setupPitTools(); applyTime(timeIdx = 1); }
+      if (RURAL) { setupPitTools(); buildRuralRack(); }
     }
     // Granbacka: daylight all day; carry on with the saved jobs, or post the first morning's
     if (RURAL) {

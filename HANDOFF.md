@@ -106,6 +106,12 @@ pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
   (a farm, the sawmill, the lake), where they stop and turn. They follow a carrot point in the
   right-hand lane, slow for bends and job sites, and stop for machines, other cars and cones. At
   cones they reroute round the closed edge, or wait. Traffic isn't saved.
+- **Tools:** `setupPitTools()` also runs in Granbacka, with the big bucket and a copy of the loader's plow
+  parked at `RRACK` in the yard; coupling the plow puts the bare coupler on the arm and shows the loader's
+  own blade. B swaps tools within 9 m of the rack and is the cones everywhere else.
+- **Resolution** (all maps): `pixelRatio()` caps the high setting at about 2 million pixels a frame, and
+  `pixelGovernor()` steps the resolution down when frames average over 19 ms and back up (no sooner than
+  30 s later) while they keep up with the display. Ambient occlusion at full retina resolution was the lag.
 - **Lorry** (`buildLorry`, `updateLorry`, Granbacka only, `LORRY_ON`): a tipper with a spreader,
   machine key `lorry`. It shares the salt truck's cab, so the camera, mirrors and interior code treat
   it like the salt truck. Clumps landing in the lowered body are caught by `lorryCatch` (8 m³). Tipping
