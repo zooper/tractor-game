@@ -6378,10 +6378,26 @@ function boot(SCN, bootData, opts = {}) {
       for (let k = 0; k < tr.count; k++) {
         const s = (start + k) % TRACK_MAX, p = tr.pts[s];
         if (p.dead) continue;
-        if (Math.abs(heightAt(p.x, p.z) - p.y0) > 0.12) p.dead = true;
+        if (Math.abs(heightAt(p.x, p.z) - p.y0) > 0.06) p.dead = true; // reworked ground: the track is gone
         writeTrackVerts(tr, s);
       }
       rebuildTrackIndex(tr);
+    }
+  }
+  // a bucket or blade down on the ground scrapes away the tracks it passes over (they would otherwise show
+  // through it: a track lies a little above the ground, the bucket's floor barely so)
+  const _scM = new T.Matrix4(), _scP = new T.Vector3();
+  function scrapeTracks(obj, hw, z0, z1, bottomY) {
+    obj.updateMatrixWorld(); _scM.copy(obj.matrixWorld).invert();
+    for (const tr of trails) {
+      if (!tr.count) continue;
+      let hit = false; const start = (tr.head - tr.count + TRACK_MAX) % TRACK_MAX;
+      for (let k = 0; k < tr.count; k++) {
+        const p = tr.pts[(start + k) % TRACK_MAX]; if (p.dead) continue;
+        _scP.set(p.x, heightAt(p.x, p.z), p.z).applyMatrix4(_scM);
+        if (Math.abs(_scP.x) < hw + 0.3 && _scP.z > z0 && _scP.z < z1 && _scP.y > bottomY - 0.25 && _scP.y < bottomY + 0.12) { p.dead = true; hit = true; }
+      }
+      if (hit) rebuildTrackIndex(tr);
     }
   }
   function clearTracks() { for (const tr of trails) { tr.head = tr.count = 0; tr.last = null; tr.vd = 0; tr.geo.setIndex([]); } }
@@ -7727,6 +7743,8 @@ function boot(SCN, bootData, opts = {}) {
       updateLoader(NOINPUT, dt);
     }
     updateTracks(loader.spots);
+    if (loader.tool === 'bucket') scrapeTracks(loader.bucket, 1.25, -0.2, 1.35, -0.59);
+    else if (loader.tool === 'plow') scrapeTracks(loader.plow, 1.72, PLOW_Z - 0.6, PLOW_Z + 0.4, -0.35);
     if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3); else updateTracks(exc.spots, 4, 0.31);
     if (SNOW) { updateSalt(dt); updateTrain(dt); updateTraffic(dt); updateWindows(dt); updateClock(); updateShift(dt); if (VILLAGE) { updateVillage(dt); updateVillageClock(); } }
     else if (RURAL) { updateRural(dt); updateRuralTraffic(dt); updateWeather(dt); }
