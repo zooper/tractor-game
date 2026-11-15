@@ -1,6 +1,6 @@
 # Backlot Loader
 
-A low-poly 3D earthmoving and snow-plowing sandbox that runs in the browser. Open `index.html` in a modern browser, or serve the folder (`python3 -m http.server`) to also get the vehicle models. three.js (r160) and the fonts are kept in `vendor/`, so it runs offline; a page opened straight from the file system still loads three.js from jsDelivr, since browsers won't import local modules from `file://`. The same game also ships as an iOS app (see below).
+A low-poly 3D earthmoving and snow-plowing sandbox that runs in the browser. The game itself is in Swedish. Open `index.html` in a modern browser, or serve the folder (`python3 -m http.server`) to also get the vehicle models. three.js (r160) and the fonts are kept in `vendor/`, so it runs offline; a page opened straight from the file system still loads three.js from jsDelivr, since browsers won't import local modules from `file://`. The same game also ships as an iOS app (see below).
 
 ## Jobs
 

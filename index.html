@@ -1,4 +1,5 @@
 <!doctype html>
+<html lang="sv">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Backlot Loader</title>
@@ -214,108 +215,108 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
   </header>
 
   <div class="screen" id="screen">
-    <div class="loading" id="loading" hidden>Warming up the engine…</div>
+    <div class="loading" id="loading" hidden>Värmer upp motorn…</div>
     <div class="menu" id="menu" hidden>
       <div class="splash" id="splash">
         <h2 class="title">Backlot Loader</h2>
-        <p class="sub">Earthmoving and snow plowing</p>
-        <div class="cards" id="mapCards" role="radiogroup" aria-label="Map">
-          <button class="card" data-scn="dirt" role="radio"><b>Gravel pit</b><span>Björkåsens grustag. Serve the customers, or shut the gate for a day and dig, crush and stock up.</span><em class="saved"></em></button>
-          <button class="card snow" data-scn="snow" role="radio"><b>Paulus Hook</b><span>Snow day in Jersey City. Plow the real streets around Liberty Towers.</span><em class="saved"></em></button>
-          <button class="card snow" data-scn="village" role="radio"><b>Kvarnby</b><span>Snow day in a Swedish village. Plow the lanes, not the driveways.</span><em class="saved"></em></button>
-          <button class="card rural" data-scn="rural" role="radio"><b>Granbacka</b><span>Gravel roads through field and forest. Fill potholes and level ruts for the municipality, season by season.</span><em class="saved"></em></button>
+        <p class="sub">Schaktning, vägunderhåll och snöröjning</p>
+        <div class="cards" id="mapCards" role="radiogroup" aria-label="Karta">
+          <button class="card" data-scn="dirt" role="radio"><b>Grustaget</b><span>Björkåsens grustag. Lasta kunderna, eller håll grinden stängd en dag och gräv, krossa och fyll på lagret.</span><em class="saved"></em></button>
+          <button class="card snow" data-scn="snow" role="radio"><b>Paulus Hook</b><span>Snödag i Jersey City. Ploga de riktiga gatorna runt Liberty Towers.</span><em class="saved"></em></button>
+          <button class="card snow" data-scn="village" role="radio"><b>Kvarnby</b><span>Snödag i ett svenskt samhälle. Ploga gatorna, inte uppfarterna.</span><em class="saved"></em></button>
+          <button class="card rural" data-scn="rural" role="radio"><b>Granbacka</b><span>Grusvägar genom åker och skog. Laga potthål och jämna hjulspår åt kommunen, årstid för årstid.</span><em class="saved"></em></button>
         </div>
         <div class="actions">
-          <button class="big primary" id="continueBtn" type="button" hidden>Continue</button>
-          <button class="big" id="newBtn" type="button">New game</button>
+          <button class="big primary" id="continueBtn" type="button" hidden>Fortsätt</button>
+          <button class="big" id="newBtn" type="button">Nytt spel</button>
         </div>
         <div class="actions small">
-          <button id="garageBtn" type="button">Garage</button><button id="settingsBtn" type="button">Settings</button><button id="helpBtn" type="button">Controls</button>
+          <button id="garageBtn" type="button">Garage</button><button id="settingsBtn" type="button">Inställningar</button><button id="helpBtn" type="button">Kontroller</button>
         </div>
         <p class="wallet" id="walletTxt"></p>
-        <p class="note" id="saveNote">Progress saves automatically on this device.</p>
+        <p class="note" id="saveNote">Spelet sparas automatiskt på den här enheten.</p>
       </div>
       <div class="panel" id="settingsPanel" hidden>
-        <h3>Settings</h3>
-        <div class="opt" data-set="quality"><span>Graphics</span><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Low</button></div>
-        <div class="opt" data-set="perf"><span>Performance mode</span><button data-v="auto">Auto</button><button data-v="on">Lighter</button><button data-v="off">Full</button></div>
-        <div class="opt" data-set="sound"><span>Sound</span><button data-v="on">On</button><button data-v="off">Off</button></div>
-        <div class="opt" data-set="pace"><span>Day and shift length</span><button data-v="short">Short</button><button data-v="normal">Normal</button><button data-v="long">Long</button></div>
-        <div class="opt" data-set="mode"><span>Snow maps</span><button data-v="shift">Shifts</button><button data-v="free">Free plow</button></div>
-        <div class="opt" data-set="time"><span>Free plow starts at</span><button data-v="0">Day</button><button data-v="1">Dusk</button><button data-v="2">Night</button></div>
-        <div class="opt" data-set="tips"><span>Tips for new players</span><button data-v="on">On</button><button data-v="off">Off</button><button data-act="tipsAgain">Show again</button></div>
-        <p class="note">Day and shift length: a pit day or a snow shift takes about 9, 18 or 36 real minutes. Shifts: snow keeps falling from 22:00 to 06:00 and you're paid for keeping the main streets open. Free plow: no new snow, no clock. Performance mode uses a coarser snow grid, fewer trees and lights; Auto turns it on for phones and tablets. Both apply when a map starts.</p>
-        <div class="actions small"><button id="clearSaves" type="button">Delete saves and progress</button><button class="primary" data-close type="button">Done</button></div>
+        <h3>Inställningar</h3>
+        <div class="opt" data-set="quality"><span>Grafik</span><button data-v="auto">Auto</button><button data-v="high">Hög</button><button data-v="low">Låg</button></div>
+        <div class="opt" data-set="perf"><span>Prestandaläge</span><button data-v="auto">Auto</button><button data-v="on">Lättare</button><button data-v="off">Full</button></div>
+        <div class="opt" data-set="sound"><span>Ljud</span><button data-v="on">På</button><button data-v="off">Av</button></div>
+        <div class="opt" data-set="pace"><span>Dagens och passets längd</span><button data-v="short">Kort</button><button data-v="normal">Normal</button><button data-v="long">Lång</button></div>
+        <div class="opt" data-set="mode"><span>Snökartor</span><button data-v="shift">Pass</button><button data-v="free">Fri plogning</button></div>
+        <div class="opt" data-set="time"><span>Fri plogning börjar</span><button data-v="0">Dag</button><button data-v="1">Skymning</button><button data-v="2">Natt</button></div>
+        <div class="opt" data-set="tips"><span>Tips för nya spelare</span><button data-v="on">På</button><button data-v="off">Av</button><button data-act="tipsAgain">Visa igen</button></div>
+        <p class="note">Dagens och passets längd: en dag i grustaget eller ett snöpass tar ungefär 9, 18 eller 36 minuter i verkligheten. Pass: snön faller från 22:00 till 06:00 och du får betalt för att hålla huvudgatorna öppna. Fri plogning: ingen ny snö, ingen klocka. Prestandaläget använder ett grövre rutnät, färre träd och lampor; Auto slår på det för telefoner och surfplattor. Båda gäller från nästa gång en karta startar.</p>
+        <div class="actions small"><button id="clearSaves" type="button">Radera sparade spel och framsteg</button><button class="primary" data-close type="button">Klar</button></div>
       </div>
       <div class="panel" id="garagePanel" hidden>
         <h3>Garage</h3>
         <p class="wallet" id="garageWallet"></p>
         <div class="upgrades" id="upgradeList"></div>
-        <p class="note">Earn money with the gravel pit's day takings, the snow shifts' pay and Granbacka's road jobs. Upgrades fit every machine on every map, from the next time a map starts.</p>
-        <div class="actions small"><button class="primary" data-close type="button">Done</button></div>
+        <p class="note">Pengarna kommer från grustagets dagskassa, snöpassens lön och Granbackas vägjobb. Uppgraderingarna gäller alla maskiner på alla kartor, från nästa gång en karta startar.</p>
+        <div class="actions small"><button class="primary" data-close type="button">Klar</button></div>
       </div>
       <div class="panel" id="helpPanel" hidden>
-        <h3>Controls</h3>
+        <h3>Kontroller</h3>
         <p class="note" id="padStatus" style="text-align:left;font-family:ui-monospace,monospace;font-size:12px;max-width:none"></p>
         <div class="keys">
-          <div><kbd>W</kbd><kbd>S</kbd> drive</div>
-          <div><kbd>A</kbd><kbd>D</kbd> steer / turn on tracks</div>
-          <div><kbd>1</kbd>–<kbd>4</kbd> gear</div>
-          <div><kbd>I</kbd><kbd>K</kbd> raise / lower boom</div>
-          <div><kbd>J</kbd><kbd>L</kbd> curl / dump bucket · angle the plow · chute · salt fan</div>
-          <div><kbd>Q</kbd><kbd>E</kbd> swing · <kbd>R</kbd><kbd>F</kbd> stick out / in (excavator)</div>
-          <div><kbd>B</kbd> blade / bucket / snow blower · spreader on / off · hook / unhook a tool at the rack · set out / take in cones (Granbacka)</div>
-          <div><kbd>X</kbd> switch machine</div>
-          <div><kbd>C</kbd> cab view · <kbd>Z</kbd><kbd>V</kbd> look left / right</div>
-          <div><kbd>P</kbd> map · <kbd>G</kbd> unplowed snow / ordered gravel</div>
-          <div><kbd>H</kbd> send the truck off · end the day once the yard is empty (gravel pit) · in the machine hall (Granbacka)</div>
-          <div><kbd>U</kbd> stock card (gravel pit) · job list (Granbacka)</div>
-          <div class="wide">Granbacka: each morning brings road jobs, shown on the map. Close the stretch with cones at both orange rings, fill the potholes and ruts with gravel from the heap at the machine hall, back up with the bucket flat on the road to drag them level (forward fills the bucket), then take the cones in to get paid. Park the loader in the machine hall to end the day. Five days to a season; spring thaw cuts ruts, autumn rain washes out potholes</div>
-          <div class="wide">Gravel pit: dig naturgrus at the pit face with the excavator and tip it into the crusher (bärlager, makadam 8–16) or the screen (sand, stenmjöl, makadam 16–32)</div>
-          <div><kbd>T</kbd> time of day · <kbd>M</kbd> sound · <kbd>O</kbd> graphics</div>
-          <div><kbd>N</kbd><kbd>N</kbd> start the map over</div>
-          <div>Mouse: drag to orbit, scroll to zoom</div>
-          <div class="wide">Touch: left stick drives, right stick works the boom and bucket, DIG on the excavator swaps the left stick to swing and stick; drag to orbit, pinch to zoom</div>
-          <div class="wide">Xbox controller: <kbd>RT</kbd><kbd>LT</kbd> drive · left stick steer · right stick camera · hold <kbd>LB</kbd> + right stick arm and bucket (excavator <kbd>RB</kbd>: stick and swing) · <kbd>A</kbd> tool · <kbd>Y</kbd> switch machine · <kbd>R3</kbd> camera · <kbd>X</kbd> send off · <kbd>B</kbd> material view · d-pad gear / zoom · View map</div>
+          <div><kbd>W</kbd><kbd>S</kbd> kör</div>
+          <div><kbd>A</kbd><kbd>D</kbd> styr / sväng på banden</div>
+          <div><kbd>1</kbd>–<kbd>4</kbd> växel</div>
+          <div><kbd>I</kbd><kbd>K</kbd> höj / sänk lyftarmen</div>
+          <div><kbd>J</kbd><kbd>L</kbd> vinkla skopan in / tippa · vinkla plogen · utkastaren · saltspridningen</div>
+          <div><kbd>Q</kbd><kbd>E</kbd> sväng · <kbd>R</kbd><kbd>F</kbd> sticka ut / in (grävmaskin)</div>
+          <div><kbd>B</kbd> plogblad / skopa / snöslunga · spridaren på / av · koppla redskap vid stället · ställ ut / ta in koner (Granbacka)</div>
+          <div><kbd>X</kbd> byt maskin</div>
+          <div><kbd>C</kbd> hyttvy · <kbd>Z</kbd><kbd>V</kbd> titta åt vänster / höger</div>
+          <div><kbd>P</kbd> karta · <kbd>G</kbd> oplogad snö / beställt grus / höga och låga partier</div>
+          <div><kbd>H</kbd> skicka iväg bilen · avsluta dagen när gården är tom (grustaget) · i maskinhallen (Granbacka)</div>
+          <div><kbd>U</kbd> lagerkort (grustaget) · jobblista (Granbacka)</div>
+          <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
+          <div class="wide">Grustaget: gräv naturgrus ur brytväggen med grävmaskinen och tippa det i krossen (bärlager, makadam 8–16) eller sorteringsverket (sand, stenmjöl, makadam 16–32)</div>
+          <div><kbd>T</kbd> tid på dygnet · <kbd>M</kbd> ljud · <kbd>O</kbd> grafik</div>
+          <div><kbd>N</kbd><kbd>N</kbd> börja om kartan</div>
+          <div>Mus: dra för att vrida kameran, scrolla för att zooma</div>
+          <div class="wide">Pekskärm: vänster spak kör, höger spak sköter lyftarm och skopa, GRÄV på grävmaskinen gör vänster spak till sväng och sticka; dra för att vrida kameran, nyp för att zooma</div>
+          <div class="wide">Xbox-handkontroll: <kbd>RT</kbd><kbd>LT</kbd> kör · vänster spak styr · höger spak kamera · håll <kbd>LB</kbd> + höger spak arm och skopa (grävmaskin <kbd>RB</kbd>: sticka och sväng) · <kbd>A</kbd> redskap / koner · <kbd>Y</kbd> byt maskin · <kbd>R3</kbd> kamera · <kbd>X</kbd> skicka iväg / avsluta dagen · <kbd>B</kbd> materialvy · styrkors växel / zoom · View karta</div>
         </div>
-        <div class="actions small"><button class="primary" data-close type="button">Done</button></div>
+        <div class="actions small"><button class="primary" data-close type="button">Klar</button></div>
       </div>
     </div>
     <div class="hud">
       <div class="fill">
-        <div class="row"><span id="fillLbl">Bucket fill</span><b id="fillTxt">0.00 m³ · 0%</b></div>
+        <div class="row"><span id="fillLbl">Skopan</span><b id="fillTxt">0.00 m³ · 0%</b></div>
         <div class="track"><i id="fillBar"></i></div>
       </div>
       <div class="side">
-        <div><span id="gradeLbl">Pad on grade</span><b id="gradeTxt">0%</b></div>
-        <div><span id="loadsLbl">Loads hauled</span><b id="loadsTxt">0</b></div>
-        <div id="trenchRow"><span id="trenchLbl">Trench dug</span><b id="trenchTxt">0%</b></div>
-        <div><span id="movedLbl">Dirt moved</span><b id="movedTxt">0.0 m³</b></div>
+        <div><span id="gradeLbl">Planat</span><b id="gradeTxt">0%</b></div>
+        <div><span id="loadsLbl">Lass</span><b id="loadsTxt">0</b></div>
+        <div id="trenchRow"><span id="trenchLbl">Diket</span><b id="trenchTxt">0%</b></div>
+        <div><span id="movedLbl">Flyttat</span><b id="movedTxt">0.0 m³</b></div>
       </div>
-      <div class="tag" id="truckTag">Truck · 0.0 / 6.0 m³</div>
-      <div class="tag" id="hopperTag">Hopper · 0.0 / 5.0 m³</div>
+      <div class="tag" id="truckTag">Lastbil · 0.0 / 6.0 m³</div>
+      <div class="tag" id="hopperTag">Ficka · 0.0 / 5.0 m³</div>
       <div class="tag place" id="placeTag" hidden>Liberty Towers</div>
-      <button class="job" id="changeJob" type="button">Menu</button>
-      <canvas class="minimap" id="minimap" width="300" height="300" aria-label="Minimap"></canvas>
+      <button class="job" id="changeJob" type="button">Meny</button>
+      <canvas class="minimap" id="minimap" width="300" height="300" aria-label="Minikarta"></canvas>
       <div class="bigmap" id="bigmap" hidden>
-        <canvas id="bigmapC" width="900" height="900" aria-label="Map of the work area"></canvas>
+        <canvas id="bigmapC" width="900" height="900" aria-label="Karta över arbetsområdet"></canvas>
         <div class="maplegend" id="mapLegend"></div>
       </div>
-      <div class="machine" id="machineTxt">Wheel loader</div>
-      <div class="gear" id="gearTxt" aria-label="Gear">Gear <span>1</span><span>2</span><span>3</span><span>4</span></div>
+      <div class="machine" id="machineTxt">Hjullastare</div>
+      <div class="gear" id="gearTxt" aria-label="Växel">Växel <span>1</span><span>2</span><span>3</span><span>4</span></div>
       <div class="mirror" id="mirrorL" hidden></div><div class="mirror" id="mirrorR" hidden></div>
       <div class="toast" id="toast" hidden></div>
-      <div class="stick l" id="stickL" aria-label="Drive stick"><i></i><span>Drive</span></div>
-      <div class="stick r" id="stickR" aria-label="Hydraulics stick"><i></i><span>Boom · bucket</span></div>
-      <button class="stickmode" id="stickMode" type="button" hidden>Dig</button>
+      <div class="stick l" id="stickL" aria-label="Körspak"><i></i><span>Kör</span></div>
+      <div class="stick r" id="stickR" aria-label="Hydraulspak"><i></i><span>Arm · skopa</span></div>
+      <button class="stickmode" id="stickMode" type="button" hidden>Gräv</button>
     </div>
   </div>
 
   <div class="touch" id="touch">
-    <button data-k="KeyX">SWITCH</button><button data-k="KeyB">BLADE</button><button data-k="Gear">GEAR</button>
-    <button data-k="KeyC">CAB</button><button data-k="KeyZ">LOOK ◀</button><button data-k="KeyV">LOOK ▶</button>
-    <button data-k="KeyG">GRADE</button><button data-k="KeyH" id="touchSend">SEND OFF</button><button data-k="KeyU" id="touchStock">STOCK</button>
-    <button data-k="KeyP">MAP</button><button data-k="KeyT">TIME</button><button data-k="KeyM">SOUND</button>
+    <button data-k="KeyX">BYT</button><button data-k="KeyB">BLAD</button><button data-k="Gear">VÄXEL</button>
+    <button data-k="KeyC">HYTT</button><button data-k="KeyZ">TITTA ◀</button><button data-k="KeyV">TITTA ▶</button>
+    <button data-k="KeyG">NIVÅ</button><button data-k="KeyH" id="touchSend">SKICKA</button><button data-k="KeyU" id="touchStock">LAGER</button>
+    <button data-k="KeyP">KARTA</button><button data-k="KeyT">TID</button><button data-k="KeyM">LJUD</button>
   </div>
 
 </div>
@@ -1009,7 +1010,7 @@ function boot(SCN, bootData, opts = {}) {
     { n: 'Makadam 8–16', short: 'Makadam 8–16', rho: 1.5, price: 245, grain: 0.16, col: [0.47, 0.5, 0.54] },
     { n: 'Makadam 16–32', short: 'Makadam 16–32', rho: 1.5, price: 230, grain: 0.2, col: [0.36, 0.37, 0.4] },
     { n: 'Naturgrus 0–16', short: 'Naturgrus', rho: 1.75, price: 110, grain: 0.08, col: [0.72, 0.56, 0.37] },
-    { n: 'Mixed', short: 'Mixed', rho: 1.7, price: 0, grain: 0.14, col: [0.5, 0.42, 0.34] },
+    { n: 'Blandat', short: 'Blandat', rho: 1.7, price: 0, grain: 0.14, col: [0.5, 0.42, 0.34] },
     { n: 'Vägrus 0–16', short: 'Vägrus', rho: 1.8, price: 0, grain: 0.1, col: [0.6, 0.55, 0.47] }, // 8: Granbacka's road gravel
   ];
   // where each pile is, where its truck parks (sx, sz) and which way the truck faces there (hd, 0 = south)
@@ -1018,13 +1019,13 @@ function boot(SCN, bootData, opts = {}) {
   // Naturgrus is the pit face itself, dug and heaped by the face. The yard in the north-east keeps boulders
   // and big bags for the forks (item: true).
   const PIT_PILES = [
-    { m: 1, x: -42, z: 25, sx: -29, sz: 25, hd: 0, where: 'at the screen, south conveyor', plant: 'screen', h: 2.2, s: 2.4 },
-    { m: 2, x: -40, z: -10, sx: -27, sz: -10, hd: 0, where: 'at the screen, north conveyor', plant: 'screen', h: 2.2, s: 2.4 },
-    { m: 3, x: 23, z: 52, sx: 23, sz: 39, hd: -90, where: 'at the crusher, east conveyor', plant: 'crusher', h: 2.2, s: 2.4 },
-    { m: 4, x: -7, z: 50, sx: -7, sz: 38, hd: 90, where: 'at the crusher, west conveyor', plant: 'crusher', h: 2.2, s: 2.4 },
-    { m: 5, x: -35, z: 8, sx: -22, sz: 8, hd: 0, where: 'at the screen, east conveyor', plant: 'screen', h: 2.2, s: 2.4 },
-    { m: 6, x: -22, z: -42, sx: -14, sz: -30, hd: -90, where: 'by the pit face' },
-    { item: true, x: 40, z: -22, sx: 26, sz: -12, hd: 180, where: 'north-east' },
+    { m: 1, x: -42, z: 25, sx: -29, sz: 25, hd: 0, where: 'vid sorteringsverket, södra bandet', plant: 'screen', h: 2.2, s: 2.4 },
+    { m: 2, x: -40, z: -10, sx: -27, sz: -10, hd: 0, where: 'vid sorteringsverket, norra bandet', plant: 'screen', h: 2.2, s: 2.4 },
+    { m: 3, x: 23, z: 52, sx: 23, sz: 39, hd: -90, where: 'vid krossen, östra bandet', plant: 'crusher', h: 2.2, s: 2.4 },
+    { m: 4, x: -7, z: 50, sx: -7, sz: 38, hd: 90, where: 'vid krossen, västra bandet', plant: 'crusher', h: 2.2, s: 2.4 },
+    { m: 5, x: -35, z: 8, sx: -22, sz: 8, hd: 0, where: 'vid sorteringsverket, östra bandet', plant: 'screen', h: 2.2, s: 2.4 },
+    { m: 6, x: -22, z: -42, sx: -14, sz: -30, hd: -90, where: 'vid brytväggen' },
+    { item: true, x: 40, z: -22, sx: 26, sz: -12, hd: 180, where: 'i nordost' },
   ];
   const PIT_HUB = [2, 14], PIT_GATE = { x: 40, z: 52 }, PIT_ENTRY = [[40, 175], [40, 52], [40, 40]];
   for (const p of PIT_PILES) { const a = p.hd * Math.PI / 180; p.yaw = a; p.ux = Math.sin(a); p.uz = Math.cos(a); }
@@ -1032,8 +1033,8 @@ function boot(SCN, bootData, opts = {}) {
   // the two plants, each fed naturgrus (or whatever is tipped in) and splitting it between its products,
   // and a rain pond in the south-west corner
   const PLANTS = [
-    { id: 'crusher', name: 'Crusher', x: 8, z: 50, out: { 3: 0.55, 4: 0.45 }, paint: 0xd9a520, rate: 0.32 },
-    { id: 'screen', name: 'Screen', x: -51, z: 8, out: { 1: 0.4, 2: 0.25, 5: 0.35 }, paint: 0x3f7a4a, rate: 0.3 },
+    { id: 'crusher', name: 'Krossen', x: 8, z: 50, out: { 3: 0.55, 4: 0.45 }, paint: 0xd9a520, rate: 0.32 },
+    { id: 'screen', name: 'Sorteringsverket', x: -51, z: 8, out: { 1: 0.4, 2: 0.25, 5: 0.35 }, paint: 0x3f7a4a, rate: 0.3 },
   ];
   for (const pl of PLANTS) Object.assign(pl, { load: 0, mix: new Float32Array(MATS.length), cap: 7, heads: [], hop: null, fill: null, wheels: [], told: false });
   const PLANT = PLANTS[0], RACK = { x: 10, z: -36 };
@@ -1117,8 +1118,8 @@ function boot(SCN, bootData, opts = {}) {
     { n: 'Familjen Nilsson', m: [1, 4], it: ['bag'] }, { n: 'Grannen Bosse', m: [2, 1] }, { n: 'Kolonilotten Solbacken', m: [1, 2], it: ['bag'] }, { n: 'Villa Ekbacken', m: [4, 1], it: ['boulder', 'bag'] },
     { n: 'Sommarstugan vid sjön', m: [1, 6] }, { n: 'Lisa Ek, ny uppfart', m: [4, 3, 2] }, { n: 'Pelle i Backa', m: [6, 1], it: ['boulder'] },
   ].map(c => ({ ...c, v: ['car'] }));
-  const VEH = { car: { lo: 0.4, hi: 1.6, fill: 0.45, step: 0.1, what: 'car and trailer' }, small: { lo: 3.5, hi: 8, fill: 1, step: 0.5, what: 'small tipper' },
-    tipper: { lo: 7, hi: 13, fill: 1, step: 0.5, what: 'tipper' }, big: { lo: 12, hi: 17, fill: 1, step: 0.5, what: 'four-axle tipper' } };
+  const VEH = { car: { lo: 0.4, hi: 1.6, fill: 0.45, step: 0.1, what: 'bil med släp' }, small: { lo: 3.5, hi: 8, fill: 1, step: 0.5, what: 'liten tippbil' },
+    tipper: { lo: 7, hi: 13, fill: 1, step: 0.5, what: 'tippbil' }, big: { lo: 12, hi: 17, fill: 1, step: 0.5, what: 'fyraxlig tippbil' } };
   const CAB_COLORS = [0xa9472f, 0xe6e3da, 0x2f5b8f, 0x3f6b3a, 0xd9a520, 0x2a2c2f, 0xc2581f];
   const pit = { earned: 0, served: 0, refused: 0, lastCust: -1 };
   // what is in the yard, by material; noFace leaves out the pit face itself (naturgrus still in the ground)
@@ -1128,7 +1129,7 @@ function boot(SCN, bootData, opts = {}) {
     return s;
   }
   // ---- orders: so many tonnes of one gravel, or a few boulders or big bags ----
-  const ITEMS = { boulder: { n: 'Stenblock', price: 450, one: 'boulder', many: 'boulders' }, bag: { n: 'Storsäck sand', price: 520, one: 'big bag of sand', many: 'big bags of sand' } };
+  const ITEMS = { boulder: { n: 'Stenblock', price: 450, one: 'stenblock', many: 'stenblock' }, bag: { n: 'Storsäck sand', price: 520, one: 'storsäck sand', many: 'storsäckar sand' } };
   const yardPile = () => PIT_PILES.find(p => p.item);
   const orderPile = O => O.item ? yardPile() : PIT_PILES.find(p => p.m === O.m);
   const pileOf = m => PIT_PILES.find(p => p.m === m);
@@ -1203,7 +1204,7 @@ function boot(SCN, bootData, opts = {}) {
     if (body.cabMat) body.cabMat.color.setHex(O.col);
     fleet.push(V);
     const small = O.v === 'car' && !O.item;
-    toast(`${orderText(O)} (${VEH[O.v].what}). Heading for ${p.item ? 'the stone and bag yard' : `the ${MATS[O.m].short} pile`}, ${p.where}${small ? '. Tip gently: a bucket of gravel is well over 2 t' : ''}`, 5000);
+    toast(`${orderText(O)} (${VEH[O.v].what}). På väg till ${p.item ? 'sten- och säckupplaget' : `högen med ${MATS[O.m].short}`}, ${p.where}${small ? '. Tippa försiktigt: en skopa grus väger långt över 2 t' : ''}`, 5000);
     return V;
   }
   // vehicles wait for a machine or another vehicle in their way instead of driving through it
@@ -1223,7 +1224,7 @@ function boot(SCN, bootData, opts = {}) {
       if (Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1) continue;
       const k = Math.round((z + HALF) / CS) * ROW + Math.round((x + HALF) / CS);
       if (kind[k] === 1 && h[k] - hMin[k] > 0.12) {
-        if (time - lastSpillToast > 40) { lastSpillToast = time; toast('Gravel spilled on the haul road is slowing the trucks. Scrape it off', 3200); pit.dayStats.spills++; }
+        if (time - lastSpillToast > 40) { lastSpillToast = time; toast('Spillt grus på transportvägen bromsar bilarna. Skrapa bort det', 3200); pit.dayStats.spills++; }
         return true;
       }
     }
@@ -1239,27 +1240,27 @@ function boot(SCN, bootData, opts = {}) {
     if (O.item) {
       const n = Math.min(vCount(V), O.count);
       kr = n * ITEMS[O.item].price;
-      msg = gaveUp ? `${O.cust} got tired of waiting and left with ${n} of ${O.count}` : n < O.count ? `${n} of ${O.count} loaded` : 'All loaded';
+      msg = gaveUp ? `${O.cust} tröttnade på att vänta och åkte med ${n} av ${O.count}` : n < O.count ? `${n} av ${O.count} lastade` : 'Allt lastat';
       D.items += n;
     } else {
       const W = vTonnes(V), good = V.cargo[O.m] * rhoOf(O.m), purity = W > 0 ? good / W : 0;
       if (W > 0 && purity < 0.95 && !gaveUp) {
         pit.refused++; D.refused++;
-        toast(`${O.cust} won't take it: ${Math.round((1 - purity) * 100)}% of the load isn't ${MATS[O.m].short}. Tipping it out`, 4200);
+        toast(`${O.cust} tar inte emot det: ${Math.round((1 - purity) * 100)}% av lasset är inte ${MATS[O.m].short}. Tippar ur`, 4200);
         V.state = 'tipping'; horn(0.3); return;
       }
       const paid = purity >= 0.95 ? Math.min(W, O.t) : 0;
       kr = Math.round(paid * MATS[O.m].price * (purity >= 0.99 ? 1 : 0.9));
       const diff = W - O.t;
-      msg = gaveUp ? `${O.cust} got tired of waiting and left with ${W.toFixed(1)} of ${O.t.toFixed(1)} t`
-        : diff > O.t * 0.05 ? `Overloaded by ${diff.toFixed(diff < 1 ? 2 : 1)} t, paid for ${O.t.toFixed(1)} t` : diff < -O.t * 0.03 ? `${(-diff).toFixed(diff > -1 ? 2 : 1)} t short` : 'Spot on';
+      msg = gaveUp ? `${O.cust} tröttnade på att vänta och åkte med ${W.toFixed(1)} av ${O.t.toFixed(1)} t`
+        : diff > O.t * 0.05 ? `Överlastat med ${diff.toFixed(diff < 1 ? 2 : 1)} t, betalt för ${O.t.toFixed(1)} t` : diff < -O.t * 0.03 ? `${(-diff).toFixed(diff > -1 ? 2 : 1)} t för lite` : 'Mitt i prick';
       D.tonnes += paid; if (!gaveUp && W > 0) { D.err += Math.abs(diff) / O.t; D.nAcc++; }
     }
     let tip = 0;
     if (!gaveUp && kr > 0 && (O.item ? vCount(V) >= O.count : Math.abs(vTonnes(V) - O.t) <= O.t * 0.03)) tip = Math.max(50, Math.round(kr * 0.1 / 10) * 10);
     pit.earned += kr + tip; D.earned += kr + tip; D.tips += tip;
     if (gaveUp) { pit.gaveUp++; D.gaveUp++; } else if (kr > 0) { pit.served++; D.served++; }
-    toast(`${msg}${kr ? ` · +${kr.toLocaleString('sv-SE')} kr` : ''}${tip ? ` · tip ${tip} kr` : ''}`, 3800);
+    toast(`${msg}${kr ? ` · +${kr.toLocaleString('sv-SE')} kr` : ''}${tip ? ` · dricks ${tip} kr` : ''}`, 3800);
     V.state = 'leaving'; V.path = pitRoute(orderPile(O), true); V.seg = 0; V.v = 0;
     horn(gaveUp ? 0.9 : 0.45); if (!gaveUp) setTimeout(() => horn(0.7), 600);
   }
@@ -1274,12 +1275,12 @@ function boot(SCN, bootData, opts = {}) {
         const rem = driveRoute(V, dt);
         if (V.state === 'arriving' && rem < 0.05) {
           const p = orderPile(O); V.x = p.sx; V.z = p.sz; V.yaw = p.yaw; V.v = 0; V.state = 'parked'; if (V.waitFrom === undefined) V.waitFrom = pit.clock;
-          toast(`${O.cust} is waiting ${p.item ? 'at the stone and bag yard' : `at the ${MATS[O.m].short} pile`}`, 2600); horn(0.3);
+          toast(`${O.cust} väntar ${p.item ? 'vid sten- och säckupplaget' : `vid högen med ${MATS[O.m].short}`}`, 2600); horn(0.3);
         } else if (V.state === 'leaving' && rem < 0.1) { freeBody(V); V.tag.remove(); fleet.splice(fleet.indexOf(V), 1); continue; }
       } else if (V.state === 'parked') {
         const settled = time - V.lastHit > 1.2;
         if (O.item ? settled && (vCount(V) >= O.count || (V.sendOff && V.items.length)) : settled && (vTonnes(V) >= O.t * 0.97 || (V.sendOff && vTonnes(V) > 0))) finishOrder(V);
-        else if (V.sendOff) { V.sendOff = false; toast('Nothing loaded yet', 1400); }
+        else if (V.sendOff) { V.sendOff = false; toast('Inget lastat än', 1400); }
       } else if (V.state === 'tipping') {
         // side-tip the refused load next to the pile
         const vol = Math.min(V.load, 1.8 * dt), pick = drawMix(V, vol, 'cargo');
@@ -1290,7 +1291,7 @@ function boot(SCN, bootData, opts = {}) {
           parts.push({ x: V.x + lx * c + lz * s, y: bd.floor + 0.6 + Math.random() * 0.3, z: V.z - lx * s + lz * c, vx: c * (1.2 + Math.random()), vy: 0, vz: -s * (1.2 + Math.random()), vol: vol / n, r: Math.random() * 6, m: pick() });
         }
         relaxOnce(true, ...relaxBox(V.x, V.z, 40));
-        if (V.load <= 0.001) { V.load = 0; V.cargo.fill(0); V.state = 'parked'; V.warned = false; toast(`Empty again. ${orderText(O)}`, 3600); }
+        if (V.load <= 0.001) { V.load = 0; V.cargo.fill(0); V.state = 'parked'; V.warned = false; toast(`Tomt igen. ${orderText(O)}`, 3600); }
       }
       // pose and load
       B.g.position.set(V.x, heightAt(V.x, V.z) * 0.5, V.z); B.g.rotation.y = V.yaw;
@@ -1382,10 +1383,10 @@ function boot(SCN, bootData, opts = {}) {
     box(0.6, 0.7, 0.12, std({ color: 0x2b2d30, roughness: 0.5, metalness: 0.5 }), 0, 0.05, 0.05, couplerG);
     const df = new T.Mesh(new T.BoxGeometry(0.01, 0.01, 0.01), bm), dh = df.clone(); df.visible = dh.visible = false; couplerG.add(df, dh);
     tools = {
-      bucket: { g: b0, cap: BUCKET_CAP, fill: L.fill, heap: L.heap, name: 'Bucket', tool: 'bucket' },
-      big: { g: big, cap: 2.8 * BUCKET_K, fill: bf, heap: bh, name: 'Big bucket', tool: 'bucket' },
-      forks: { g: buildForks(), cap: 0.001, fill: df, heap: dh, name: 'Pallet forks', tool: 'forks' },
-      none: { g: couplerG, cap: 0.001, fill: df, heap: dh, name: 'No tool', tool: 'none' },
+      bucket: { g: b0, cap: BUCKET_CAP, fill: L.fill, heap: L.heap, name: 'Skopa', tool: 'bucket' },
+      big: { g: big, cap: 2.8 * BUCKET_K, fill: bf, heap: bh, name: 'Lättmaterialskopa', tool: 'bucket' },
+      forks: { g: buildForks(), cap: 0.001, fill: df, heap: dh, name: 'Pallgafflar', tool: 'forks' },
+      none: { g: couplerG, cap: 0.001, fill: df, heap: dh, name: 'Inget redskap', tool: 'none' },
     };
     L.toolKey = 'bucket'; L.cap = BUCKET_CAP;
     parkTool('big', RACK.x - 4, RACK.z + 1, Math.PI); parkTool('forks', RACK.x + 4, RACK.z + 1, Math.PI); // coupler side toward the yard
@@ -1403,28 +1404,28 @@ function boot(SCN, bootData, opts = {}) {
     L.arm.add(Tl.g); Tl.g.position.set(0, 0, ARM_L); Tl.g.rotation.set(0, 0, 0); Tl.parked = null;
     Object.assign(L, { bucket: Tl.g, fill: Tl.fill, heap: Tl.heap, cap: Tl.cap, tool: Tl.tool, toolKey: key });
     setArm(); prevEdge.set(0, -0.57, 1.2).applyMatrix4(L.bucket.matrixWorld);
-    $('machineTxt').textContent = 'Wheel loader · ' + Tl.name.toLowerCase();
+    $('machineTxt').textContent = 'Hjullastare · ' + Tl.name.toLowerCase();
   }
   function toolAction() {
     const L = loader;
     if (L.toolKey !== 'none') {
-      if (L.load > 0.05 || L.held) { toast('Empty the tool before you unhook it', 1800); return; }
-      if (L.a > 0.25) { toast('Lower the boom to set the tool down', 1600); return; }
+      if (L.load > 0.05 || L.held) { toast('Töm redskapet innan du kopplar loss det', 1800); return; }
+      if (L.a > 0.25) { toast('Sänk armen för att ställa ner redskapet', 1600); return; }
       const key = L.toolKey, g = tools[key].g; L.fg.updateMatrixWorld(true);
       const p = new T.Vector3().setFromMatrixPosition(g.matrixWorld);
       parkTool(key, p.x, p.z, L.tF);
       couple('none');
-      toast(`${tools[key].name} set down`, 1600);
+      toast(`${tools[key].name} nedställd`, 1600);
       return;
     }
     const cp = new T.Vector3(0, 0, ARM_L).applyMatrix4(L.arm.matrixWorld);
     let best = null, bd = 1e9;
     for (const k of ['bucket', 'big', 'forks']) { const P = tools[k].parked; if (!P) continue; const d = Math.hypot(P.x - cp.x, P.z - cp.z); if (d < bd) { bd = d; best = k; } }
     if (!best) return;
-    if (bd > 1.6) { toast(`Drive the coupler up to a tool: the ${tools[best].name.toLowerCase()} is ${bd.toFixed(0)} m away`, 2000); return; }
+    if (bd > 1.6) { toast(`Kör fram fästet till ett redskap: ${tools[best].name.toLowerCase()} står ${bd.toFixed(0)} m bort`, 2000); return; }
     const P = tools[best].parked, dy = Math.atan2(Math.sin(L.tF - P.yaw), Math.cos(L.tF - P.yaw));
-    if (Math.abs(dy) > 0.45) { toast('Line the loader up straight behind the tool', 1600); return; }
-    couple(best); toast(`${tools[best].name} on`, 1400);
+    if (Math.abs(dy) > 0.45) { toast('Ställ lastaren rakt bakom redskapet', 1600); return; }
+    couple(best); toast(`${tools[best].name} på`, 1400);
   }
   // what the loader is lifting, and how hard that is: nothing is too heavy, but past about 2.5 t the boom
   // rises more slowly and the loader drives more slowly, down to a crawl with a brim-full big bucket of wet
@@ -1449,7 +1450,7 @@ function boot(SCN, bootData, opts = {}) {
           if (host) {
             host.body.g.attach(it.mesh); it.state = 'loaded'; host.items.push(it); host.lastHit = time;
             const O = host.order;
-            if (!O.item || O.item !== it.kind) toast(`${O.cust} didn't order ${it.kind === 'bag' ? 'a big bag' : 'a boulder'}`, 2400);
+            if (!O.item || O.item !== it.kind) toast(`${O.cust} har inte beställt ${it.kind === 'bag' ? 'någon storsäck' : 'något stenblock'}`, 2400);
           } else { scene.attach(it.mesh); it.state = 'ground'; it.x = fp.x; it.z = fp.z; it.mesh.position.y = support + (it.base ? 0 : it.half * 0.85); }
           L.held = null; thump(0.1);
         }
@@ -1472,7 +1473,7 @@ function boot(SCN, bootData, opts = {}) {
 
   // ---- the plants: naturgrus (or anything) in a feed hopper comes out split between the plant's products ----
   const crusher = PLANTS[0];
-  const PLANT_TOLD = { crusher: 'Crusher running: bärlager off the east conveyor, makadam 8–16 off the west', screen: 'Screen running: sand south, stenmjöl north, makadam 16–32 east' };
+  const PLANT_TOLD = { crusher: 'Krossen går: bärlager från östra bandet, makadam 8–16 från västra', screen: 'Sorteringsverket går: sand åt söder, stenmjöl åt norr, makadam 16–32 åt öster' };
   function crusherCatch(P) {
     for (const pl of PLANTS) {
       const H = pl.hop; if (!H) continue;
@@ -1534,11 +1535,11 @@ function boot(SCN, bootData, opts = {}) {
         const gap = (c < 8.5 * 60 ? 16 + Math.random() * 12 : c < 14 * 60 ? 32 + Math.random() * 26 : 26 + Math.random() * 18) * GAP_K;
         pit.spawnT = fleet.length < 3 && spawnVehicle() ? gap : 6;
       }
-    } else if (!pit.closedToast && !pit.closed) { pit.closedToast = true; toast('15:30: the gate is closed to new customers. Finish the ones in the yard', 3600); }
+    } else if (!pit.closedToast && !pit.closed) { pit.closedToast = true; toast('15:30: grinden är stängd för nya kunder. Gör klart dem som är på gården', 3600); }
     // After the last customer has gone the evening is the player's: tidy the yard, scrape the haul roads,
     // feed the crusher. The day ends with End day (or H), or by itself at 22:00.
     const evening = !open && !fleet.length && (pit.closed || c >= 16 * 60) && !pit.summaryShown;
-    if (evening && !pit.eveningToast && !pit.closed) { pit.eveningToast = true; toast('The yard is empty. The evening is yours: tidy up, run the crusher, then End day', 4200); }
+    if (evening && !pit.eveningToast && !pit.closed) { pit.eveningToast = true; toast('Gården är tom. Kvällen är din: städa, kör krossen och avsluta sedan dagen', 4200); }
     if ($endDay) $endDay.hidden = !evening;
     if (evening && c >= 22 * 60) showSummary();
   }
@@ -1547,11 +1548,11 @@ function boot(SCN, bootData, opts = {}) {
   function showDayChoice() {
     const box0 = document.createElement('div'); box0.className = 'summary'; box0.id = 'dayChoice';
     const st = stockByMat(true), low = [1, 2, 3, 4, 5, 6].filter(m => st[m] * rhoOf(m) < 40).map(m => MATS[m].short);
-    box0.innerHTML = `<h3>Day ${pit.day} · ${clockText()}</h3><div>${low.length ? `Running low: ${low.join(', ')}.` : 'Every pile has stock.'}</div>`;
+    box0.innerHTML = `<h3>Dag ${pit.day} · ${clockText()}</h3><div>${low.length ? `Snart slut: ${low.join(', ')}.` : 'Alla högar har lager.'}</div>`;
     const go = closed => { box0.remove(); Object.assign(pit, { choose: false, closed }); pit.dayStats.closed = closed;
-      toast(closed ? 'Production day: the gate stays shut. Dig naturgrus at the face, feed the crusher and the screen, End day when you are done' : `Day ${pit.day}. The gate is open`, closed ? 5200 : 2400); };
-    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'Open for customers'; a.addEventListener('click', () => go(false));
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.textContent = 'Production day (gate shut)'; b.addEventListener('click', () => go(true));
+      toast(closed ? 'Produktionsdag: grinden hålls stängd. Gräv naturgrus i brytväggen, mata krossen och sorteringsverket, och avsluta dagen när du är klar' : `Dag ${pit.day}. Grinden är öppen`, closed ? 5200 : 2400); };
+    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'Öppna för kunder'; a.addEventListener('click', () => go(false));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.textContent = 'Produktionsdag (grinden stängd)'; b.addEventListener('click', () => go(true));
     box0.append(a, b); (tagHost || screen.querySelector('.hud')).appendChild(box0);
   }
   function showSummary() {
@@ -1563,13 +1564,13 @@ function boot(SCN, bootData, opts = {}) {
     const profit = Math.round(D.earned * 0.3);
     if (pit.paidDay !== pit.day) { pit.paidDay = pit.day; addMoney(profit); }
     const st = stockByMat(true);
-    box0.innerHTML = `<h3>${D.closed ? 'Production day' : 'Day'} ${pit.day} · Björkåsens grustag</h3>`
-      + (D.closed ? '' : row('Customers served', D.served) + row('Gravel sold', `${D.tonnes.toFixed(1)} t`) + row('Boulders and bags', D.items)
-        + row('Load accuracy', acc) + row('Loads refused', D.refused) + row('Tips', kr(D.tips)) + row('Earned today', kr(D.earned)) + row('Profit to your account', kr(profit)))
-      + row('Through the plants', `${(D.made || 0).toFixed(1)} m³`) + row('Boulders out of the face', D.boulders || 0)
+    box0.innerHTML = `<h3>${D.closed ? 'Produktionsdag' : 'Dag'} ${pit.day} · Björkåsens grustag</h3>`
+      + (D.closed ? '' : row('Kunder', D.served) + row('Sålt grus', `${D.tonnes.toFixed(1)} t`) + row('Stenblock och säckar', D.items)
+        + row('Lastningsprecision', acc) + row('Avvisade lass', D.refused) + row('Dricks', kr(D.tips)) + row('Intjänat i dag', kr(D.earned)) + row('Vinst till kontot', kr(profit)))
+      + row('Genom verken', `${(D.made || 0).toFixed(1)} m³`) + row('Stenblock ur brytväggen', D.boulders || 0)
       + '<div class="stock">' + [1, 2, 3, 4, 5, 6].map(m => `<span>${MATS[m].short}</span><b>${Math.round(st[m] * rhoOf(m))} t</b>`).join('') + '</div>'
-      + row('Account', kr(PROF.wallet));
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'nextDayBtn'; btn.textContent = 'Next day';
+      + row('Kontot', kr(PROF.wallet));
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'nextDayBtn'; btn.textContent = 'Nästa dag';
     btn.addEventListener('click', () => { box0.remove(); nextDay(); });
     box0.appendChild(btn); (tagHost || document.body).appendChild(box0);
     autosave(true);
@@ -1582,8 +1583,8 @@ function boot(SCN, bootData, opts = {}) {
   }
 
   // ---- weather: clear, cloud, rain and snow showers drifting through the day ----
-  const WX = { clear: { cloud: 0, rain: 0, snow: 0, n: 'Clear' }, cloudy: { cloud: 0.55, rain: 0, snow: 0, n: 'Cloudy' }, overcast: { cloud: 0.85, rain: 0, snow: 0, n: 'Overcast' },
-    drizzle: { cloud: 0.9, rain: 0.4, snow: 0, n: 'Drizzle' }, rain: { cloud: 1, rain: 1, snow: 0, n: 'Rain' }, snow: { cloud: 0.9, rain: 0, snow: 1, n: 'Snow showers' } };
+  const WX = { clear: { cloud: 0, rain: 0, snow: 0, n: 'Sol' }, cloudy: { cloud: 0.55, rain: 0, snow: 0, n: 'Molnigt' }, overcast: { cloud: 0.85, rain: 0, snow: 0, n: 'Mulet' },
+    drizzle: { cloud: 0.9, rain: 0.4, snow: 0, n: 'Duggregn' }, rain: { cloud: 1, rain: 1, snow: 0, n: 'Regn' }, snow: { cloud: 0.9, rain: 0, snow: 1, n: 'Snöbyar' } };
   const WX_NEXT = { clear: ['clear', 'cloudy', 'cloudy'], cloudy: ['clear', 'overcast', 'drizzle', 'cloudy'], overcast: ['rain', 'cloudy', 'snow', 'drizzle'], drizzle: ['cloudy', 'rain', 'overcast'], rain: ['drizzle', 'overcast'], snow: ['overcast', 'cloudy'] };
   const weather = { kind: 'cloudy', cloud: 0.55, rain: 0, snow: 0, wet: 0, next: 100, rainFx: null, pond: null, skyT: 0, lastSky: '' };
   // wet gravel holds water and weighs more; macadam hardly at all
@@ -1604,7 +1605,7 @@ function boot(SCN, bootData, opts = {}) {
       weather.next = 70 + Math.random() * 120;
       if (k !== weather.kind) {
         weather.kind = k;
-        toast({ clear: 'The sky is clearing', cloudy: 'Clouds coming over', overcast: 'It is clouding over', drizzle: 'A drizzle is starting', rain: 'Rain! Wet gravel weighs more and the trucks take it slower', snow: 'Snow showers' }[k], 2600);
+        toast({ clear: 'Det klarnar upp', cloudy: 'Moln drar in', overcast: 'Det mulnar på', drizzle: 'Det börjar dugga', rain: 'Regn! Blött grus väger mer och bilarna kör saktare', snow: 'Snöbyar' }[k], 2600);
       }
     }
     const W0 = WX[weather.kind], e = Math.min(1, dt / 14);
@@ -1749,14 +1750,14 @@ function boot(SCN, bootData, opts = {}) {
   // ---- seasons, days and the day's weather ----
   // grass: the colour of the fields; tuft and leaf: tints for the grass tufts and the birch crowns
   const SEASONS = [
-    { n: 'Spring', jobs: [2, 4], ruts: 0.65, deep: 1.15, wx: [['clear', 3], ['cloudy', 3], ['drizzle', 2], ['rain', 2]], grass: [0.5, 0.64, 0.3], tuft: [0.55, 1.0, 0.42], leaf: 0x9fcf6a,
-      note: 'Spring thaw: the frost is coming out of the ground and the roads go soft. Expect ruts.' },
-    { n: 'Summer', jobs: [1, 2], ruts: 0.2, deep: 0.9, wx: [['clear', 6], ['cloudy', 3], ['rain', 1]], grass: [0.42, 0.58, 0.25], tuft: [0.5, 0.88, 0.38], leaf: 0x5f9a3e,
-      note: 'Summer: dry roads and the odd pothole.' },
-    { n: 'Autumn', jobs: [2, 4], ruts: 0.35, deep: 1.1, wx: [['clear', 2], ['cloudy', 2], ['overcast', 2], ['drizzle', 2], ['rain', 3]], grass: [0.6, 0.57, 0.32], tuft: [0.95, 0.85, 0.55], leaf: 0xd99a2b,
-      note: 'Autumn rain: water stands in the dips and washes the potholes out.' },
-    { n: 'Winter', jobs: [0, 1], ruts: 0, deep: 0.8, wx: [['clear', 3], ['overcast', 3], ['snow', 4]], grass: [0.9, 0.92, 0.95], tuft: [1, 1, 1], leaf: 0x8a7f78,
-      note: 'Winter: the roads are frozen hard. A pothole now and then, and nothing on snow days.' },
+    { n: 'Vår', jobs: [2, 4], ruts: 0.65, deep: 1.15, wx: [['clear', 3], ['cloudy', 3], ['drizzle', 2], ['rain', 2]], grass: [0.5, 0.64, 0.3], tuft: [0.55, 1.0, 0.42], leaf: 0x9fcf6a,
+      note: 'Tjällossning: tjälen går ur marken och vägarna blir mjuka. Räkna med hjulspår.' },
+    { n: 'Sommar', jobs: [1, 2], ruts: 0.2, deep: 0.9, wx: [['clear', 6], ['cloudy', 3], ['rain', 1]], grass: [0.42, 0.58, 0.25], tuft: [0.5, 0.88, 0.38], leaf: 0x5f9a3e,
+      note: 'Sommar: torra vägar och ett och annat potthål.' },
+    { n: 'Höst', jobs: [2, 4], ruts: 0.35, deep: 1.1, wx: [['clear', 2], ['cloudy', 2], ['overcast', 2], ['drizzle', 2], ['rain', 3]], grass: [0.6, 0.57, 0.32], tuft: [0.95, 0.85, 0.55], leaf: 0xd99a2b,
+      note: 'Höstregn: vattnet blir stående i svackorna och spolar ur potthålen.' },
+    { n: 'Vinter', jobs: [0, 1], ruts: 0, deep: 0.8, wx: [['clear', 3], ['overcast', 3], ['snow', 4]], grass: [0.9, 0.92, 0.95], tuft: [1, 1, 1], leaf: 0x8a7f78,
+      note: 'Vinter: vägarna är bottenfrusna. Ett potthål då och då, och inget alls de dagar det snöar.' },
   ];
   const SEASON_DAYS = 5, MAX_JOBS = 8;
   const rur = { day: 1, jobs: [], nextId: 1, earned: 0, doneAll: 0, today: { done: 0, earned: 0, posted: [] }, choose: true, leftHall: false, promptOff: false, parkT: 0, jobT: 0, seasonSeen: -1 };
@@ -1774,7 +1775,7 @@ function boot(SCN, bootData, opts = {}) {
   // ---- jobs ----
   const jobFrame = (J, x, z) => { const dx = x - J.x, dz = z - J.z; return [dx * J.ux + dz * J.uz, -dx * J.uz + dz * J.ux]; }; // along the road, across it
   const coneSpot = (J, c) => { const a = c.s * (J.len / 2 + 3.5); return [J.x + J.ux * a, J.z + J.uz * a]; };
-  const jobName = J => J.kind === 'ruts' ? `Ruts · ${J.road}` : `Potholes · ${J.road}`;
+  const jobName = J => J.kind === 'ruts' ? `Hjulspår · ${J.road}` : `Potthål · ${J.road}`;
   function jobBox(J, R, fn) {
     const i0 = clamp(Math.floor((J.x - R + HALF) / CS), 2, N - 2), i1 = clamp(Math.ceil((J.x + R + HALF) / CS), 2, N - 2);
     const j0 = clamp(Math.floor((J.z - R + HALF) / CS), 2, N - 2), j1 = clamp(Math.ceil((J.z + R + HALF) / CS), 2, N - 2);
@@ -1875,7 +1876,7 @@ function boot(SCN, bootData, opts = {}) {
     const docked = J.openWork > 0.3, pay = docked ? Math.round(J.pay * 0.7 / 10) * 10 : J.pay;
     addMoney(pay); rur.earned += pay; rur.doneAll++; rur.today.done++; rur.today.earned += pay;
     removeJobVisuals(J); rur.jobs.splice(rur.jobs.indexOf(J), 1); rebuildJobMask(); dj0 = 0; dj1 = N;
-    toast(`${jobName(J)} done · +${kr(pay)}${docked ? '. 30% off: the road was open while you worked' : ''}`, docked ? 5000 : 3600);
+    toast(`${jobName(J)} klart · +${kr(pay)}${docked ? '. 30% avdrag: vägen var öppen medan du jobbade' : ''}`, docked ? 5000 : 3600);
     horn(0.3); haptic('heavy');
   }
   // progress: the share of the damage put right; a job is finished at 90%
@@ -1887,9 +1888,9 @@ function boot(SCN, bootData, opts = {}) {
       J.prog = p;
       if (J.state === 'open' && p >= 0.9) {
         J.state = 'finished';
-        if (J.cones.some(c => c.out)) { toast(`${jobName(J)} is level. Take the cones back in to finish`, 3800); haptic('medium'); }
+        if (J.cones.some(c => c.out)) { toast(`${jobName(J)} är jämnt. Ta in konerna för att bli klar`, 3800); haptic('medium'); }
         else completeJob(J);
-      } else if (J.state === 'finished' && p < 0.85) { J.state = 'open'; toast(`${jobName(J)} isn't level any more`, 2200); }
+      } else if (J.state === 'finished' && p < 0.85) { J.state = 'open'; toast(`${jobName(J)} är inte jämnt längre`, 2200); }
     }
   }
   // B at a job's orange ring: set out the cones there, or take them back once the job is done
@@ -1897,16 +1898,16 @@ function boot(SCN, bootData, opts = {}) {
     const L = loader, px = L.x + Math.sin(L.tF) * 2, pz = L.z + Math.cos(L.tF) * 2;
     let best = null, bd = 7;
     for (const J of rur.jobs) for (const c of J.cones) { const [cx, cz] = coneSpot(J, c), d = Math.hypot(cx - px, cz - pz); if (d < bd) { bd = d; best = [J, c]; } }
-    if (!best) { toast('Cones go out at a job: drive up to one of its orange rings', 2200); return; }
+    if (!best) { toast('Koner ställs ut vid ett jobb: kör fram till en av dess orange ringar', 2200); return; }
     const [J, c] = best;
     if (!c.out) {
-      if (J.state === 'finished') { toast('This one is done: take in the other cones', 2000); return; }
+      if (J.state === 'finished') { toast('Det här är klart: ta in de andra konerna', 2000); return; }
       c.out = true; placeCones(J, c); thump(0.06); haptic('light');
-      toast(J.cones.every(o => o.out) ? `${J.road} is closed off. Get to work` : 'Cones out. Now the other end', 2200);
+      toast(J.cones.every(o => o.out) ? `${J.road} är avspärrad. Sätt igång` : 'Konerna står ute. Nu andra änden', 2200);
     } else {
-      if (J.state !== 'finished') { toast('Leave the cones out until the job is done', 1800); return; }
+      if (J.state !== 'finished') { toast('Låt konerna stå kvar tills jobbet är klart', 1800); return; }
       c.out = false; removeCones(c); thump(0.05);
-      if (J.cones.some(o => o.out)) toast('One more set of cones to take in', 1800); else completeJob(J);
+      if (J.cones.some(o => o.out)) toast('En uppsättning koner kvar att ta in', 1800); else completeJob(J);
     }
   }
   const inHall = () => Math.abs(loader.x - HALL.x) < HALL.w / 2 - 0.8 && loader.z > HALL.z - HALL.d / 2 && loader.z < HALL.z + HALL.d / 2 - 2.6;
@@ -1928,23 +1929,23 @@ function boot(SCN, bootData, opts = {}) {
     const S = season(), box0 = document.createElement('div'); box0.className = 'summary'; box0.id = 'dayChoice';
     const fresh = rur.jobs.filter(J => rur.today.posted.includes(J.id)), old = rur.jobs.length - fresh.length;
     const newSeason = rur.seasonSeen !== rur.day - dayInSeason();
-    box0.innerHTML = `<h3>Day ${rur.day} · ${S.n} ${dayInSeason()}/${SEASON_DAYS} · ${WX[weather.kind].n}</h3>`
+    box0.innerHTML = `<h3>Dag ${rur.day} · ${S.n} ${dayInSeason()}/${SEASON_DAYS} · ${WX[weather.kind].n}</h3>`
       + (newSeason ? `<div class="note">${S.note}</div>` : '')
-      + (fresh.length ? `<div class="note">New from the municipality:</div>` + fresh.map(J => sumRow(esc(jobName(J)), kr(J.pay))).join('')
-        : `<div class="note">${weather.kind === 'snow' ? 'Snow today: no new jobs.' : rur.jobs.length >= MAX_JOBS ? 'No new jobs until some of the open ones are done.' : 'No new jobs today.'}</div>`)
-      + (old ? sumRow('Still open from before', old) : '') + sumRow('Account', kr(PROF.wallet));
-    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'Start the day';
-    a.addEventListener('click', () => { box0.remove(); rur.choose = false; rur.seasonSeen = rur.day - dayInSeason(); toast(rur.jobs.length ? `${rur.jobs.length} job${rur.jobs.length > 1 ? 's' : ''} on the map` : 'A quiet day', 2000); });
+      + (fresh.length ? `<div class="note">Nytt från kommunen:</div>` + fresh.map(J => sumRow(esc(jobName(J)), kr(J.pay))).join('')
+        : `<div class="note">${weather.kind === 'snow' ? 'Snö i dag: inga nya jobb.' : rur.jobs.length >= MAX_JOBS ? 'Inga nya jobb förrän några av de öppna är klara.' : 'Inga nya jobb i dag.'}</div>`)
+      + (old ? sumRow('Öppna sedan tidigare', old) : '') + sumRow('Kontot', kr(PROF.wallet));
+    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'Börja dagen';
+    a.addEventListener('click', () => { box0.remove(); rur.choose = false; rur.seasonSeen = rur.day - dayInSeason(); toast(rur.jobs.length ? `${rur.jobs.length} jobb på kartan` : 'En lugn dag', 2000); });
     box0.appendChild(a); (tagHost || screen.querySelector('.hud')).appendChild(box0);
   }
   function showRurEvening() {
     rur.promptOff = true;
     const box0 = document.createElement('div'); box0.className = 'summary'; box0.id = 'dayChoice';
-    box0.innerHTML = `<h3>End day ${rur.day}?</h3>` + sumRow('Jobs done today', rur.today.done) + sumRow('Earned today', kr(rur.today.earned))
-      + sumRow('Jobs still open', rur.jobs.length) + sumRow('Account', kr(PROF.wallet));
-    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'End day';
+    box0.innerHTML = `<h3>Avsluta dag ${rur.day}?</h3>` + sumRow('Klara jobb i dag', rur.today.done) + sumRow('Intjänat i dag', kr(rur.today.earned))
+      + sumRow('Jobb kvar', rur.jobs.length) + sumRow('Kontot', kr(PROF.wallet));
+    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'Avsluta dagen';
     a.addEventListener('click', () => { box0.remove(); rur.day++; rurNewDay(); autosave(true); });
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.textContent = 'Keep working';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.textContent = 'Jobba vidare';
     b.addEventListener('click', () => box0.remove());
     box0.append(a, b); (tagHost || screen.querySelector('.hud')).appendChild(box0);
   }
@@ -2027,7 +2028,7 @@ function boot(SCN, bootData, opts = {}) {
   }
   // the job nearest the loader, for the HUD
   const nearestJob = () => { let b = null, bd = 1e9; for (const J of rur.jobs) { const d = Math.hypot(J.x - loader.x, J.z - loader.z); if (d < bd) { bd = d; b = J; } } return b; };
-  const jobNext = J => J.state === 'finished' ? 'take in the cones' : !J.cones.every(c => c.out) ? 'cones' : 'working';
+  const jobNext = J => J.state === 'finished' ? 'ta in konerna' : !J.cones.every(c => c.out) ? 'koner' : 'pågår';
 
   // ---- the countryside: the machine hall, farms, forest, fields ----
   const rurBoxes = [], rTreeGrid = new Map(), RTG = 6;
@@ -2083,7 +2084,7 @@ function boot(SCN, bootData, opts = {}) {
       const b = new T.Mesh(new T.BoxGeometry(w, hh, 0.08), [wood, wood, wood, wood, std({ map: pitSign(lines, w, hh, bg, ink) }), wood]); b.position.set(0, 1.6 + hh / 2 - 0.1, 0.06); b.castShadow = true; s.add(b);
       for (const ox of [-w / 2 + 0.15, w / 2 - 0.15]) rAddPost(x + Math.cos(yaw) * ox, z - Math.sin(yaw) * ox, 0.15);
     };
-    sign(HEAP.x + 4.5, HEAP.z + 4.5, Math.PI * 0.15, [['VÄGRUS 0–16', 84, 0.4], ['for potholes and ruts', 44, 0.76]], 2.6, 1.1, '#f3efe4', '#22303a');
+    sign(HEAP.x + 4.5, HEAP.z + 4.5, Math.PI * 0.15, [['VÄGRUS 0–16', 84, 0.4], ['till potthål och hjulspår', 44, 0.76]], 2.6, 1.1, '#f3efe4', '#22303a');
     sign(52, 4.5, 0, [['GRANBACKA VÄGFÖRENING', 58, 0.38], ['Maskinhall', 50, 0.74]], 3.4, 1.1, '#2f4a3a', '#f3efe4');
   }
   // a Swedish house or barn: painted board walls with white corners, a gable roof, white-framed windows
@@ -2370,7 +2371,7 @@ function boot(SCN, bootData, opts = {}) {
         C.v = C.v < vT ? Math.min(vT, C.v + 2.5 * dt) : Math.max(vT, C.v - 7 * dt);
         if (C.v < 0.2 && stopAt < 2) {
           C.wait += dt;
-          if (why === 'machine' && C.wait > 2.5 && time - C.honkT > 6) { C.honkT = time; carHonk(C.x, C.z); if (time - rcarToldT > 60) { rcarToldT = time; toast('A car is waiting to get past', 1800); } }
+          if (why === 'machine' && C.wait > 2.5 && time - C.honkT > 6) { C.honkT = time; carHonk(C.x, C.z); if (time - rcarToldT > 60) { rcarToldT = time; toast('En bil väntar på att komma förbi', 1800); } }
           if (why === 'car' && C.wait > 3) { C.ignoreCars = 2; C.wait = 0; }
           // closed road: turn round and go another way, or wait for the cones to come in
           if (why === 'cones' && C.wait > 1.5) {
@@ -2476,7 +2477,7 @@ function boot(SCN, bootData, opts = {}) {
       for (const bx of [-6, -2, 2, 6]) box(0.12, 0.1, 5.2, std({ color: 0xe2b21c }), RACK.x + bx, heightAt(RACK.x, RACK.z) + 0.09, RACK.z + 1);
       const sg = new T.Group(), sx = RACK.x, sz = RACK.z - 3.2; sg.position.set(sx, heightAt(sx, sz), sz); scene.add(sg);
       for (const ox of [-1.1, 1.1]) box(0.12, 2.6, 0.12, wood, ox, 1.3, 0, sg);
-      const tex = pitSign([['REDSKAP · TOOLS', 80, 0.38], ['B: unhook · line up · B: hook on', 40, 0.76]], 2.8, 1.1, '#2c2e30', '#f2c21a');
+      const tex = pitSign([['REDSKAP', 80, 0.38], ['B: koppla loss · ställ dig rakt · B: koppla på', 40, 0.76]], 2.8, 1.1, '#2c2e30', '#f2c21a');
       const bd = new T.Mesh(new T.BoxGeometry(2.8, 1.1, 0.08), [wood, wood, wood, wood, std({ map: tex }), wood]); bd.position.set(0, 2.2, 0); sg.add(bd);
       for (const ox of [-1.1, 1.1]) pitPosts.push({ x: sx + ox, z: sz, r: 0.15 });
     }
@@ -2683,13 +2684,13 @@ function boot(SCN, bootData, opts = {}) {
   const sun = new T.DirectionalLight(0xffffff, 1.0);
   // time-of-day presets: sky light, ground bounce, sun, fog, sky dome, skyline, how bright the streetlight pools read
   const TIMES = SNOW ? [
-    { name: 'Day', hs: 0xe9eff6, hg: 0x8e959f, hi: 0.78, sc: 0xf4f7ff, si: 0.5, fog: 0xc9d2dc, fn: 70, ff: 380, exp: 0.55, top: 0xaebccb, hor: 0xe2e7ec, skyline: 0xa9b4c0, lamp: 0.12, glow: 0.25, head: 0.12, bea: 0.1, win: 0 },
-    { name: 'Dusk', hs: 0xc9d4e4, hg: 0x5e6673, hi: 0.52, sc: 0xdfe6f5, si: 0.26, fog: 0x8a97a8, fn: 50, ff: 320, exp: 0.82, top: 0x4f5f75, hor: 0xa9b3bf, skyline: 0x7d8796, lamp: 1, glow: 1, head: 0.6, bea: 0.55, win: 0.7 },
-    { name: 'Night', hs: 0x5a6680, hg: 0x262b34, hi: 0.3, sc: 0x9aaad0, si: 0.08, fog: 0x222935, fn: 35, ff: 260, exp: 1.1, top: 0x0c1220, hor: 0x343d4b, skyline: 0x2a313c, lamp: 1.3, glow: 1.25, head: 0.85, bea: 1, win: 1 },
+    { name: 'Dag', hs: 0xe9eff6, hg: 0x8e959f, hi: 0.78, sc: 0xf4f7ff, si: 0.5, fog: 0xc9d2dc, fn: 70, ff: 380, exp: 0.55, top: 0xaebccb, hor: 0xe2e7ec, skyline: 0xa9b4c0, lamp: 0.12, glow: 0.25, head: 0.12, bea: 0.1, win: 0 },
+    { name: 'Skymning', hs: 0xc9d4e4, hg: 0x5e6673, hi: 0.52, sc: 0xdfe6f5, si: 0.26, fog: 0x8a97a8, fn: 50, ff: 320, exp: 0.82, top: 0x4f5f75, hor: 0xa9b3bf, skyline: 0x7d8796, lamp: 1, glow: 1, head: 0.6, bea: 0.55, win: 0.7 },
+    { name: 'Natt', hs: 0x5a6680, hg: 0x262b34, hi: 0.3, sc: 0x9aaad0, si: 0.08, fog: 0x222935, fn: 35, ff: 260, exp: 1.1, top: 0x0c1220, hor: 0x343d4b, skyline: 0x2a313c, lamp: 1.3, glow: 1.25, head: 0.85, bea: 1, win: 1 },
   ] : [
-    { name: 'Day', hs: 0xfff1d2, hg: 0x7a5d3c, hi: 0.5, sc: 0xfff0d2, si: 1.0, fog: 0xe4d8b6, fn: 60, ff: 220, exp: 0.78, top: 0x9ec4cf, hor: 0xefe2bd, lamp: 0, glow: 0, head: 0.06, bea: 0.08 },
-    { name: 'Dusk', hs: 0xffc9a0, hg: 0x5b4330, hi: 0.42, sc: 0xffa060, si: 0.7, fog: 0xc6977a, fn: 55, ff: 210, exp: 0.88, top: 0x5f6f98, hor: 0xf0a56f, lamp: 0, glow: 0, head: 0.45, bea: 0.45 },
-    { name: 'Night', hs: 0x5e6c94, hg: 0x2a241c, hi: 0.26, sc: 0xa4b4ff, si: 0.14, fog: 0x1f2533, fn: 40, ff: 180, exp: 1.1, top: 0x0a0f1d, hor: 0x2a3348, lamp: 0, glow: 0, head: 0.85, bea: 1 },
+    { name: 'Dag', hs: 0xfff1d2, hg: 0x7a5d3c, hi: 0.5, sc: 0xfff0d2, si: 1.0, fog: 0xe4d8b6, fn: 60, ff: 220, exp: 0.78, top: 0x9ec4cf, hor: 0xefe2bd, lamp: 0, glow: 0, head: 0.06, bea: 0.08 },
+    { name: 'Skymning', hs: 0xffc9a0, hg: 0x5b4330, hi: 0.42, sc: 0xffa060, si: 0.7, fog: 0xc6977a, fn: 55, ff: 210, exp: 0.88, top: 0x5f6f98, hor: 0xf0a56f, lamp: 0, glow: 0, head: 0.45, bea: 0.45 },
+    { name: 'Natt', hs: 0x5e6c94, hg: 0x2a241c, hi: 0.26, sc: 0xa4b4ff, si: 0.14, fog: 0x1f2533, fn: 40, ff: 180, exp: 1.1, top: 0x0a0f1d, hor: 0x2a3348, lamp: 0, glow: 0, head: 0.85, bea: 1 },
   ];
   // Granbacka's air is greener and clearer than the dusty pit's, and reaches across the whole map
   if (RURAL) Object.assign(TIMES[0], { hg: 0x5d6b45, fog: 0xd3dbd5, fn: 80, ff: 320, top: 0x86afd4, hor: 0xe4ece9 });
@@ -3657,15 +3658,15 @@ function boot(SCN, bootData, opts = {}) {
       const avg = d.mouth.length ? sum / d.mouth.length : 0;
       d.open = avg < 0.08 && mx < 0.2;
       const walled = mx > 0.28;
-      if (walled && !d.walled && !d.told) { d.told = true; vill.plog++; haptic('medium'); toast(`Plogvall! The ${d.fam}s at ${d.addr} are snowed in`, 3400); }
+      if (walled && !d.walled && !d.told) { d.told = true; vill.plog++; haptic('medium'); toast(`Plogvall! Familjen ${d.fam} på ${d.addr} är insnöad`, 3400); }
       d.walled = walled;
     }
     if (vill.rinkCells && !vill.rinkDone && vill.rinkCells.length) {
       let ok = 0; for (const k of vill.rinkCells) if (h[k] - gnd[k] < 0.05) ok++;
       vill.rinkPct = ok / vill.rinkCells.length * 100;
-      if (vill.rinkPct > 85) { vill.rinkDone = true; toast('Isbanan is clear. The kids are out with their skates!', 4200); }
+      if (vill.rinkPct > 85) { vill.rinkDone = true; toast('Isbanan är skottad. Barnen är ute med skridskorna!', 4200); }
     }
-    if (riverVol > 2 && !vill.pondToast) { vill.pondToast = true; toast('Into Kvarndammen. The mill race keeps the pond open', 3000); }
+    if (riverVol > 2 && !vill.pondToast) { vill.pondToast = true; toast('Ut i Kvarndammen. Strömmen från kvarnen håller dammen öppen', 3000); }
   }
   // ---- Liberty Towers (33 Hudson Street, Gruzen Samton, 2003), modelled with care ----
   // Two 116 m towers on a parking podium. Each tower has a curved glass curtain wall facing the other
@@ -4689,17 +4690,17 @@ function boot(SCN, bootData, opts = {}) {
     const e = trench.t * trench.t * (3 - 2 * trench.t);
     trench.g.position.lerpVectors(trench.from, trench.to, e);
     trench.g.position.y += Math.sin(Math.PI * e) * 1.2; // lifted over the edge, then lowered in
-    if (trench.t >= 1) { trench.state = 'backfill'; dj0 = 0; dj1 = N; toast('Pipe is in. Now backfill the trench'); }
+    if (trench.t >= 1) { trench.state = 'backfill'; dj0 = 0; dj1 = N; toast('Röret ligger. Fyll igen diket'); }
   }
   function trenchCheck() {
     if (trench.state === 'dig') {
       let ok = 0; for (const [x, z] of tSamples) if (heightAt(x, z) <= sampleAt(orig, x, z) - TRENCH.depth * 0.9) ok++;
       trench.pct = Math.round(ok / tSamples.length * 100);
-      if (trench.pct >= 90) { trench.state = 'laying'; trench.t = 0; const sp = trenchPipeSpots(); trench.to = sp.to; trench.from = trench.g.position.clone(); toast('Trench is down to depth. Laying the pipe'); }
+      if (trench.pct >= 90) { trench.state = 'laying'; trench.t = 0; const sp = trenchPipeSpots(); trench.to = sp.to; trench.from = trench.g.position.clone(); toast('Diket har rätt djup. Röret läggs'); }
     } else if (trench.state === 'backfill') {
       let ok = 0; for (const [x, z] of tSamples) if (heightAt(x, z) >= sampleAt(orig, x, z) - 0.25) ok++;
       trench.pct = Math.round(ok / tSamples.length * 100);
-      if (trench.pct >= 90) { trench.state = 'done'; toast('Pipe is buried. Trench job done!', 3500); }
+      if (trench.pct >= 90) { trench.state = 'done'; toast('Röret är täckt. Dikesjobbet klart!', 3500); }
     }
   }
   function pipeHit(px, pz, r) {
@@ -4868,7 +4869,7 @@ function boot(SCN, bootData, opts = {}) {
     if (itemHit(x, z, 1.2) || Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) return;
     addBoulder(x, z, 0.5 + Math.random() * 0.45);
     pit.dayStats.boulders = (pit.dayStats.boulders || 0) + 1;
-    if (!pit.boulderTold) { pit.boulderTold = true; toast('A boulder out of the face. Fork it over to the stone yard to sell', 3600); } else toast('Another boulder', 1200);
+    if (!pit.boulderTold) { pit.boulderTold = true; toast('Ett stenblock ur brytväggen. Gaffla över det till stenupplaget och sälj det', 3600); } else toast('Ett stenblock till', 1200);
   }
   function excDig(dt, hydMoved, dCurl, dStick) {
     const E = exc, mw = E.bucketG.matrixWorld;
@@ -4909,7 +4910,7 @@ function boot(SCN, bootData, opts = {}) {
     // dragging the stick in or curling fills it; pushing straight down only takes a first bite
     const cutting = !dumping && E.load < EXC_CAP && (((dCurl > 0 || dStick > 0) && mouthAlong > 0.05) || (toothAlong > 0.15 && E.load < EXC_CAP * 0.3));
     if (!cutting && hydMoved && dCurl <= 0 && sinking && pen > 0.12 && Math.abs(E.v) < 0.2) {
-      if (E.load >= EXC_CAP * 0.99 && time - lastFullToast > 5) { lastFullToast = time; toast('Bucket is full'); }
+      if (E.load >= EXC_CAP * 0.99 && time - lastFullToast > 5) { lastFullToast = time; toast('Skopan är full'); }
       return true;
     }
     E.lastMinY = minY;
@@ -5326,7 +5327,7 @@ function boot(SCN, bootData, opts = {}) {
     // reload at the salt pile
     if (saltPile && Math.abs(S.v) < 0.5 && Math.hypot(S.x - saltPile.x, S.z - saltPile.z) < 9 && S.tank < 1) {
       S.tank = Math.min(1, S.tank + dt * 0.2);
-      if (S.tank >= 1) toast('Salt tank full', 1300);
+      if (S.tank >= 1) toast('Salttanken är full', 1300);
     }
     const spreading = S.on && S.tank > 0 && S.v > 0.8;
     if (spreading) S.tank = Math.max(0, S.tank - dt * 0.011 * (S.width / 6) * (UP('tank') ? 0.625 : 1));
@@ -6177,7 +6178,7 @@ function boot(SCN, bootData, opts = {}) {
           if (!SNOW && P.m !== undefined) {
             V.cargo[P.m] += P.vol; V.lastHit = time;
             const O = V.order;
-            if (!V.warned && (O.item || P.m !== O.m)) { V.warned = true; toast(O.item ? `${O.cust} came for ${ITEMS[O.item].many}, not gravel` : `That's ${MATS[P.m].short}! ${O.cust} only wants ${MATS[O.m].short}`, 3200); }
+            if (!V.warned && (O.item || P.m !== O.m)) { V.warned = true; toast(O.item ? `${O.cust} kom för ${ITEMS[O.item].many}, inte grus` : `Det där är ${MATS[P.m].short}! ${O.cust} vill bara ha ${MATS[O.m].short}`, 3200); }
           }
           break;
         }
@@ -6223,7 +6224,7 @@ function boot(SCN, bootData, opts = {}) {
     // bumping while you push builds up; it only drains quickly once you let go or drive clear
     if (hit && pressing) j.t = Math.min(4, j.t + dt * 1.6); else j.t = Math.max(0, j.t - dt * (pressing ? 0.12 : 0.7));
     j.f = lerp(1, 0.5, clamp((j.t - 0.8) / 1.6, 0, 1));
-    if (j.t > 1.3 && time - j.told > 25) { j.told = time; toast('Stuck? Keep driving and steering: the machine squeezes free', 2400); }
+    if (j.t > 1.3 && time - j.told > 25) { j.told = time; toast('Fast? Fortsätt köra och styra: maskinen vrider sig loss', 2400); }
   }
   function collides(x, z, tF, tR) { return loaderPts(x, z, tF, tR).some(([px, pz]) => obstacleHit(px, pz, 1.2 * jamR('loader'), 'loader')); }
 
@@ -6388,7 +6389,7 @@ function boot(SCN, bootData, opts = {}) {
   function updateTruck(dt) {
     const t = truck;
     if (!SNOW) { updateFleet(dt); return; }
-    if (t.state === 'parked' && t.load >= TRUCK_CAP) { t.state = 'leaving'; t.loads++; haptic('medium'); toast('Truck full. Hauling it out'); horn(0.45); setTimeout(() => horn(0.7), 600); }
+    if (t.state === 'parked' && t.load >= TRUCK_CAP) { t.state = 'leaving'; t.loads++; haptic('medium'); toast('Lastbilen är full. Kör iväg'); horn(0.45); setTimeout(() => horn(0.7), 600); }
     if (t.state === 'leaving') {
       if (!t.path) { t.path = TRUCK_ROUTE.leave; t.seg = 0; }
       t.v = Math.min(t.speed || 9, t.v + 2.2 * dt);
@@ -6399,7 +6400,7 @@ function boot(SCN, bootData, opts = {}) {
     } else if (t.state === 'returning') {
       const rem = driveRoute(t, dt);
       t.v = Math.min(9, Math.max(0.6, rem * 0.45));
-      if (rem < 0.05) { const sp = SNOW ? null : pileOf(t.order.m); t.x = sp ? sp.sx : TRUCK_PARK.x; t.z = sp ? sp.sz : TRUCK_PARK.z; t.yaw = sp ? sp.yaw : TRUCK_PARK.yaw; t.v = 0; t.path = null; t.state = 'parked'; if (sp) toast(`${t.order.cust} is waiting at the ${MATS[t.order.m].short} pile`, 2600); if (SNOW) toast('Empty truck is back'); horn(0.3); }
+      if (rem < 0.05) { const sp = SNOW ? null : pileOf(t.order.m); t.x = sp ? sp.sx : TRUCK_PARK.x; t.z = sp ? sp.sz : TRUCK_PARK.z; t.yaw = sp ? sp.yaw : TRUCK_PARK.yaw; t.v = 0; t.path = null; t.state = 'parked'; if (sp) toast(`${t.order.cust} väntar vid högen med ${MATS[t.order.m].short}`, 2600); if (SNOW) toast('Den tomma lastbilen är tillbaka'); horn(0.3); }
     }
     t.g.rotation.y = t.yaw;
     for (const w of t.wheels) w.rotation.x += t.v * dt / 0.62;
@@ -6568,7 +6569,7 @@ function boot(SCN, bootData, opts = {}) {
     priCells = Int32Array.from(out);
   }
   const shiftClock = () => { const m = (22 * 60 + shift.clock) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
-  const snowName = () => shift.intensity < 0.15 ? 'snow easing' : shift.intensity < 0.5 ? 'light snow' : shift.intensity < 1.1 ? 'snowing' : 'heavy snow';
+  const snowName = () => shift.intensity < 0.15 ? 'snöandet avtar' : shift.intensity < 0.5 ? 'lätt snöfall' : shift.intensity < 1.1 ? 'snöar' : 'kraftigt snöfall';
   function priOpen() { let ok = 0; for (const k of priCells) if (h[k] - gnd[k] < 0.06) ok++; return priCells.length ? ok / priCells.length * 100 : 100; }
   function updateShift(dt) {
     if (!SHIFT_ON || shift.done) return;
@@ -6612,26 +6613,26 @@ function boot(SCN, bootData, opts = {}) {
     haptic('heavy');
     const box0 = document.createElement('div'); box0.className = 'summary';
     const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
-    box0.innerHTML = `<h3>Shift ${shift.n} done · ${'★'.repeat(R.stars)}${'☆'.repeat(3 - R.stars)}</h3>`
-      + row('Main streets open', `${Math.round(R.pri)}%`) + row('All streets open', `${Math.round(R.all)}%`) + row('Truckloads hauled', R.loads)
-      + (VILLAGE ? row('Plogvallar', R.plog) : '') + row('Pay', kr(R.pay)) + row('Account', kr(PROF.wallet));
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'nextDayBtn'; btn.textContent = 'Next shift';
+    box0.innerHTML = `<h3>Pass ${shift.n} klart · ${'★'.repeat(R.stars)}${'☆'.repeat(3 - R.stars)}</h3>`
+      + row('Huvudgator öppna', `${Math.round(R.pri)}%`) + row('Alla gator öppna', `${Math.round(R.all)}%`) + row('Bortkörda lass', R.loads)
+      + (VILLAGE ? row('Plogvallar', R.plog) : '') + row('Lön', kr(R.pay)) + row('Kontot', kr(PROF.wallet));
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'nextDayBtn'; btn.textContent = 'Nästa pass';
     btn.addEventListener('click', () => { box0.remove(); nextShift(); });
     box0.appendChild(btn); screen.querySelector('.hud').appendChild(box0);
     autosave(true);
   }
   function nextShift() {
     Object.assign(shift, { n: shift.n + 1, clock: 0, pri: 0, all: 0, samples: 0, sampleT: 0, done: false, paid: false, manualLight: false, toldStart: false, target: 1.2, wxT: 40 });
-    toast(`Shift ${shift.n}. More snow on the way`, 2200);
+    toast(`Pass ${shift.n}. Mer snö på väg`, 2200);
   }
   function shiftHud() {
     if (!SHIFT_ON) return;
     if (!$shiftRow) {
       const side = $grade.parentNode.parentNode;
-      $priRow = document.createElement('div'); $priRow.innerHTML = '<span>Main streets</span><b>—</b>'; side.prepend($priRow);
-      $shiftRow = document.createElement('div'); $shiftRow.innerHTML = '<span>Shift 1</span><b>22:00</b>'; side.prepend($shiftRow);
+      $priRow = document.createElement('div'); $priRow.innerHTML = '<span>Huvudgator</span><b>—</b>'; side.prepend($priRow);
+      $shiftRow = document.createElement('div'); $shiftRow.innerHTML = '<span>Pass 1</span><b>22:00</b>'; side.prepend($shiftRow);
     }
-    $shiftRow.firstChild.textContent = `Shift ${shift.n}`; $shiftRow.lastChild.textContent = `${shiftClock()} · ${snowName()}`;
+    $shiftRow.firstChild.textContent = `Pass ${shift.n}`; $shiftRow.lastChild.textContent = `${shiftClock()} · ${snowName()}`;
     const b = $priRow.lastChild; b.textContent = shift.samples ? `${Math.round(priNow)}%` : '—'; b.classList.toggle('ok', priNow >= 85); b.classList.toggle('warn', shift.samples > 0 && priNow < 50);
   }
 
@@ -6642,29 +6643,29 @@ function boot(SCN, bootData, opts = {}) {
   let coachCur = null, coachT = 1.5, coachShown = 0, coachBase = null, $coach = null, lastInputKind = null;
   const inputKind = () => lastInputKind || (matchMedia('(pointer: coarse)').matches ? 'touch' : 'key');
   const TIPS = [
-    { id: 'drive', text: { key: 'W / S to drive, A / D to steer', touch: 'Left stick: drive and steer', pad: 'RT to drive, LT to brake and reverse, left stick to steer' },
+    { id: 'drive', text: { key: 'W / S kör, A / D styr', touch: 'Vänster spak: kör och styr', pad: 'RT kör, LT bromsar och backar, vänster spak styr' },
       done: b => Math.hypot(M().x - b.x, M().z - b.z) > 6 },
-    { id: 'angle', when: () => SNOW && active === 'loader' && loader.tool === 'plow', text: { key: 'J / L angle the blade to roll the snow off to one side', touch: 'Right stick left / right angles the blade', pad: 'Hold LB, right stick left / right angles the blade' },
+    { id: 'angle', when: () => SNOW && active === 'loader' && loader.tool === 'plow', text: { key: 'J / L vinklar bladet så att snön rullar av åt ena sidan', touch: 'Höger spak åt vänster / höger vinklar bladet', pad: 'Håll LB, höger spak åt vänster / höger vinklar bladet' },
       done: b => Math.abs(loader.plowAng - b.plow) > 0.2 },
-    { id: 'boom', when: () => !SNOW && active === 'loader', text: { key: 'I / K raise and lower the boom, J / L curl and dump the bucket', touch: 'Right stick: up / down for the boom, left / right for the bucket', pad: 'Hold LB and use the right stick for the boom and bucket' },
+    { id: 'boom', when: () => !SNOW && active === 'loader', text: { key: 'I / K höjer och sänker armen, J / L vinklar in och tippar skopan', touch: 'Höger spak: upp / ner för armen, vänster / höger för skopan', pad: 'Håll LB och använd höger spak för arm och skopa' },
       done: b => Math.abs(loader.a - b.a) > 0.3 },
-    { id: 'shift', when: () => SHIFT_ON, text: { all: 'Snow keeps falling until 06:00. Keep the main streets open: ' + PRIORITY.slice(0, 3).join(', ') }, done: b => time - b.t > 8 },
-    { id: 'plogvall', when: () => VILLAGE, text: { all: 'Mind the driveways: a windrow across one gets the family complaining' }, done: b => time - b.t > 7 },
-    { id: 'gravel', when: () => RURAL && !rur.choose && rur.jobs.length > 0, text: { all: 'Fill the bucket at the gravel heap beside the machine hall, then drive out to a job' }, done: () => loader.load > 0.4 },
+    { id: 'shift', when: () => SHIFT_ON, text: { all: 'Snön faller till 06:00. Håll huvudgatorna öppna: ' + PRIORITY.slice(0, 3).join(', ') }, done: b => time - b.t > 8 },
+    { id: 'plogvall', when: () => VILLAGE, text: { all: 'Akta uppfarterna: en plogvall tvärs över en får familjen att klaga' }, done: b => time - b.t > 7 },
+    { id: 'gravel', when: () => RURAL && !rur.choose && rur.jobs.length > 0, text: { all: 'Fyll skopan vid grushögen bredvid maskinhallen och kör sedan ut till ett jobb' }, done: () => loader.load > 0.4 },
     { id: 'cones', when: () => RURAL && !rur.choose && rur.jobs.some(J => Math.hypot(J.x - loader.x, J.z - loader.z) < J.len / 2 + 25),
-      text: { key: 'B at an orange ring sets out the cones: close the road at both ends before you work', touch: 'CONES at an orange ring sets them out: close the road at both ends before you work', pad: 'A at an orange ring sets out the cones: close the road at both ends before you work' },
+      text: { key: 'B vid en orange ring ställer ut konerna: spärra av vägen i båda ändar innan du jobbar', touch: 'KONER vid en orange ring ställer ut dem: spärra av vägen i båda ändar innan du jobbar', pad: 'A vid en orange ring ställer ut konerna: spärra av vägen i båda ändar innan du jobbar' },
       done: () => rur.jobs.some(J => J.cones.some(c => c.out)) },
     { id: 'level', when: () => RURAL && rur.jobs.some(J => J.cones.every(c => c.out)),
-      text: { key: 'Tip gravel into the dips, then back up with the bucket flat on the road to drag it level. G shows high and low spots', touch: 'Tip gravel into the dips, then back up with the bucket flat on the road to drag it level. GRADE shows high and low spots', pad: 'Tip gravel into the dips, then back up with the bucket flat on the road to drag it level. B shows high and low spots' },
+      text: { key: 'Tippa grus i svackorna och backa sedan med skopan plant mot vägen för att dra det jämnt. G visar höga och låga partier', touch: 'Tippa grus i svackorna och backa sedan med skopan plant mot vägen för att dra det jämnt. NIVÅ visar höga och låga partier', pad: 'Tippa grus i svackorna och backa sedan med skopan plant mot vägen för att dra det jämnt. B visar höga och låga partier' },
       done: b => gradeView || time - b.t > 12 },
-    { id: 'hall', when: () => RURAL && rur.today.done > 0, text: { all: 'Done for the day? Park the loader in the machine hall' }, done: b => time - b.t > 9 },
-    { id: 'customer', when: () => PIT && !pit.choose, text: { all: 'Each customer waits at the pile they want: look for the green ring on the map' }, done: b => time - b.t > 8 },
-    { id: 'stock', when: () => PIT && !pit.choose, text: { all: 'To restock: dig naturgrus at the pit face with the excavator and tip it into the crusher (south) or the screen (west)' }, done: b => time - b.t > 9 },
-    { id: 'look', text: { key: 'Drag the picture to look around, scroll to zoom', touch: 'Drag the picture to look around, pinch to zoom', pad: 'Right stick looks around' },
+    { id: 'hall', when: () => RURAL && rur.today.done > 0, text: { all: 'Klar för dagen? Parkera lastaren i maskinhallen' }, done: b => time - b.t > 9 },
+    { id: 'customer', when: () => PIT && !pit.choose, text: { all: 'Varje kund väntar vid högen de vill ha: leta efter den gröna ringen på kartan' }, done: b => time - b.t > 8 },
+    { id: 'stock', when: () => PIT && !pit.choose, text: { all: 'Fyll på lagret: gräv naturgrus i brytväggen med grävmaskinen och tippa det i krossen (söder) eller sorteringsverket (väster)' }, done: b => time - b.t > 9 },
+    { id: 'look', text: { key: 'Dra i bilden för att se dig omkring, scrolla för att zooma', touch: 'Dra i bilden för att se dig omkring, nyp för att zooma', pad: 'Höger spak ser sig omkring' },
       done: b => Math.abs(camOff - b.camOff) + Math.abs(camPitch - b.camPitch) > 0.4 || Math.abs(camDist - b.camDist) > 3 || camMode !== 'chase' },
-    { id: 'map', text: { key: 'P opens the map', touch: 'MAP opens the map', pad: 'View opens the map' }, done: () => bigMapOpen },
-    { id: 'switch', when: () => SNOW, text: { key: 'X switches to the salt truck and the sidewalk blower', touch: 'SWITCH changes machine: salt truck, sidewalk blower', pad: 'Y changes machine: salt truck, sidewalk blower' }, done: () => active !== 'loader' },
-    { id: 'excavator', when: () => PIT, text: { key: 'X switches to the excavator', touch: 'SWITCH takes you to the excavator', pad: 'Y switches to the excavator' }, done: () => active !== 'loader' },
+    { id: 'map', text: { key: 'P öppnar kartan', touch: 'KARTA öppnar kartan', pad: 'View öppnar kartan' }, done: () => bigMapOpen },
+    { id: 'switch', when: () => SNOW, text: { key: 'X byter till saltbilen och trottoarslungan', touch: 'BYT byter maskin: saltbil, trottoarslunga', pad: 'Y byter maskin: saltbil, trottoarslunga' }, done: () => active !== 'loader' },
+    { id: 'excavator', when: () => PIT, text: { key: 'X byter till grävmaskinen', touch: 'BYT tar dig till grävmaskinen', pad: 'Y byter till grävmaskinen' }, done: () => active !== 'loader' },
   ];
   function updateCoach(dt) {
     if (!COACH_ON) return;
@@ -6704,30 +6705,30 @@ function boot(SCN, bootData, opts = {}) {
     const L = M(), f = L.load / (active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP);
     const plowing = active === 'loader' && loader.tool === 'plow';
     if (active === 'blower') {
-      const B = blower, deg = Math.round(B.chuteA * 57.3); $fillLbl.textContent = 'Snow blower';
-      $fillTxt.textContent = `${B.on ? 'ON' : 'OFF'} · chute ${Math.abs(deg) < 20 ? 'ahead' : Math.abs(deg) > 160 ? 'behind' : `${Math.abs(deg)}° ${deg > 0 ? 'left' : 'right'}`}`;
+      const B = blower, deg = Math.round(B.chuteA * 57.3); $fillLbl.textContent = 'Snöslunga';
+      $fillTxt.textContent = `${B.on ? 'PÅ' : 'AV'} · utkast ${Math.abs(deg) < 20 ? 'framåt' : Math.abs(deg) > 160 ? 'bakåt' : `${Math.abs(deg)}° ${deg > 0 ? 'vänster' : 'höger'}`}`;
       $fillBar.style.width = (clamp(B.buf / 0.7, 0, 1) * 100).toFixed(0) + '%';
     } else if (active === 'salt') {
-      const S = saltTruck; $fillLbl.textContent = 'Salt tank';
-      $fillTxt.textContent = `${Math.round(S.tank * 100)}% · spreader ${S.on ? (S.v > 0.8 && S.tank > 0 ? 'ON, spreading' : 'ON') : 'OFF'} · ${S.width.toFixed(0)} m fan`;
+      const S = saltTruck; $fillLbl.textContent = 'Salttank';
+      $fillTxt.textContent = `${Math.round(S.tank * 100)}% · spridare ${S.on ? (S.v > 0.8 && S.tank > 0 ? 'PÅ, sprider' : 'PÅ') : 'AV'} · ${S.width.toFixed(0)} m bredd`;
       $fillBar.style.width = (S.tank * 100).toFixed(0) + '%';
     } else {
-    $fillLbl.textContent = plowing ? 'Plow blade' : 'Bucket fill';
-    if (active === 'loader' && loader.tool === 'blower') { const deg = Math.round(loader.chuteA * 57.3); $fillLbl.textContent = 'Snow blower'; $fillTxt.textContent = `chute ${Math.abs(deg) < 20 ? 'ahead' : Math.abs(deg) > 160 ? 'behind' : `${Math.abs(deg)}° ${deg > 0 ? 'left' : 'right'}`}`; $fillBar.style.width = (clamp(loader.blowBuf / 2, 0, 1) * 100).toFixed(0) + '%'; }
+    $fillLbl.textContent = plowing ? 'Plogblad' : 'Skopan';
+    if (active === 'loader' && loader.tool === 'blower') { const deg = Math.round(loader.chuteA * 57.3); $fillLbl.textContent = 'Snöslunga'; $fillTxt.textContent = `utkast ${Math.abs(deg) < 20 ? 'framåt' : Math.abs(deg) > 160 ? 'bakåt' : `${Math.abs(deg)}° ${deg > 0 ? 'vänster' : 'höger'}`}`; $fillBar.style.width = (clamp(loader.blowBuf / 2, 0, 1) * 100).toFixed(0) + '%'; }
     else
-    if (plowing) { const deg = Math.round(loader.plowAng * 57.3), down = loader.plowRest || loader.a <= -0.6; $fillTxt.textContent = (down ? 'down · ' : 'raised · ') + (Math.abs(deg) < 3 ? 'straight' : `${Math.abs(deg)}° ${deg > 0 ? 'left' : 'right'}`); $fillBar.style.width = down ? '100%' : '0%'; }
+    if (plowing) { const deg = Math.round(loader.plowAng * 57.3), down = loader.plowRest || loader.a <= -0.6; $fillTxt.textContent = (down ? 'nere · ' : 'upplyft · ') + (Math.abs(deg) < 3 ? 'rakt' : `${Math.abs(deg)}° ${deg > 0 ? 'vänster' : 'höger'}`); $fillBar.style.width = down ? '100%' : '0%'; }
     else if (L.mix && L.load > 0.02) { const mm = mainMat(L.mix); $fillTxt.textContent = `${tonnesOf(L.mix).toFixed(1)} t ${MATS[mm].short} · ${Math.round(f * 100)}%`; $fillBar.style.width = (f * 100).toFixed(1) + '%'; }
     else { $fillTxt.textContent = `${L.load.toFixed(2)} m³ · ${Math.round(f * 100)}%`; $fillBar.style.width = (f * 100).toFixed(1) + '%'; }
     }
     if (SNOW) {
       const g = streetsCleared();
       $grade.textContent = (g < 10 ? g.toFixed(1) : Math.round(g)) + '%'; $grade.classList.toggle('ok', g >= 90);
-      if (g >= 90 && !celebrated) { celebrated = true; toast(VILLAGE ? 'Kvarnby is plowed. Time for a fika!' : 'Streets are clear. Nice plowing!', 3500); }
+      if (g >= 90 && !celebrated) { celebrated = true; toast(VILLAGE ? 'Kvarnby är plogat. Dags för fika!' : 'Gatorna är rena. Snyggt plogat!', 3500); }
       $loads.textContent = truck.loads;
       if (VILLAGE) {
         const open = vill.drives.filter(d => d.open).length, rk = vill.rinkPct || 0;
         $trench.textContent = `${open} / ${vill.drives.length}${vill.plog ? ` · ${vill.plog} plogvall${vill.plog > 1 ? 'ar' : ''}` : ''}`; $trench.classList.toggle('ok', open === vill.drives.length);
-        $moved.textContent = vill.rinkDone ? 'clear' : Math.round(rk) + '%'; $moved.classList.toggle('ok', vill.rinkDone);
+        $moved.textContent = vill.rinkDone ? 'skottad' : Math.round(rk) + '%'; $moved.classList.toggle('ok', vill.rinkDone);
         return;
       }
       $trench.textContent = riverVol.toFixed(1) + ' m³';
@@ -6736,27 +6737,27 @@ function boot(SCN, bootData, opts = {}) {
     }
     if (RURAL) {
       const J = nearestJob(), S = season();
-      $grade.textContent = J ? jobName(J) : 'no jobs open';
+      $grade.textContent = J ? jobName(J) : 'inga öppna jobb';
       $trench.textContent = J ? `${Math.round(J.prog * 100)}% · ${jobNext(J)}` : '—'; $trench.classList.toggle('ok', !!(J && J.state === 'finished'));
-      $loads.textContent = rur.doneAll + (rur.today.done ? ` · ${rur.today.done} today` : '');
+      $loads.textContent = rur.doneAll + (rur.today.done ? ` · ${rur.today.done} i dag` : '');
       $moved.textContent = kr(rur.earned);
       if ($pitDay) $pitDay.textContent = `${S.n} ${dayInSeason()}/${SEASON_DAYS}`;
-      if ($pitClock) $pitClock.textContent = `Day ${rur.day} · ${WX[weather.kind].n}${weather.wet > 0.35 && weather.kind !== 'snow' ? ', wet' : ''}`;
+      if ($pitClock) $pitClock.textContent = `Dag ${rur.day} · ${WX[weather.kind].n}${weather.wet > 0.35 && weather.kind !== 'snow' ? ', blött' : ''}`;
       rurJobsCard();
       return;
     }
     const V = pitFocus(), O = V && V.order, here = V && (V.state === 'parked' || V.state === 'tipping');
-    $grade.textContent = O ? `${orderShort(O)}${here ? '' : ' · on its way'}` : 'next customer…';
+    $grade.textContent = O ? `${orderShort(O)}${here ? '' : ' · på väg'}` : 'nästa kund…';
     const W = V ? vTonnes(V) : 0;
     $trench.textContent = !here ? '—' : O.item ? `${vCount(V)} / ${O.count}` : `${W.toFixed(O.t < 3 ? 2 : 1)} / ${O.t.toFixed(1)} t`;
     $trench.classList.toggle('ok', !!(here && (O.item ? vCount(V) >= O.count : W >= O.t * 0.97)));
     const waiting = fleet.filter(F => F.state === 'parked' || F.state === 'tipping').length;
-    $loads.textContent = pit.served + (waiting ? ` · ${waiting} waiting` : '') + (pit.refused ? ` · ${pit.refused} refused` : '');
-    if ($pitDay) $pitDay.textContent = `Day ${pit.day}`;
-    if ($pitClock) $pitClock.textContent = `${clockText()} · ${WX[weather.kind].n}${weather.wet > 0.35 ? ', wet' : ''}`;
+    $loads.textContent = pit.served + (waiting ? ` · ${waiting} väntar` : '') + (pit.refused ? ` · ${pit.refused} avvisade` : '');
+    if ($pitDay) $pitDay.textContent = `Dag ${pit.day}`;
+    if ($pitClock) $pitClock.textContent = `${clockText()} · ${WX[weather.kind].n}${weather.wet > 0.35 ? ', blött' : ''}`;
     if (L.toolKey && L === loader) $fillLbl.textContent = tools[L.toolKey].name;
-    if (L === loader && L.tool === 'forks') { $fillTxt.textContent = L.held ? `${L.held.kind === 'bag' ? 'big bag' : 'boulder'} · ${L.held.w.toFixed(1)} t` : 'empty'; $fillBar.style.width = L.held ? '100%' : '0%'; }
-    if (L === loader && L.tool === 'none') { $fillTxt.textContent = 'line up with a tool, B'; $fillBar.style.width = '0%'; }
+    if (L === loader && L.tool === 'forks') { $fillTxt.textContent = L.held ? `${L.held.kind === 'bag' ? 'storsäck' : 'stenblock'} · ${L.held.w.toFixed(1)} t` : 'tom'; $fillBar.style.width = L.held ? '100%' : '0%'; }
+    if (L === loader && L.tool === 'none') { $fillTxt.textContent = 'ställ dig vid ett redskap, B'; $fillBar.style.width = '0%'; }
     $moved.textContent = `${pit.earned.toLocaleString('sv-SE')} kr`;
     postit(); stockCard();
   }
@@ -6764,7 +6765,7 @@ function boot(SCN, bootData, opts = {}) {
   // and red when it is nearly gone, with where more comes from. U (or STOCK) shows and hides it; it also shows
   // while the big map is open, so a controller can see it with View.
   let $stock = null, stockOpen = (() => { try { return localStorage.getItem('backlot.stock') !== '0'; } catch (_) { return true; } })();
-  const STOCK_FROM = { 1: 'screen', 2: 'screen', 3: 'crusher', 4: 'crusher', 5: 'screen', 6: 'pit face' };
+  const STOCK_FROM = { 1: 'sorteringen', 2: 'sorteringen', 3: 'krossen', 4: 'krossen', 5: 'sorteringen', 6: 'brytväggen' };
   function stockCard(force) {
     if (!$stock) { $stock = document.createElement('div'); $stock.className = 'stockcard'; screen.querySelector('.hud').appendChild($stock); }
     const show = stockOpen || bigMapOpen;
@@ -6772,7 +6773,7 @@ function boot(SCN, bootData, opts = {}) {
     if (!show) return;
     if (force) stockT = -99;
     const st = mapStock(), FULL = 250;
-    $stock.innerHTML = '<b>Stock</b>' + [1, 2, 3, 4, 5, 6].map(m => {
+    $stock.innerHTML = '<b>Lager</b>' + [1, 2, 3, 4, 5, 6].map(m => {
       const t = Math.round(st[m] * rhoOf(m)), cls = t < 15 ? 'out' : t < 40 ? 'low' : '';
       return `<div class="${cls}"><span>${MATS[m].short}</span><i><u style="width:${Math.min(100, t / FULL * 100).toFixed(0)}%"></u></i><em>${t} t</em><small>${STOCK_FROM[m]}</small></div>`;
     }).join('');
@@ -6787,8 +6788,8 @@ function boot(SCN, bootData, opts = {}) {
     // a landscape phone has room for the nearest two; the rest are on the map
     const list = rur.jobs.slice().sort((a, b) => Math.hypot(a.x - loader.x, a.z - loader.z) - Math.hypot(b.x - loader.x, b.z - loader.z));
     const max = matchMedia('(max-height: 460px)').matches ? 2 : 5, more = list.length - max;
-    $jobs.innerHTML = '<b>Jobs</b>' + list.slice(0, max).map(J => `<div><span>${esc(jobName(J))}</span><em>${kr(J.pay)} · ${Math.round(J.prog * 100)}% · ${jobNext(J)}</em><i>${Math.round(Math.hypot(J.x - loader.x, J.z - loader.z))} m</i></div>`).join('')
-      + (more > 0 ? `<div><em>+${more} more on the map</em></div>` : '');
+    $jobs.innerHTML = '<b>Jobb</b>' + list.slice(0, max).map(J => `<div><span>${esc(jobName(J))}</span><em>${kr(J.pay)} · ${Math.round(J.prog * 100)}% · ${jobNext(J)}</em><i>${Math.round(Math.hypot(J.x - loader.x, J.z - loader.z))} m</i></div>`).join('')
+      + (more > 0 ? `<div><em>+${more} till på kartan</em></div>` : '');
   }
   // A post-it on the screen listing the customers of the day in the order they reached their pile (those still
   // on their way at the bottom), with what they ordered and how far along the load is.
@@ -6799,10 +6800,10 @@ function boot(SCN, bootData, opts = {}) {
     $postit.hidden = !list.length || bigMapOpen;
     if ($postit.hidden) return;
     const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-    $postit.innerHTML = '<b>Waiting</b>' + list.map(V => {
+    $postit.innerHTML = '<b>Väntar</b>' + list.map(V => {
       const O = V.order, here = V.state === 'parked' || V.state === 'tipping';
       const got = here ? (O.item ? `${vCount(V)}/${O.count}` : `${vTonnes(V).toFixed(1)}/${O.t.toFixed(1)} t`) : '';
-      const note = V.state === 'arriving' ? 'on the way' : V.state === 'tipping' ? 'tipping out' : '';
+      const note = V.state === 'arriving' ? 'på väg' : V.state === 'tipping' ? 'tippar ur' : '';
       return `<div><span>${esc(O.cust)}</span><em>${esc(orderShort(O))}${got ? ' · ' + got : ''}</em><i>${note}</i></div>`;
     }).join('');
   }
@@ -6870,7 +6871,7 @@ function boot(SCN, bootData, opts = {}) {
       J.tag.hidden = !vv;
       if (vv) {
         J.tag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
-        const txt = `${J.kind === 'ruts' ? 'RUTS' : 'POTHOLES'} · ${Math.round(J.prog * 100)}% · ${jobNext(J).toUpperCase()}`;
+        const txt = `${J.kind === 'ruts' ? 'HJULSPÅR' : 'POTTHÅL'} · ${Math.round(J.prog * 100)}% · ${jobNext(J).toUpperCase()}`;
         if (J.tag.textContent !== txt) J.tag.textContent = txt;
       }
     }
@@ -6883,7 +6884,7 @@ function boot(SCN, bootData, opts = {}) {
         if (vv) {
           V.tag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
           const O = V.order, here = V.state === 'parked' || V.state === 'tipping';
-          V.tag.textContent = `${O.cust.toUpperCase()} · ${here ? (O.item ? `${vCount(V)} / ${O.count} ${ITEMS[O.item].n.toUpperCase()}` : `${vTonnes(V).toFixed(O.t < 3 ? 2 : 1)} / ${O.t.toFixed(1)} t ${MATS[O.m].short.toUpperCase()}`) : V.state === 'leaving' ? 'LEAVING' : orderShort(O).toUpperCase()}`;
+          V.tag.textContent = `${O.cust.toUpperCase()} · ${here ? (O.item ? `${vCount(V)} / ${O.count} ${ITEMS[O.item].n.toUpperCase()}` : `${vTonnes(V).toFixed(O.t < 3 ? 2 : 1)} / ${O.t.toFixed(1)} t ${MATS[O.m].short.toUpperCase()}`) : V.state === 'leaving' ? 'ÅKER' : orderShort(O).toUpperCase()}`;
         }
       }
     }
@@ -6892,15 +6893,15 @@ function boot(SCN, bootData, opts = {}) {
     $tag.hidden = !vis;
     if (vis) {
       $tag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
-      $tag.textContent = !SNOW ? (truck.order && (truck.state === 'parked' || truck.state === 'tipping') ? `${truck.order.cust.toUpperCase()} · ${tonnesOf(truck.cargo).toFixed(truck.order.t < 3 ? 2 : 1)} / ${truck.order.t.toFixed(1)} t ${MATS[truck.order.m].short.toUpperCase()}` : 'TRUCK · ON ITS WAY')
-        : truck.state === 'parked' ? `TRUCK · ${truck.load.toFixed(1)} / ${TRUCK_CAP.toFixed(1)} m³` : 'TRUCK · HAULING';
+      $tag.textContent = !SNOW ? (truck.order && (truck.state === 'parked' || truck.state === 'tipping') ? `${truck.order.cust.toUpperCase()} · ${tonnesOf(truck.cargo).toFixed(truck.order.t < 3 ? 2 : 1)} / ${truck.order.t.toFixed(1)} t ${MATS[truck.order.m].short.toUpperCase()}` : 'LASTBIL · PÅ VÄG')
+        : truck.state === 'parked' ? `LASTBIL · ${truck.load.toFixed(1)} / ${TRUCK_CAP.toFixed(1)} m³` : 'LASTBIL · KÖR IVÄG';
     }
     _v.set(HOPPER.x, hopper.base + HOPPER.rim + 0.9, HOPPER.z).project(camera);
     const hv = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1;
     $htag.hidden = !hv;
     if (hv) {
       $htag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
-      $htag.textContent = `HOPPER · ${hopper.load.toFixed(1)} / ${HOPPER.cap.toFixed(1)} m³`;
+      $htag.textContent = `FICKA · ${hopper.load.toFixed(1)} / ${HOPPER.cap.toFixed(1)} m³`;
     }
   }
 
@@ -6994,8 +6995,8 @@ function boot(SCN, bootData, opts = {}) {
     label('KVARNDAMMEN', VD.lake.x, VD.lake.z, Math.max(12, size / 55), '#cfe0ee', 700);
     label('Isbanan', VD.rink.x, VD.rink.z, fs, '#1f3550', 700, 'rgba(255,255,255,.8)');
     label('Torget', -4.5, -12, fs, '#f3e7cf', 700);
-    label('Machine yard', 127, 126, Math.max(10, size / 64), '#ffb36b', 700);
-    label('Railway', -130, 104, fs, '#d9c6a8', 600);
+    label('Maskingården', 127, 126, Math.max(10, size / 64), '#ffb36b', 700);
+    label('Järnvägen', -130, 104, fs, '#d9c6a8', 600);
     const [px, py] = toMap(OSM.rail.station[0], OSM.rail.station[1], size); ctx.fillStyle = '#b3262b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 2.4 * s, 0, 6.3); ctx.fill(); ctx.stroke();
   }
   // draw the whole map into a square of `size` pixels (the minimap then crops/zooms it)
@@ -7047,10 +7048,10 @@ function boot(SCN, bootData, opts = {}) {
           label(b.n, cx, cz, Math.max(10, size / 70), '#c3cbd4', 500);
         }
         for (const sh of SHOPS) if (sh.fx !== undefined && Math.abs(sh.fx) < HALF - 10 && Math.abs(sh.fz) < HALF - 6) label(sh.n, sh.fx, sh.fz - 5, Math.max(9, size / 90), '#ffe2b8', 600);
-        if (ltEntrance) label('Liberty Towers lobby', ltEntrance.x, ltEntrance.z, Math.max(10, size / 72), '#f3e7cf', 600);
+        if (ltEntrance) label('Liberty Towers entré', ltEntrance.x, ltEntrance.z, Math.max(10, size / 72), '#f3e7cf', 600);
         if (gs) { label('GOLDMAN SACHS', 45, 72, Math.max(11, size / 58), '#e0b55a', 700); label('30 Hudson Street', 45, 83, Math.max(10, size / 70), '#d9cfae', 500); }
-        label('Waterfront walkway', 132, -60, Math.max(10, size / 70), '#cfe0ee', 500);
-        label('Machine yard', 40, 144, Math.max(10, size / 64), '#ffb36b', 700);
+        label('Strandpromenaden', 132, -60, Math.max(10, size / 70), '#cfe0ee', 500);
+        label('Maskingården', 40, 144, Math.max(10, size / 64), '#ffb36b', 700);
         const [px, py] = toMap(OSM.rail.station[0], OSM.rail.station[1], size); ctx.fillStyle = '#1f4e9c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 2.4 * s, 0, 6.3); ctx.fill(); ctx.stroke();
         ctx.font = `600 ${Math.max(10, size / 70)}px "Barlow Condensed", sans-serif`; ctx.fillStyle = '#20262d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         for (const st of OSM.streets) {
@@ -7062,7 +7063,7 @@ function boot(SCN, bootData, opts = {}) {
           ctx.save(); ctx.translate(lx, ly); ctx.rotate(a); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(st.n, 0, 0); ctx.fillText(st.n, 0, 0); ctx.restore();
         }
         const [tx, ty] = toMap(-87, 60, size); ctx.fillStyle = '#e0b55a'; ctx.strokeStyle = '#1b1914'; ctx.lineWidth = 3; ctx.font = `700 ${Math.max(11, size / 60)}px "Barlow Condensed", sans-serif`; ctx.strokeText('LIBERTY TOWERS', tx, ty); ctx.fillText('LIBERTY TOWERS', tx, ty);
-        const [sx, sy] = toMap(OSM.rail.station[0], OSM.rail.station[1] + 7, size); ctx.fillStyle = '#1f4e9c'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3; ctx.strokeText('Essex St station', sx, sy); ctx.fillText('Essex St station', sx, sy);
+        const [sx, sy] = toMap(OSM.rail.station[0], OSM.rail.station[1] + 7, size); ctx.fillStyle = '#1f4e9c'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3; ctx.strokeText('Essex St (station)', sx, sy); ctx.fillText('Essex St (station)', sx, sy);
         const [rx, ry] = toMap(OSM.river_x + 8, -95, size); ctx.save(); ctx.translate(rx, ry); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#cfe0ee'; ctx.fillText('HUDSON RIVER', 0, 0); ctx.restore();
       }
       }
@@ -7084,7 +7085,7 @@ function boot(SCN, bootData, opts = {}) {
       if (big) {
         const fs = Math.max(12, size / 60);
         for (const J of rur.jobs) label(`${jobName(J)} · ${kr(J.pay)} · ${Math.round(J.prog * 100)}%`, J.x, J.z - (J.len / 2 + 7), fs * 0.9, '#ffd2a8', 700);
-        label('Machine hall', HALL.x, HALL.z - HALL.d / 2 - 4, fs, '#f3efe4', 700); label('Vägrus', HEAP.x - 2, HEAP.z + 6, fs * 0.9, '#f0dcb0', 600);
+        label('Maskinhallen', HALL.x, HALL.z - HALL.d / 2 - 4, fs, '#f3efe4', 700); label('Vägrus', HEAP.x - 2, HEAP.z + 6, fs * 0.9, '#f0dcb0', 600);
         // road names along the longest stretch of each road inside the map
         ctx.font = `600 ${fs}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         for (const R of RROADS) {
@@ -7108,14 +7109,14 @@ function boot(SCN, bootData, opts = {}) {
       for (const V of fleet) drawMarker(ctx, V.x, V.z, V.yaw, size, V.order.item ? '#cfd8e0' : '#dedbd2', s * (V.order.v === 'car' ? 0.75 : 1), 'long');
       if (big) {
         const fs = Math.max(12, size / 52);
-        for (const p of PIT_PILES) { if (p.item) { label('Stenblock · Storsäck', p.x, p.z + 7, fs, '#fff4dc', 700); continue; } label(MATS[p.m].n, p.x, p.z + 5.2, fs, '#fff4dc', 700); label(`${MATS[p.m].price} kr/t · ${Math.round(mapStock()[p.m] * rhoOf(p.m))} t in stock`, p.x, p.z + 7.2, fs * 0.8, '#f0dcb0', 500); }
-        label('Tool rack', RACK.x, RACK.z - 4.5, fs, '#ffd76a', 700); for (const pl of PLANTS) label(pl.name, pl.x, pl.z + 7, fs, '#ffd76a', 700);
+        for (const p of PIT_PILES) { if (p.item) { label('Stenblock · Storsäck', p.x, p.z + 7, fs, '#fff4dc', 700); continue; } label(MATS[p.m].n, p.x, p.z + 5.2, fs, '#fff4dc', 700); label(`${MATS[p.m].price} kr/t · ${Math.round(mapStock()[p.m] * rhoOf(p.m))} t i lager`, p.x, p.z + 7.2, fs * 0.8, '#f0dcb0', 500); }
+        label('Redskapsställ', RACK.x, RACK.z - 4.5, fs, '#ffd76a', 700); for (const pl of PLANTS) label(pl.name, pl.x, pl.z + 7, fs, '#ffd76a', 700);
         for (const V of fleet) if (V.state === 'parked') label(`${V.order.cust} · ${orderShort(V.order)}`, V.x, V.z + 3.6, fs * 0.85, '#ffffff', 700);
-        label('Pit face', 10, -55, fs, '#f3e3c0', 700);
-        label('Weighbridge', PIT_GATE.x - 7, PIT_GATE.z, fs, '#ffe08a', 700);
-        label('Office', PIT_GATE.x + 8.5, PIT_GATE.z - 3.5, fs * 0.9, '#f3f0e6', 600);
-        label('Way out', PIT_GATE.x, HALF - 3, fs, '#f3e3c0', 600);
-        label('Excavator', exc.x, exc.z - 4, fs, '#f3e3c0', 600);
+        label('Brytvägg', 10, -55, fs, '#f3e3c0', 700);
+        label('Våg', PIT_GATE.x - 7, PIT_GATE.z, fs, '#ffe08a', 700);
+        label('Kontor', PIT_GATE.x + 8.5, PIT_GATE.z - 3.5, fs * 0.9, '#f3f0e6', 600);
+        label('Utfart', PIT_GATE.x, HALF - 3, fs, '#f3e3c0', 600);
+        label('Grävmaskin', exc.x, exc.z - 4, fs, '#f3e3c0', 600);
       }
       drawMarker(ctx, exc.x, exc.z, exc.yaw, size, active === 'exc' ? '#ff8a2a' : '#d8b55c', s, active === 'exc' ? 'arrow' : 'box');
     }
@@ -7155,13 +7156,13 @@ function boot(SCN, bootData, opts = {}) {
   const sw = c => `<i style="background:${c}"></i>`;
   const $legend = document.getElementById('mapLegend');
   if ($legend) $legend.innerHTML = (VILLAGE
-    ? [[sw('#d9e2ea'), 'to plow'], [sw('#4d5560'), 'cleared'], [sw('#343c46'), 'salted'], [sw('#ff8a2a'), 'you'], [sw('#e8692c'), 'salt truck'], [sw('#dedbd2'), 'dump truck'], [sw('#46d36a'), 'driveway open'], [sw('#ff3b2a'), 'plogvall'], [sw('#96c4e2'), 'ice rink'], [sw('#7a5a3c'), 'railway']]
+    ? [[sw('#d9e2ea'), 'att ploga'], [sw('#4d5560'), 'plogat'], [sw('#343c46'), 'saltat'], [sw('#ff8a2a'), 'du'], [sw('#e8692c'), 'saltbil'], [sw('#dedbd2'), 'tippbil'], [sw('#46d36a'), 'öppen uppfart'], [sw('#ff3b2a'), 'plogvall'], [sw('#96c4e2'), 'isbana'], [sw('#7a5a3c'), 'järnväg']]
     : SNOW
-    ? [[sw('#d9e2ea'), 'to plow'], [sw('#4d5560'), 'cleared'], [sw('#343c46'), 'salted'], [sw('#ff8a2a'), 'you'], [sw('#e8692c'), 'salt truck'], [sw('#dedbd2'), 'dump truck'], [sw('#9b2f2a'), 'parked car'], [sw('#9b7fc4'), 'light rail'], [sw('#2f6fd0'), 'one-way'], [sw('#e0b55a'), 'Goldman Sachs']]
+    ? [[sw('#d9e2ea'), 'att ploga'], [sw('#4d5560'), 'plogat'], [sw('#343c46'), 'saltat'], [sw('#ff8a2a'), 'du'], [sw('#e8692c'), 'saltbil'], [sw('#dedbd2'), 'tippbil'], [sw('#9b2f2a'), 'parkerad bil'], [sw('#9b7fc4'), 'spårvagn'], [sw('#2f6fd0'), 'enkelriktat'], [sw('#e0b55a'), 'Goldman Sachs']]
     : RURAL
-    ? [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'excavator'], [sw('#ff7a1a'), 'job'], [sw('#ff5a1c'), 'cones out'], [sw('#7dff6a'), 'level: take in the cones'], [sw('#604c3a'), 'pothole or rut'], [sw('#b0a28c'), 'loose gravel'], [sw('#56645c'), 'machine hall'], [sw('#b9bec4'), 'car'], [sw('#42607a'), 'tjärn']]
-    : [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'other machine'], [sw('#dedbd2'), 'truck'], [sw('#e2b21c'), 'weighbridge'], ...MATS.slice(1, 8).map(M => [sw(`rgb(${M.col.map(v => Math.round(v * 255)).join(',')})`), M.short])]
-  ).map(([i, t]) => `<span>${i}${t}</span>`).join('') + '<span>P to close</span>';
+    ? [[sw('#ff8a2a'), 'du'], [sw('#d8b55c'), 'grävmaskin'], [sw('#ff7a1a'), 'jobb'], [sw('#ff5a1c'), 'koner ute'], [sw('#7dff6a'), 'jämnt: ta in konerna'], [sw('#604c3a'), 'potthål eller hjulspår'], [sw('#b0a28c'), 'löst grus'], [sw('#56645c'), 'maskinhallen'], [sw('#b9bec4'), 'bil'], [sw('#42607a'), 'tjärn']]
+    : [[sw('#ff8a2a'), 'du'], [sw('#d8b55c'), 'annan maskin'], [sw('#dedbd2'), 'lastbil'], [sw('#e2b21c'), 'våg'], ...MATS.slice(1, 8).map(M => [sw(`rgb(${M.col.map(v => Math.round(v * 255)).join(',')})`), M.short])]
+  ).map(([i, t]) => `<span>${i}${t}</span>`).join('') + '<span>P stänger</span>';
   function toggleBigMap(force) {
     bigMapOpen = force !== undefined ? force : !bigMapOpen;
     $big.hidden = !bigMapOpen; if ($mini) $mini.hidden = bigMapOpen;
@@ -7474,52 +7475,52 @@ function boot(SCN, bootData, opts = {}) {
   function press(code) {
     initAudio();
     if (code === 'KeyP') toggleBigMap();
-    if (code === 'KeyO') { quality = quality === 'high' ? 'low' : 'high'; SET.quality = quality; saveSettings(SET); buildComposer(); toast(quality === 'high' ? 'Graphics: high (shadows, ambient occlusion, bloom)' : 'Graphics: low (faster)', 1600); }
+    if (code === 'KeyO') { quality = quality === 'high' ? 'low' : 'high'; SET.quality = quality; saveSettings(SET); buildComposer(); toast(quality === 'high' ? 'Grafik: hög (skuggor, ocklusion, glöd)' : 'Grafik: låg (snabbare)', 1600); }
     if (code === 'Gear' || /^Digit[1-4]$/.test(code)) {
       const g = code === 'Gear' ? gearOf[active] % 4 + 1 : +code.slice(5);
-      if (g !== gearOf[active]) { gearOf[active] = g; toast(`Gear ${g}`, 800); }
+      if (g !== gearOf[active]) { gearOf[active] = g; toast(`Växel ${g}`, 800); }
     }
     if (code === 'Escape' && bigMapOpen) toggleBigMap(false);
     if (code === 'KeyT') { if (!SNOW) pit.manualLight = true; else shift.manualLight = true; timeIdx = (timeIdx + 1) % TIMES.length; applyTime(timeIdx); toast(TIMES[timeIdx].name, 1100); }
     if (code === 'KeyC') { camMode = camMode === 'chase' ? 'cab' : 'chase'; lookYaw = lookPitch = 0; camYaw = null; }
-    if (code === 'KeyB' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spreader on' : 'Spreader off', 1100); }
-    if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Blower on' : 'Blower off', 1100); }
+    if (code === 'KeyB' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spridaren på' : 'Spridaren av', 1100); }
+    if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Snöslungan på' : 'Snöslungan av', 1100); }
     if (code === 'KeyB' && active === 'loader' && RURAL) coneAction();
     else if (code === 'KeyB' && active === 'loader' && !SNOW) toolAction();
     else if (code === 'KeyB' && active === 'loader') {
-      if (loader.load > 0.05) { toast('Empty the bucket first', 1400); return; }
+      if (loader.load > 0.05) { toast('Töm skopan först', 1400); return; }
       loader.tool = loader.tool === 'plow' ? 'bucket' : loader.tool === 'bucket' ? 'blower' : 'plow';
-      toast(loader.tool === 'plow' ? 'Plow blade' : loader.tool === 'bucket' ? 'Bucket' : 'Snow blower', 1200);
-      document.getElementById('machineTxt').textContent = 'Wheel loader' + (loader.tool === 'plow' ? ' · plow' : loader.tool === 'blower' ? ' · snow blower' : '');
+      toast(loader.tool === 'plow' ? 'Plogblad' : loader.tool === 'bucket' ? 'Skopa' : 'Snöslunga', 1200);
+      document.getElementById('machineTxt').textContent = 'Hjullastare' + (loader.tool === 'plow' ? ' · plog' : loader.tool === 'blower' ? ' · snöslunga' : '');
     }
     if (code === 'KeyX' && SNOW) {
       active = active === 'loader' ? 'salt' : active === 'salt' ? 'blower' : 'loader'; camYaw = null; lookYaw = lookPitch = 0;
       prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld);
-      document.getElementById('machineTxt').textContent = active === 'salt' ? 'Salt spreader' : active === 'blower' ? 'Snow blower' : 'Wheel loader' + (loader.tool === 'plow' ? ' · plow' : '');
-      toast(active === 'salt' ? 'Salt spreader' : active === 'blower' ? 'Sidewalk snow blower' : 'Wheel loader', 1200);
+      document.getElementById('machineTxt').textContent = active === 'salt' ? 'Saltbil' : active === 'blower' ? 'Snöslunga' : 'Hjullastare' + (loader.tool === 'plow' ? ' · plog' : '');
+      toast(active === 'salt' ? 'Saltbil' : active === 'blower' ? 'Snöslunga för trottoarer' : 'Hjullastare', 1200);
       return;
     }
     if (code === 'KeyX') {
       active = active === 'loader' ? 'exc' : 'loader'; camYaw = null; lookYaw = lookPitch = 0;
       prevTeeth.set(0, -0.05, 1.25).applyMatrix4(exc.bucketG.matrixWorld);
       prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld);
-      document.getElementById('machineTxt').textContent = active === 'loader' ? 'Wheel loader' : 'Excavator';
-      toast(active === 'loader' ? 'Wheel loader' : 'Excavator', 1200);
+      document.getElementById('machineTxt').textContent = active === 'loader' ? 'Hjullastare' : 'Grävmaskin';
+      toast(active === 'loader' ? 'Hjullastare' : 'Grävmaskin', 1200);
     }
-    if (code === 'KeyG') { gradeView = !gradeView; dj0 = 0; dj1 = N; toast(gradeView ? (SNOW ? 'Showing what is left to plow' : RURAL ? 'Red = too low, blue = too high, green = level' : 'Green = what the truck wants, red = mixed material') : 'Normal view', 2200); }
-    if (code === 'KeyH' && RURAL) { if (inHall() && rur.leftHall && !document.getElementById('dayChoice')) showRurEvening(); else if (!inHall()) toast('Park the loader in the machine hall to end the day', 2000); }
+    if (code === 'KeyG') { gradeView = !gradeView; dj0 = 0; dj1 = N; toast(gradeView ? (SNOW ? 'Visar det som är kvar att ploga' : RURAL ? 'Rött = för lågt, blått = för högt, grönt = jämnt' : 'Grönt = det bilen vill ha, rött = blandat material') : 'Normal vy', 2200); }
+    if (code === 'KeyH' && RURAL) { if (inHall() && rur.leftHall && !document.getElementById('dayChoice')) showRurEvening(); else if (!inHall()) toast('Parkera lastaren i maskinhallen för att avsluta dagen', 2000); }
     else if (code === 'KeyH' && !SNOW && $endDay && !$endDay.hidden) showSummary(); // in the evening H ends the day
     else if (code === 'KeyH' && !SNOW) {
       const V = pitFocus();
-      if (!V || V.state !== 'parked') toast('Nobody is waiting yet', 1600);
+      if (!V || V.state !== 'parked') toast('Ingen väntar än', 1600);
       else { V.sendOff = true; horn(0.25); }
     }
     if (code === 'KeyU' && !SNOW) { stockOpen = !stockOpen; try { localStorage.setItem('backlot.stock', stockOpen ? '1' : '0'); } catch (_) {} if (RURAL) rurJobsCard(); else stockCard(true); }
-    if (code === 'KeyM') { muted = !muted; SET.sound = muted ? 'off' : 'on'; saveSettings(SET); toast(muted ? 'Sound off' : 'Sound on', 1000); }
+    if (code === 'KeyM') { muted = !muted; SET.sound = muted ? 'off' : 'on'; saveSettings(SET); toast(muted ? 'Ljudet av' : 'Ljudet på', 1000); }
     if (code === 'KeyN') {
       const now = performance.now();
       if (now - lastN < 1800) { newSite(); lastN = 0; }
-      else { lastN = now; toast('Press N again for a new site', 1800); }
+      else { lastN = now; toast('Tryck N igen för att börja om', 1800); }
     }
   }
   addEventListener('keydown', e => { if (!GAME.has(e.code)) return; lastInputKind = 'key'; e.preventDefault(); if (!keys.has(e.code)) press(e.code); keys.add(e.code); });
@@ -7558,14 +7559,14 @@ function boot(SCN, bootData, opts = {}) {
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   const $stickMode = document.getElementById('stickMode'), $stickLL = document.querySelector('#stickL span'), $stickRL = document.querySelector('#stickR span');
-  if ($stickMode) $stickMode.addEventListener('pointerdown', e => { e.preventDefault(); digMode = !digMode; $stickMode.classList.toggle('on', digMode); toast(digMode ? 'Left stick: swing and stick' : 'Left stick: drive', 1200); });
+  if ($stickMode) $stickMode.addEventListener('pointerdown', e => { e.preventDefault(); digMode = !digMode; $stickMode.classList.toggle('on', digMode); toast(digMode ? 'Vänster spak: sväng och sticka' : 'Vänster spak: kör', 1200); });
   // what each stick does right now, under its ring
   function stickLabels() {
     if (!$stickLL) return;
     const exc0 = active === 'exc';
     if ($stickMode) $stickMode.hidden = !exc0;
-    $stickLL.textContent = exc0 && digMode ? 'Swing · stick' : exc0 ? 'Tracks' : 'Drive';
-    $stickRL.textContent = active === 'salt' ? 'Fan width' : active === 'blower' ? 'Chute' : active === 'loader' && loader.tool === 'plow' ? 'Boom · angle' : active === 'loader' && loader.tool === 'blower' ? 'Boom · chute' : active === 'loader' && loader.tool === 'forks' ? 'Boom · tilt' : 'Boom · bucket';
+    $stickLL.textContent = exc0 && digMode ? 'Sväng · sticka' : exc0 ? 'Band' : 'Kör';
+    $stickRL.textContent = active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
   }
   const K = c => keys.has(c) ? 1 : 0;
   const input = () => {
@@ -7608,7 +7609,7 @@ function boot(SCN, bootData, opts = {}) {
   const gamepad = () => { let ps = []; try { ps = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (_) {} return standardize(ps.find(p => p && p.connected && p.mapping === 'standard') || ps.find(p => p && p.connected) || null); };
   addEventListener('gamepadconnected', e => {
     padSeen = true; initAudio();
-    toast('Controller connected', 1600);
+    toast('Handkontroll ansluten', 1600);
   });
   let padT = 0;
   function padInput() {
@@ -7676,7 +7677,7 @@ function boot(SCN, bootData, opts = {}) {
     if (saltTruck) { Object.assign(saltTruck, { x: SALT_HOME.x, z: SALT_HOME.z, yaw: SALT_HOME.yaw, v: 0, tank: 1 }); saltMap.fill(0); salted.clear(); }
     const sp = trenchPipeSpots(); Object.assign(trench, { state: 'dig', t: 0, from: sp.from, to: sp.to, pct: 0 }); trench.g.position.copy(sp.from);
     if (RURAL) { document.getElementById('dayChoice')?.remove(); clearRuralTraffic(); rurReset(); seedRuralTraffic(); }
-    camYaw = null; toast(SNOW ? 'Fresh snow' : RURAL ? 'Fresh roads' : 'Fresh site', 1400);
+    camYaw = null; toast(SNOW ? 'Nysnö' : RURAL ? 'Nya vägar' : 'Ny arbetsplats', 1400);
   }
 
   // ---------------- loop ----------------
@@ -7806,9 +7807,9 @@ function boot(SCN, bootData, opts = {}) {
   }
   // the line under the map's card on the start screen
   function saveSummary() {
-    if (RURAL) return `Day ${rur.day} · ${season().n} · ${rur.jobs.length} job${rur.jobs.length === 1 ? '' : 's'} open`;
-    if (!SNOW) return `Day ${pit.day} · ${pit.earned.toLocaleString('sv-SE')} kr`;
-    const g = streetsCleared(); return (SHIFT_ON ? `Shift ${shift.n}, ${shiftClock()} · ` : '') + `${g < 10 ? g.toFixed(1) : Math.round(g)}% cleared`;
+    if (RURAL) return `Dag ${rur.day} · ${season().n} · ${rur.jobs.length} öppna jobb`;
+    if (!SNOW) return `Dag ${pit.day} · ${pit.earned.toLocaleString('sv-SE')} kr`;
+    const g = streetsCleared(); return (SHIFT_ON ? `Pass ${shift.n}, ${shiftClock()} · ` : '') + `${g < 10 ? g.toFixed(1) : Math.round(g)}% plogat`;
   }
   // Autosave: every 45 s of play, when the page is hidden or closed, and on the way back to the menu. Only on
   // this device; skipped while nothing has happened since the last save.
@@ -7994,16 +7995,16 @@ function boot(SCN, bootData, opts = {}) {
     x.font = '600 26px "Barlow Condensed", sans-serif'; x.textBaseline = 'middle'; x.fillStyle = '#cfe6ff';
     x.textAlign = 'left'; x.fillText(name.toUpperCase(), 18, 24);
     x.textAlign = 'right'; x.fillText(TIMES[timeIdx].name.toUpperCase(), W - 18, 24);
-    x.textAlign = 'left'; x.fillStyle = '#7fa8cc'; x.font = '600 22px "Barlow Condensed", sans-serif'; x.fillText('GEAR', 26, 82);
+    x.textAlign = 'left'; x.fillStyle = '#7fa8cc'; x.font = '600 22px "Barlow Condensed", sans-serif'; x.fillText('VÄXEL', 26, 82);
     x.fillStyle = '#ffffff'; x.font = '700 150px "Barlow Condensed", sans-serif'; x.fillText(String(gearOf[active]), 22, 175);
     x.textAlign = 'right'; x.fillStyle = '#7fa8cc'; x.font = '600 22px "Barlow Condensed", sans-serif'; x.fillText('KM/H', W - 26, 82);
     x.fillStyle = '#ffffff'; x.font = '700 110px "Barlow Condensed", sans-serif'; x.fillText(kmh.toFixed(0), W - 22, 165);
     x.fillStyle = (M0.v || 0) < -0.05 ? '#ffb347' : '#4fd889'; x.font = '700 30px "Barlow Condensed", sans-serif';
-    x.fillText((M0.v || 0) < -0.05 ? 'R' : 'F', W - 26, 230);
+    x.fillText((M0.v || 0) < -0.05 ? 'B' : 'F', W - 26, 230);
     let line = '', frac = null;
-    if (active === 'loader' && loader.tool === 'plow') { const deg = Math.round(loader.plowAng * 57.3); line = `PLOW ${loader.plowRest || loader.a <= -0.6 ? 'DOWN' : 'RAISED'} · ${Math.abs(deg) < 3 ? 'STRAIGHT' : `${Math.abs(deg)}° ${deg > 0 ? 'LEFT' : 'RIGHT'}`}`; }
-    else if (active === 'salt' && saltTruck) { line = `SPREADER ${saltTruck.on ? 'ON' : 'OFF'} · ${saltTruck.width.toFixed(0)} M`; frac = saltTruck.tank; }
-    else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `BUCKET ${(M0.load || 0).toFixed(2)} M³`; }
+    if (active === 'loader' && loader.tool === 'plow') { const deg = Math.round(loader.plowAng * 57.3); line = `PLOG ${loader.plowRest || loader.a <= -0.6 ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : `${Math.abs(deg)}° ${deg > 0 ? 'VÄNSTER' : 'HÖGER'}`}`; }
+    else if (active === 'salt' && saltTruck) { line = `SPRIDARE ${saltTruck.on ? 'PÅ' : 'AV'} · ${saltTruck.width.toFixed(0)} M`; frac = saltTruck.tank; }
+    else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `SKOPA ${(M0.load || 0).toFixed(2)} M³`; }
     x.textAlign = 'left'; x.fillStyle = '#cfe6ff'; x.font = '600 28px "Barlow Condensed", sans-serif'; x.fillText(line, 26, 262);
     if (frac !== null) { x.fillStyle = '#16304d'; x.fillRect(26, 284, W - 52, 14); x.fillStyle = '#4fd889'; x.fillRect(26, 284, (W - 52) * clamp(frac, 0, 1), 14); }
     S.tex.needsUpdate = true;
@@ -8016,7 +8017,7 @@ function boot(SCN, bootData, opts = {}) {
       nd.val += (clamp(want, 0, 1) - nd.val) * Math.min(1, dt * 6);
       nd.node.quaternion.copy(nd.rest).multiply(_nq.setFromAxisAngle(nd.axis, -nd.val * nd.sweep));
     }
-    if (cab.screen && time >= cab.screen.next) { cab.screen.next = time + 0.25; drawCabScreen(cab.screen, active === 'loader' ? 'Wheel loader' : active === 'salt' ? 'Salt spreader' : active === 'blower' ? 'Snow blower' : 'Excavator'); }
+    if (cab.screen && time >= cab.screen.next) { cab.screen.next = time + 0.25; drawCabScreen(cab.screen, active === 'loader' ? 'Hjullastare' : active === 'salt' ? 'Saltbil' : active === 'blower' ? 'Snöslunga' : 'Grävmaskin'); }
   }
   const _nq = new T.Quaternion();
   // a car model becomes one merged geometry per material, so the parked cars can be instanced
@@ -8116,7 +8117,7 @@ function boot(SCN, bootData, opts = {}) {
         if (RURAL && !data.rural) throw new Error('not a Granbacka save');
         restored = h.length === NV && orig.length === NV; moved = data.moved || 0; celebrated = !!data.celebrated;
         if (restored && SNOW) { buildSnowGround(); hMin = gnd.slice(); riverVol = data.riverVol || 0; }
-      } catch (e) { console.warn('Saved game could not be read; starting fresh', e); restored = false; if (PIT) setTimeout(() => toast('The pit has been rebuilt with a screening plant, so this is a fresh start', 4200), 900); }
+      } catch (e) { console.warn('Saved game could not be read; starting fresh', e); restored = false; if (PIT) setTimeout(() => toast('Grustaget har byggts om med ett sorteringsverk, så det här är en nystart', 4200), 900); }
     } else if (data && data.v === 2 && data.h) {
       try {
         h = new Float32Array(dec(data.h).buffer); orig = new Float32Array(dec(data.orig).buffer); dist = new Float32Array(dec(data.dist).buffer);
@@ -8140,23 +8141,23 @@ function boot(SCN, bootData, opts = {}) {
     // plow wings: the whole blade (model or not) is 25% wider; the plow's cutting edge is read through its matrix, so it cuts wider too
     if (UP('wings') && loader.plow) loader.plow.scale.x = 1.25;
     if (!restored) Object.assign(loader, { x: LOADER_HOME.x, z: LOADER_HOME.z, yaw: LOADER_HOME.yaw, tF: LOADER_HOME.yaw, tR: LOADER_HOME.yaw, a: LOADER_HOME.a });
-    if (RURAL) { $('gradeLbl').textContent = 'Job'; $('loadsLbl').textContent = 'Jobs done'; $('trenchLbl').textContent = 'Progress'; $('movedLbl').textContent = 'Earned'; $('machineTxt').textContent = 'Wheel loader · bucket'; }
+    if (RURAL) { $('gradeLbl').textContent = 'Jobb'; $('loadsLbl').textContent = 'Klara jobb'; $('trenchLbl').textContent = 'Framsteg'; $('movedLbl').textContent = 'Intjänat'; $('machineTxt').textContent = 'Hjullastare · skopa'; }
     else if (!SNOW) {
-      $('gradeLbl').textContent = 'Order'; $('loadsLbl').textContent = 'Trucks served'; $('trenchLbl').textContent = 'In the truck'; $('movedLbl').textContent = 'Earned';
+      $('gradeLbl').textContent = 'Order'; $('loadsLbl').textContent = 'Kunder'; $('trenchLbl').textContent = 'På flaket'; $('movedLbl').textContent = 'Intjänat';
     }
     if (SNOW) {
-      $('gradeLbl').textContent = 'Streets cleared'; $('loadsLbl').textContent = 'Into the Hudson'; $('movedLbl').textContent = 'Off the streets';
-      $('trenchLbl').textContent = 'Into the Hudson'; $('machineTxt').textContent = 'Wheel loader · plow';
-      $('loadsLbl').textContent = 'Truckloads hauled';
+      $('gradeLbl').textContent = 'Plogade gator'; $('loadsLbl').textContent = 'I Hudson'; $('movedLbl').textContent = 'Bort från gatorna';
+      $('trenchLbl').textContent = 'I Hudson'; $('machineTxt').textContent = 'Hjullastare · plog';
+      $('loadsLbl').textContent = 'Bortkörda lass';
     }
     if (VILLAGE) {
-      $('gradeLbl').textContent = 'Streets cleared'; $('trenchLbl').textContent = 'Driveways open'; $('movedLbl').textContent = 'Ice rink'; $('loadsLbl').textContent = 'Truckloads hauled';
+      $('gradeLbl').textContent = 'Plogade gator'; $('trenchLbl').textContent = 'Öppna uppfarter'; $('movedLbl').textContent = 'Isbanan'; $('loadsLbl').textContent = 'Bortkörda lass';
       $ptag.textContent = 'Kvarnby kyrka';
     }
     // Menu: save, then back to the start screen
-    document.getElementById('changeJob').addEventListener('click', () => { toast('Saving…', 3000); autosave(true).finally(() => location.reload()); });
-    { const tk = document.getElementById('touchStock'); if (tk) { tk.hidden = SNOW; if (RURAL) tk.textContent = 'JOBS'; } }
-    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) ts.hidden = SNOW || RURAL; if (tb) tb.textContent = SNOW ? 'BLADE' : RURAL ? 'CONES' : 'TOOL'; }
+    document.getElementById('changeJob').addEventListener('click', () => { toast('Sparar…', 3000); autosave(true).finally(() => location.reload()); });
+    { const tk = document.getElementById('touchStock'); if (tk) { tk.hidden = SNOW; if (RURAL) tk.textContent = 'JOBB'; } }
+    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) ts.hidden = SNOW || RURAL; if (tb) tb.textContent = SNOW ? 'BLAD' : RURAL ? 'KONER' : 'REDSKAP'; }
     if (data && data.timeIdx !== undefined) timeIdx = data.timeIdx;
     applyTime(timeIdx);
     if (restored) {
@@ -8170,26 +8171,26 @@ function boot(SCN, bootData, opts = {}) {
       if (data.trench && data.trench !== 'dig') { trench.state = data.trench === 'laying' ? 'backfill' : data.trench; trench.g.position.copy(trench.to); }
       if (data.blower && blower) Object.assign(blower, data.blower);
       if (data.gears) Object.assign(gearOf, data.gears);
-      if (SNOW && data.loader && data.loader.tool) $('machineTxt').textContent = 'Wheel loader' + (loader.tool === 'plow' ? ' · plow' : loader.tool === 'blower' ? ' · snow blower' : '');
+      if (SNOW && data.loader && data.loader.tool) $('machineTxt').textContent = 'Hjullastare' + (loader.tool === 'plow' ? ' · plog' : loader.tool === 'blower' ? ' · snöslunga' : '');
       if (VILLAGE && data.village) {
         const V = data.village; (V.told || []).forEach((t, i) => { if (vill.drives[i]) vill.drives[i].told = !!t; });
         vill.plog = V.plog || 0; vill.rinkDone = !!V.rinkDone; vill.pondToast = !!V.pondToast;
       }
       if (SHIFT_ON && data.shift) { Object.assign(shift, data.shift); if (shift.done) setTimeout(showShiftSummary, 800); }
-      if (data.v === 3) setTimeout(() => toast(`Welcome back · ${saveSummary()}`, 2600), 600);
+      if (data.v === 3) setTimeout(() => toast(`Välkommen tillbaka · ${saveSummary()}`, 2600), 600);
       lastSaveMoved = -1;
     }
     if (!SNOW) {
       tagHost = $tag.parentNode;
-      const row = document.createElement('div'); row.innerHTML = `<span>Day ${pit.day}</span><b id="pitClock">07:00</b>`; $grade.parentNode.parentNode.prepend(row);
+      const row = document.createElement('div'); row.innerHTML = `<span>Dag ${pit.day}</span><b id="pitClock">07:00</b>`; $grade.parentNode.parentNode.prepend(row);
       $pitClock = document.getElementById('pitClock'); $pitDay = row.firstChild;
-      $endDay = document.createElement('button'); $endDay.type = 'button'; $endDay.className = 'endday'; $endDay.textContent = 'End day'; $endDay.hidden = true;
+      $endDay = document.createElement('button'); $endDay.type = 'button'; $endDay.className = 'endday'; $endDay.textContent = 'Avsluta dagen'; $endDay.hidden = true;
       $endDay.addEventListener('click', () => RURAL ? showRurEvening() : showSummary()); $grade.closest('.hud').appendChild($endDay);
       if (PIT) { setupPitTools(); applyTime(timeIdx = 1); }
     }
     // Granbacka: daylight all day; carry on with the saved jobs, or post the first morning's
     if (RURAL) {
-      if (STALE_SAVE) setTimeout(() => toast('Granbacka has grown since your last visit, so this is a fresh start', 4200), 900);
+      if (STALE_SAVE) setTimeout(() => toast('Granbacka har vuxit sedan sist, så det här är en nystart', 4200), 900);
       applyTime(timeIdx = 0);
       if (restored && data.rural) { rurLoad(data.rural); if (data.wx) Object.assign(weather, data.wx, { next: Infinity }); rurSeasonApplied = -1; applySeason(); }
       else rurNewDay();
@@ -8252,12 +8253,12 @@ function loadProfile() {
 function saveProfile(p) { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (_) {} }
 const kr = n => `${Math.round(n).toLocaleString('sv-SE')} kr`;
 const UPGRADES = [
-  { id: 'wings', n: 'Plow wings', d: 'Fold-out wings widen the blade from 3.4 to 4.3 m', price: 6000 },
-  { id: 'bucket', n: 'High-volume bucket', d: 'A third more in every bucket, snow or gravel', price: 5000 },
-  { id: 'turbo', n: 'Engine tune', d: 'A fifth more top speed for the loader, salt truck and blower', price: 4000 },
-  { id: 'tank', n: 'Big salt tank', d: 'The spreader runs 60% longer between refills', price: 3000 },
-  { id: 'truck', n: 'Bigger dump body', d: 'The snow truck takes 40% more per trip', price: 4500 },
-  { id: 'lights', n: 'LED work lights', d: 'Brighter lights that reach further at night', price: 2000 },
+  { id: 'wings', n: 'Plogvingar', d: 'Utfällbara vingar breddar bladet från 3,4 till 4,3 m', price: 6000 },
+  { id: 'bucket', n: 'Högvolymskopa', d: 'En tredjedel mer i varje skopa, snö eller grus', price: 5000 },
+  { id: 'turbo', n: 'Motoroptimering', d: 'En femtedel högre toppfart för lastaren, saltbilen och snöslungan', price: 4000 },
+  { id: 'tank', n: 'Stor salttank', d: 'Spridaren räcker 60% längre mellan påfyllningarna', price: 3000 },
+  { id: 'truck', n: 'Större flak', d: 'Snöbilen tar 40% mer per tur', price: 4500 },
+  { id: 'lights', n: 'LED-arbetsljus', d: 'Starkare ljus som når längre i mörkret', price: 2000 },
 ];
 
 // ---- saved games: one per map, kept in this browser's IndexedDB (never sent anywhere) ----
@@ -8292,8 +8293,8 @@ const SaveStore = (() => {
 window.SaveStore = SaveStore;
 
 // ---- the start screen: pick a map, Continue its saved game or start a new one, settings and controls ----
-const MAP_NAMES = { dirt: 'Gravel pit', snow: 'Paulus Hook', village: 'Kvarnby', rural: 'Granbacka' };
-const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * 24 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const MAP_NAMES = { dirt: 'Grustaget', snow: 'Paulus Hook', village: 'Kvarnby', rural: 'Granbacka' };
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'nyss' : m < 60 ? `för ${m} min sedan` : m < 60 * 24 ? `för ${Math.round(m / 60)} h sedan` : `för ${Math.round(m / 1440)} d sedan`; };
 function showMenu() {
   const $ = id => document.getElementById(id);
   const menu = $('menu'), splash = $('splash'), cards = [...menu.querySelectorAll('#mapCards [data-scn]')];
@@ -8304,14 +8305,14 @@ function showMenu() {
   function render() {
     for (const c of cards) {
       const m = metas[c.dataset.scn]; c.setAttribute('aria-checked', c.dataset.scn === sel ? 'true' : 'false');
-      c.querySelector('.saved').textContent = m ? `Saved ${ago(m.savedAt)}${m.summary ? ' · ' + m.summary : ''}` : '';
+      c.querySelector('.saved').textContent = m ? `Sparat ${ago(m.savedAt)}${m.summary ? ' · ' + m.summary : ''}` : '';
     }
     const m = metas[sel];
-    $('continueBtn').hidden = !m; $('continueBtn').textContent = m ? `Continue · ${MAP_NAMES[sel]}` : 'Continue';
-    $('newBtn').textContent = confirmNew ? 'Tap again to start over' : 'New game';
+    $('continueBtn').hidden = !m; $('continueBtn').textContent = m ? `Fortsätt · ${MAP_NAMES[sel]}` : 'Fortsätt';
+    $('newBtn').textContent = confirmNew ? 'Tryck igen för att börja om' : 'Nytt spel';
     $('newBtn').classList.toggle('primary', !m || confirmNew);
-    $('saveNote').textContent = document.body.classList.contains('pad-nav') ? 'Controller: d-pad or left stick to move, A to choose, B to go back' : canSave ? 'Progress saves automatically on this device. Nothing leaves it.' : 'This browser can\'t keep saved games (private browsing?), so progress won\'t be saved.';
-    if (!window.isSecureContext) $('saveNote').textContent += ' Controllers need https:// or localhost: see Controls.';
+    $('saveNote').textContent = document.body.classList.contains('pad-nav') ? 'Handkontroll: styrkorset eller vänster spak flyttar, A väljer, B går tillbaka' : canSave ? 'Spelet sparas automatiskt på den här enheten. Inget lämnar den.' : 'Den här webbläsaren kan inte spara spel (privat surfning?), så inget sparas.';
+    if (!window.isSecureContext) $('saveNote').textContent += ' Handkontroller kräver https:// eller localhost: se Kontroller.';
   }
   const pick = scn => { sel = scn; confirmNew = false; render(); };
   for (const c of cards) { c.addEventListener('click', () => pick(c.dataset.scn)); c.addEventListener('focus', () => { if (document.body.classList.contains('pad-nav')) pick(c.dataset.scn); }); }
@@ -8319,7 +8320,7 @@ function showMenu() {
     if (started) return; started = true;
     clearInterval(padPoll);
     const ld = $('loading'); ld.hidden = false;
-    ld.textContent = cont ? 'Loading your game…' : scn === 'snow' ? 'Plowing in the city…' : scn === 'village' ? 'Snowing on Kvarnby…' : scn === 'rural' ? 'Driving out to Granbacka…' : 'Opening the pit…';
+    ld.textContent = cont ? 'Laddar ditt spel…' : scn === 'snow' ? 'Plogar i staden…' : scn === 'village' ? 'Det snöar i Kvarnby…' : scn === 'rural' ? 'Kör ut till Granbacka…' : 'Öppnar grustaget…';
     const saved = cont ? SaveStore.get(scn).catch(() => null) : SaveStore.del(scn).catch(() => {}).then(() => null);
     Promise.all([saved, loadModels()]).then(([save]) => {
       menu.hidden = true; document.body.classList.remove('in-menu');
@@ -8333,13 +8334,13 @@ function showMenu() {
   // the garage: buy upgrades with what the pit and the shifts have paid
   function renderGarage() {
     const P = loadProfile();
-    $('walletTxt').textContent = P.wallet || P.earned ? `Account · ${kr(P.wallet)}` : '';
-    $('garageWallet').textContent = `Account · ${kr(P.wallet)}`;
+    $('walletTxt').textContent = P.wallet || P.earned ? `Kontot · ${kr(P.wallet)}` : '';
+    $('garageWallet').textContent = `Kontot · ${kr(P.wallet)}`;
     const list = $('upgradeList'); list.innerHTML = '';
     for (const U of UPGRADES) {
       const own = !!P.owned[U.id], el = document.createElement('div'); el.className = 'upg' + (own ? ' owned' : '');
       el.innerHTML = `<div><b>${U.n}</b><small>${U.d}</small></div>`;
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = own ? 'Fitted' : kr(U.price); b.disabled = own || P.wallet < U.price;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = own ? 'Monterad' : kr(U.price); b.disabled = own || P.wallet < U.price;
       b.addEventListener('click', () => { const Q = loadProfile(); if (Q.owned[U.id] || Q.wallet < U.price) return; Q.wallet -= U.price; Q.owned[U.id] = true; saveProfile(Q); renderGarage(); b.focus(); });
       el.appendChild(b); list.appendChild(el);
     }
@@ -8356,13 +8357,13 @@ function showMenu() {
     let ps = [], err = '';
     try { ps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; } catch (e) { err = e.message; }
     const lines = [];
-    if (!window.isSecureContext) lines.push(`This page isn't a secure context (${location.origin}), so the browser hides controllers. Open it over https:// or from localhost.`);
-    if (!navigator.getGamepads) lines.push('This browser has no Gamepad API.');
-    if (err) lines.push('getGamepads failed: ' + err);
-    lines.push(`Controller events seen: ${window.__padEvents || 0} · controllers listed: ${ps.length}${ps.length ? '' : ' (press a button on it with this page in front)'}`);
+    if (!window.isSecureContext) lines.push(`Sidan är inte en säker kontext (${location.origin}), så webbläsaren döljer handkontroller. Öppna den via https:// eller från localhost.`);
+    if (!navigator.getGamepads) lines.push('Den här webbläsaren saknar Gamepad API.');
+    if (err) lines.push('getGamepads misslyckades: ' + err);
+    lines.push(`Handkontrollhändelser: ${window.__padEvents || 0} · listade handkontroller: ${ps.length}${ps.length ? '' : ' (tryck på en knapp med den här sidan framme)'}`);
     for (const p of ps) {
       const pressed = p.buttons.map((b, i) => (b.pressed || b.value > 0.1) ? i : -1).filter(i => i >= 0);
-      lines.push(`${p.index}: ${p.id} · mapping "${p.mapping || 'none'}" · ${p.connected ? 'connected' : 'not connected'} · buttons ${p.buttons.length} pressed [${pressed.join(' ')}] · axes ${p.axes.map(a => a.toFixed(2)).join(' ')}`);
+      lines.push(`${p.index}: ${p.id} · mapping "${p.mapping || 'none'}" · ${p.connected ? 'ansluten' : 'inte ansluten'} · knappar ${p.buttons.length} nedtryckta [${pressed.join(' ')}] · axlar ${p.axes.map(a => a.toFixed(2)).join(' ')}`);
     }
     el.innerHTML = lines.map(l => `<span style="display:block">${l.replace(/</g, '&lt;')}</span>`).join('');
   }
@@ -8371,13 +8372,13 @@ function showMenu() {
   for (const b of menu.querySelectorAll('[data-close]')) b.addEventListener('click', () => openPanel(null));
   const showOpts = () => { for (const row of menu.querySelectorAll('.opt')) for (const b of row.querySelectorAll('button')) b.setAttribute('aria-pressed', String(settings[row.dataset.set]) === b.dataset.v ? 'true' : 'false'); };
   for (const row of menu.querySelectorAll('.opt')) for (const b of row.querySelectorAll('button')) b.addEventListener('click', () => {
-    if (b.dataset.act === 'tipsAgain') { const P = loadProfile(); P.coach = {}; saveProfile(P); b.textContent = 'Will show'; settings.tips = 'on'; saveSettings(settings); showOpts(); return; }
+    if (b.dataset.act === 'tipsAgain') { const P = loadProfile(); P.coach = {}; saveProfile(P); b.textContent = 'Visas igen'; settings.tips = 'on'; saveSettings(settings); showOpts(); return; }
     settings[row.dataset.set] = b.dataset.v; saveSettings(settings); try { localStorage.removeItem('backlot.quality'); } catch (_) {} showOpts(); });
   showOpts();
   let clearArm = false;
   $('clearSaves').addEventListener('click', () => {
-    if (!clearArm) { clearArm = true; $('clearSaves').textContent = 'Tap again to delete'; return; }
-    SaveStore.clear().catch(() => {}).then(() => { saveProfile({}); metas = {}; clearArm = false; $('clearSaves').textContent = 'Deleted'; render(); renderGarage(); });
+    if (!clearArm) { clearArm = true; $('clearSaves').textContent = 'Tryck igen för att radera'; return; }
+    SaveStore.clear().catch(() => {}).then(() => { saveProfile({}); metas = {}; clearArm = false; $('clearSaves').textContent = 'Raderat'; render(); renderGarage(); });
   });
   // a controller works the menu too: d-pad / left stick moves between buttons, A presses, B goes back
   const focusables = () => [...menu.querySelectorAll('button')].filter(b => b.offsetParent !== null);
@@ -8389,7 +8390,7 @@ function showMenu() {
     const now = [b(14) || x < -0.6, b(15) || x > 0.6, b(12) || y < -0.6, b(13) || y > 0.6, b(0), b(1)];
     if (now.some(Boolean) && !document.body.classList.contains('pad-nav')) {
       document.body.classList.add('pad-nav');
-      $('saveNote').textContent = 'Controller: d-pad or left stick to move, A to choose, B to go back';
+      $('saveNote').textContent = 'Handkontroll: styrkorset eller vänster spak flyttar, A väljer, B går tillbaka';
       if (!menu.contains(document.activeElement) || document.activeElement === document.body) (cards.find(c => c.dataset.scn === sel) || cards[0]).focus();
       prev = now; return;
     }
@@ -8416,7 +8417,7 @@ function showMenu() {
   });
 }
 function entry(data) {
-  if (!window.THREE) { const ld = document.getElementById('loading'); ld.hidden = false; ld.textContent = 'Could not load the 3D engine. Reload to try again.'; return; }
+  if (!window.THREE) { const ld = document.getElementById('loading'); ld.hidden = false; ld.textContent = 'Kunde inte ladda 3D-motorn. Ladda om sidan för att försöka igen.'; return; }
   // a live update during development drops straight back into the job that was running
   if (data && data.scn) loadModels().then(() => boot(data.scn, data, { settings: loadSettings() })); else showMenu();
 }

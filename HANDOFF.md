@@ -173,6 +173,9 @@ pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
 
 These are also in AGENTS.md.
 
+- The game's text is Swedish throughout (menus, HUD, toasts, tips, signs, map labels); code,
+  comments, console output and the docs are English.
+
 - Keep game code in `index.html` so the web and iOS versions stay the same game. Only native
   shell behaviour goes in Swift.
 - Any new file the game loads must be under `index.html`, `vendor/` or `assets/models/`, or
