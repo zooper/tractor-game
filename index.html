@@ -262,16 +262,16 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>W</kbd><kbd>S</kbd> kör</div>
           <div><kbd>A</kbd><kbd>D</kbd> styr / sväng på banden</div>
           <div><kbd>1</kbd>–<kbd>4</kbd> växel</div>
-          <div><kbd>I</kbd><kbd>K</kbd> höj / sänk lyftarmen</div>
-          <div><kbd>J</kbd><kbd>L</kbd> vinkla skopan in / tippa · vinkla plogen · utkastaren · saltspridningen</div>
+          <div><kbd>I</kbd><kbd>K</kbd> höj / sänk lyftarmen · tippa flaket (lastbilen)</div>
+          <div><kbd>J</kbd><kbd>L</kbd> vinkla skopan in / tippa · vinkla plogen · utkastaren · saltspridningen · lagrets tjocklek (lastbilens spridare)</div>
           <div><kbd>Q</kbd><kbd>E</kbd> sväng · <kbd>R</kbd><kbd>F</kbd> sticka ut / in (grävmaskin)</div>
-          <div><kbd>B</kbd> plogblad / skopa / snöslunga · spridaren på / av · koppla redskap vid stället · ställ ut / ta in koner (Granbacka)</div>
+          <div><kbd>B</kbd> plogblad / skopa / snöslunga · spridaren på / av · koppla redskap vid stället · ställ ut / ta in koner (Granbacka) · spridaren på / av (lastbilen)</div>
           <div><kbd>X</kbd> byt maskin</div>
           <div><kbd>C</kbd> hyttvy · <kbd>Z</kbd><kbd>V</kbd> titta åt vänster / höger</div>
           <div><kbd>P</kbd> karta · <kbd>G</kbd> oplogad snö / beställt grus / höga och låga partier</div>
           <div><kbd>H</kbd> skicka iväg bilen · avsluta dagen när gården är tom (grustaget) · i maskinhallen (Granbacka)</div>
           <div><kbd>U</kbd> lagerkort (grustaget) · jobblista (Granbacka)</div>
-          <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
+          <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Lastbilen (X) tar mer grus åt gången: tippa skopan över flaket, kör ut och tippa lasset (I) eller slå på spridaren (B) och kör framåt för ett jämnt lager. Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
           <div class="wide">Grustaget: gräv naturgrus ur brytväggen med grävmaskinen och tippa det i krossen (bärlager, makadam 8–16) eller sorteringsverket (sand, stenmjöl, makadam 16–32)</div>
           <div><kbd>T</kbd> tid på dygnet · <kbd>M</kbd> ljud · <kbd>O</kbd> grafik</div>
           <div><kbd>N</kbd><kbd>N</kbd> börja om kartan</div>
@@ -2358,7 +2358,7 @@ function boot(SCN, bootData, opts = {}) {
         for (const J of rur.jobs) if (Math.hypot(J.x - C.x, J.z - C.z) < J.len / 2 + 10) top = Math.min(top, 4.5);
         let stopAt = Infinity, why = '';
         const look = 6 + C.v * 1.4;
-        for (const [ox, oz, half, kind0] of [[loader.x, loader.z, 2.4, 'machine'], [exc.x, exc.z, 2.6, 'machine']]) {
+        for (const [ox, oz, half, kind0] of [[loader.x, loader.z, 2.4, 'machine'], [exc.x, exc.z, 2.6, 'machine'], ...(lorry ? [[lorry.x, lorry.z, 3.6, 'machine']] : [])]) {
           const [ah, lat] = carFrame(C, ox, oz); if (ah > 0 && ah < look + 3 && Math.abs(lat) < half + 0.4 && ah - half - 2.6 < stopAt) { stopAt = ah - half - 2.6; why = kind0; }
         }
         if (C.ignoreCars > 0) C.ignoreCars -= dt;
@@ -4184,7 +4184,7 @@ function boot(SCN, bootData, opts = {}) {
   const _fm = new T.Matrix4(), _fq = new T.Quaternion(), _fs = new T.Vector3(1, 1, 1), _fp = new T.Vector3();
   function updateInterior(dt) {
     const inCab = camMode === 'cab';
-    for (const [m, key] of [[loader, 'loader'], [exc, 'exc'], [saltTruck, 'salt']]) {
+    for (const [m, key] of [[loader, 'loader'], [exc, 'exc'], [saltTruck, 'salt'], [lorry, 'lorry']]) {
       if (!m || !m.cab) continue;
       const on = inCab && active === key;
       m.cab.g.visible = on;
@@ -4200,10 +4200,11 @@ function boot(SCN, bootData, opts = {}) {
     if (!M0 || !M0.cab || !inCab) return;
     const cab = M0.cab;
     updateCabInstruments(cab, dt);
-    if (cab.spreadLamp && saltTruck) cab.spreadLamp.material.color.setHex(!saltTruck.on ? 0x3a3a3a : saltTruck.v > 0.8 && saltTruck.tank > 0 ? 0x5bd16c : 0xffb347);
+    if (cab.spreadLamp && active === 'lorry') cab.spreadLamp.material.color.setHex(lorry.sprLamp.material.color.getHex());
+    else if (cab.spreadLamp && saltTruck) cab.spreadLamp.material.color.setHex(!saltTruck.on ? 0x3a3a3a : saltTruck.v > 0.8 && saltTruck.tank > 0 ? 0x5bd16c : 0xffb347);
     // seen from the seat (looking at the wheel's back face), turning left must read as counter-clockwise
-    if (cab.wheel) cab.wheel.userData.spin.rotation.z = -(active === 'loader' ? loader.phi * 3.2 : (saltTruck ? saltTruck.steer : 0) * 7);
-    if (cab.stick) { cab.stick.rotation.x = lerp(cab.stick.rotation.x, ((i.down - i.up) || (i.fwd - i.back) * (active === 'salt' ? 1 : 0)) * 0.35, 0.3); cab.stick.rotation.z = lerp(cab.stick.rotation.z, (i.curl - i.dump) * 0.35, 0.3); }
+    if (cab.wheel) cab.wheel.userData.spin.rotation.z = -(active === 'loader' ? loader.phi * 3.2 : (active === 'lorry' ? lorry.steer : saltTruck ? saltTruck.steer : 0) * 7);
+    if (cab.stick) { cab.stick.rotation.x = lerp(cab.stick.rotation.x, ((i.down - i.up) || (i.fwd - i.back) * (active === 'salt' || active === 'lorry' ? 1 : 0)) * 0.35, 0.3); cab.stick.rotation.z = lerp(cab.stick.rotation.z, (i.curl - i.dump) * 0.35, 0.3); }
     if (cab.stick2) { cab.stick2.rotation.x = lerp(cab.stick2.rotation.x, (i.stickIn - i.stickOut) * 0.35, 0.3); cab.stick2.rotation.z = lerp(cab.stick2.rotation.z, (i.swingL - i.swingR) * 0.35, 0.3); }
     // in the snow the wiper sweeps and clears the flakes that have settled on the glass
     const prev = cab.wiperAng;
@@ -5383,6 +5384,175 @@ function boot(SCN, bootData, opts = {}) {
     }
   }
 
+  // ---------------- the lorry (Granbacka): a tipper with a gravel spreader ----------------
+  // Load it with the loader (tip the bucket over the body), drive out, and either tip the load in a heap or
+  // spread an even layer behind you. The body tips on a hinge at the back (I / K): past about 15° the tailgate
+  // swings open and the load slides out over the back, faster the steeper the body. The spreader at the tail
+  // (B) lays an even layer while the lorry drives forward: the body tips to feed it, a roller meters the gravel
+  // over the full width, and J / L set how thick the layer is.
+  const LORRY_ON = RURAL;
+  const LORRY_HOME = { x: 34, z: -36, yaw: Math.PI / 2 };
+  const LORRY_CAP = 8, LORRY_W = 2.4;                 // m³ in the body, spreader width in m
+  const LBED = { hinge: [0, 1.45, -3.75], len: 4.7, hw: 1.15, floor: 0.14 }; // the body, in the lorry's frame
+  let lorry = null;
+  const lorryPts = (x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); return [[x + s * 3.3, z + c * 3.3], [x, z], [x - s * 3.0, z - c * 3.0]]; };
+  const lorryLocal = (x, z) => { const dx = x - lorry.x, dz = z - lorry.z, c = Math.cos(lorry.yaw), s = Math.sin(lorry.yaw); return [dx * c - dz * s, dx * s + dz * c]; };
+  // the load in the body: a heap surface that rises and mounds as it fills (body space, hinge at the origin)
+  const LB_NX = 12, LB_NZ = 20;
+  function bedLoadGeo() {
+    const g = new T.BufferGeometry(), n = LB_NX * LB_NZ, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = [];
+    for (let j = 0; j < LB_NZ; j++) for (let i = 0; i < LB_NX; i++) {
+      const k = j * LB_NX + i; pos[k * 3] = -LBED.hw + 2 * LBED.hw * i / (LB_NX - 1); pos[k * 3 + 2] = 0.12 + (LBED.len - 0.24) * j / (LB_NZ - 1);
+      uv[k * 2] = i / (LB_NX - 1) * 3; uv[k * 2 + 1] = j / (LB_NZ - 1) * 5;
+      if (i < LB_NX - 1 && j < LB_NZ - 1) ix.push(k, k + LB_NX, k + 1, k + 1, k + LB_NX, k + LB_NX + 1);
+    }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(ix);
+    return g;
+  }
+  function shapeBedLoad(mesh, f) {
+    const q = Math.round(clamp(f, 0, 1) * 120); if (q === mesh.userData.q) return; mesh.userData.q = q;
+    const fill = q / 120, a = mesh.geometry.attributes.position, P = a.array;
+    for (let k = 0; k < LB_NX * LB_NZ; k++) {
+      const x = P[k * 3], z = P[k * 3 + 2], cx = x / LBED.hw, cz = (z - LBED.len / 2) / (LBED.len / 2);
+      P[k * 3 + 1] = LBED.floor + fill * 0.75 + fill * 0.32 * (1 - cz * cz) * (1 - cx * cx * cx * cx) + fill * 0.02 * Math.sin(x * 7 + z * 3) * Math.sin(z * 5 - x);
+    }
+    a.needsUpdate = true; mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere();
+  }
+  function buildLorry() {
+    const g = new T.Group(); g.rotation.order = 'YXZ';
+    const blue = paint(0x2f5b8f), blueD = paint(0x264a75, { wear: 1 }), frame = paint(0x262523, { wear: 1, extra: { metalness: 0.3 } });
+    const steel = paint(0x8f8b82, { wear: 1, extra: { metalness: 0.35 } }), yel = paint(0xd9a520, { wear: 1 });
+    for (const x of [-0.5, 0.5]) rbox(0.2, 0.32, 7.6, 0.03, frame, x, 1.0, 0.25, g);
+    // the cab: the same box as the salt truck's, so the shared interior and camera fit it
+    rbox(2.42, 1.62, 1.82, 0.18, blue, 0, 2.05, 2.6, g);
+    const glassL = [box(2.06, 0.72, 0.02, tintGlass, 0, 2.45, 3.52, g)];
+    for (const x of [-1.215, 1.215]) glassL.push(box(0.02, 0.6, 1.2, tintGlass, x, 2.45, 2.6, g));
+    rbox(2.46, 0.12, 1.86, 0.05, blueD, 0, 2.9, 2.6, g);
+    box(2.4, 0.08, 0.22, std({ color: 0x1a1a1a, roughness: 0.5 }), 0, 2.9, 3.6, g);
+    for (const sd of [-1, 1]) { tube([[sd * 1.15, 2.7, 3.3], [sd * 1.5, 2.72, 3.4], [sd * 1.52, 2.25, 3.4]], 0.016, ironMat, g); rbox(0.05, 0.42, 0.24, 0.02, std({ color: 0x111111, roughness: 0.4 }), sd * 1.53, 2.45, 3.4, g); }
+    rbox(2.26, 0.98, 1.12, 0.2, blue, 0, 1.6, 3.98, g);
+    box(1.4, 0.66, 0.02, grilleMat, 0, 1.6, 4.545, g);
+    rbox(2.54, 0.32, 0.28, 0.06, frame, 0, 0.95, 4.6, g);
+    const tl = new T.MeshBasicMaterial({ color: new T.Color(0xfff4d8).multiplyScalar(4) });
+    for (const sx of [-0.88, 0.88]) { rbox(0.36, 0.22, 0.06, 0.03, ironMat, sx, 1.55, 4.53, g); box(0.3, 0.16, 0.02, tl, sx, 1.55, 4.565, g); }
+    const stack = cyl(0.08, 1.5, chromeMat, g); stack.position.set(1.32, 2.8, 1.65);
+    const tank = cyl(0.28, 1.0, chromeMat, g, 'z', 20); tank.position.set(-1.0, 1.05, 1.0);
+    for (let k = 0; k < 2; k++) rbox(0.34, 0.04, 0.3, 0.015, ironMat, 1.08, 0.78 + k * 0.42, 2.0, g);
+    // the tipping body: floor, ribbed sides, headboard with a cab guard, and a tailgate hung from its top edge
+    const bed = new T.Group(); bed.position.set(...LBED.hinge); g.add(bed);
+    const L = LBED.len, bc = L / 2;
+    rbox(2.5, 0.14, L, 0.04, steel, 0, 0.07, bc, bed);
+    for (const x of [-1.22, 1.22]) {
+      rbox(0.1, 0.95, L, 0.03, steel, x, 0.55, bc, bed); rbox(0.16, 0.1, L + 0.05, 0.03, steel, x, 1.04, bc, bed);
+      for (let k = 0; k <= 5; k++) rbox(0.07, 0.86, 0.09, 0.02, steel, x + Math.sign(x) * 0.08, 0.55, 0.2 + k * (L - 0.4) / 5, bed);
+    }
+    rbox(2.5, 1.25, 0.12, 0.03, steel, 0, 0.66, L - 0.06, bed);
+    rbox(2.5, 0.08, 0.7, 0.03, steel, 0, 1.3, L + 0.25, bed);
+    const gate = new T.Group(); gate.position.set(0, 1.04, -0.02); bed.add(gate);
+    rbox(2.44, 0.92, 0.1, 0.03, steel, 0, -0.47, 0, gate);
+    box(2.0, 0.12, 0.02, hazardMat, 0, -0.75, -0.06, gate);
+    const lm = std({ color: 0x6d4325, roughness: 0.95, map: grainTexture() });
+    const fill = new T.Mesh(bedLoadGeo(), lm); fill.visible = false; fill.castShadow = true; fill.receiveShadow = true; bed.add(fill);
+    // the hoist ram from the chassis up to the front of the body
+    const hoist = hydRam(0.13, 0.08, 0.9, frame, g);
+    // the spreader under the tail: a hopper with a metering roller across the full width
+    const spr = new T.Group(); spr.position.set(0, 0.95, -4.05); g.add(spr);
+    rbox(2.5, 0.42, 0.55, 0.05, yel, 0, 0.1, 0, spr);
+    const roller = cyl(0.12, 2.3, ironMat, spr, 'x', 12); roller.position.set(0, -0.14, -0.05);
+    for (let k = 0; k < 6; k++) { const fl = box(2.3, 0.03, 0.2, ironMat, 0, 0, 0, roller); fl.rotation.x = k * Math.PI / 3; }
+    const sprLamp = new T.Mesh(new T.SphereGeometry(0.07, 10, 8), new T.MeshBasicMaterial({ color: 0x3a3a3a })); sprLamp.position.set(1.2, 0.36, 0.1); spr.add(sprLamp);
+    for (const x of [-0.8, 0.8]) rbox(0.22, 0.13, 0.05, 0.02, redLensMat, x, 1.3, -3.75, g);
+    const rim = paint(0xc9ccd0, { wear: 2, extra: { metalness: 0.6 } });
+    const front = [], rear = [];
+    for (const x of [-1.1, 1.1]) { const piv = new T.Group(); piv.position.set(x, 0.55, 3.6); g.add(piv); front.push({ piv, w: bigWheel(0.55, 0.42, rim, piv, Math.sign(x) * 0.001, 0, 0, true) }); }
+    for (const z of [-1.5, -2.75]) for (const x of [-1.12, 1.12]) rear.push(bigWheel(0.55, 0.42, rim, g, x, 0.55, z, true));
+    addBeacon(g, 0, 2.98, 2.6, 0.8);
+    addHeadlight(g, 0, 1.5, 4.6, 18);
+    const cab = buildInterior(g, { eye: [0.5, 2.55, 2.45], cab: { cx: 0, half: 1.2, zF: 3.5, zB: 1.72, floor: 1.25, roof: 2.85 }, wheel: true, wheelR: 0.23, shifter: [0.05, 1.95, 2.6], spreaderLamp: true });
+    scene.add(g);
+    lorry = { g, bed, gate, fill, hoist, roller, sprLamp, front, rear, cab, operator: [], glass: glassL, x: LORRY_HOME.x, z: LORRY_HOME.z, y: 0, yaw: LORRY_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0,
+      tip: 0, load: 0, mix: new Float32Array(MATS.length), spread: false, layer: 0.06, lastHit: -9, spots: [], told: false };
+    lorry.y = heightAt(lorry.x, lorry.z);
+  }
+  const lorryFill = () => lorry.load / LORRY_CAP;
+  // the load's surface height above the body floor, in the body's own frame
+  const lorryTopY = () => LBED.floor + lorryFill() * 0.9;
+  function updateLorry(inp, dt, act) {
+    const Lo = lorry; if (!Lo) return 0;
+    const thr = act ? inp.fwd - inp.back : 0, heavy = lorryFill();
+    if (thr) Lo.v += thr * (Lo.v * thr >= 0 ? 2.8 - heavy : 7.5) * dt; else Lo.v *= Math.max(0, 1 - dt * 1.4);
+    Lo.v = capSpeed(Lo.v, -3, gearTop('lorry') * (1 - 0.2 * heavy), dt);
+    if (Math.abs(Lo.v) < 0.03 && !thr) Lo.v = 0;
+    Lo.steer += ((act ? inp.left - inp.right : 0) * 0.55 - Lo.steer) * Math.min(1, dt * 3);
+    if (Lo.v !== 0) {
+      const ny = Lo.yaw + Lo.v * Math.tan(Lo.steer) / 5.0 * dt, nx = Lo.x + Math.sin(ny) * Lo.v * dt, nz = Lo.z + Math.cos(ny) * Lo.v * dt;
+      const hitAt = (x, z, y) => lorryPts(x, z, y).some(([a, b]) => obstacleHit(a, b, 1.25 * jamR('lorry'), 'lorry'));
+      const hit = hitAt(nx, nz, ny) && !hitAt(Lo.x, Lo.z, Lo.yaw); if (act) jamTick('lorry', hit, !!thr, dt);
+      if (hit) { thump(0.08); Lo.v *= -0.2; } else { Lo.x = nx; Lo.z = nz; Lo.yaw = ny; Lo.spin += Lo.v * dt / 0.55; }
+    }
+    const c = Math.cos(Lo.yaw), s = Math.sin(Lo.yaw);
+    const hc = [[-1.1, 3.6], [1.1, 3.6], [-1.1, -2.1], [1.1, -2.1]].map(([lx, lz]) => supportAt(Lo.x + c * lx + s * lz, Lo.z - s * lx + c * lz));
+    const k = Math.min(1, dt * 8);
+    Lo.y = lerp(Lo.y, (hc[0] + hc[1] + hc[2] + hc[3]) / 4, k);
+    Lo.pitch = lerp(Lo.pitch, Math.atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, 5.7), k);
+    Lo.roll = lerp(Lo.roll, Math.atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.2), k);
+    // the body: I / K tip it; with the spreader on and the lorry rolling it tips just enough to feed the roller
+    if (act) { Lo.tip = clamp(Lo.tip + (inp.up - inp.down) * 0.32 * dt, 0, 0.9); Lo.layer = clamp(Lo.layer + (inp.dump - inp.curl) * 0.05 * dt, 0.02, 0.15); }
+    const feeding = Lo.spread && Lo.load > 0.01 && Lo.v > 0.4;
+    const shownTip = Math.max(Lo.tip, feeding ? 0.22 : 0);
+    Lo.bed.rotation.x = lerp(Lo.bed.rotation.x, -shownTip, Math.min(1, dt * 4));
+    const bodyA = -Lo.bed.rotation.x;
+    Lo.gate.rotation.x = lerp(Lo.gate.rotation.x, clamp((bodyA - 0.12) * 3, 0, 1.25) + (feeding ? 0.25 : 0), Math.min(1, dt * 5));
+    Lo.hoist.set(_ga.set(0, 1.0, 0.6), _gb.set(0, LBED.hinge[1] + 3.9 * Math.sin(bodyA) + 0.05, LBED.hinge[2] + 3.9 * Math.cos(bodyA)));
+    // what comes out: over the tail when tipped, through the spreader when it is feeding
+    const tail = (lx, extra) => _v.set(lx, LBED.floor + 0.25, -0.15 - extra).applyMatrix4(Lo.bed.matrixWorld);
+    if (Lo.load > 0 && bodyA > 0.25 && !feeding) {
+      const vol = Math.min(Lo.load, clamp((bodyA - 0.25) / 0.45, 0.05, 1) * 2.2 * dt), pick = drawMix(Lo, vol);
+      Lo.load -= vol;
+      const n = Math.max(1, Math.round(vol / 0.004));
+      for (let q = 0; q < n && parts.length < MAXP; q++) {
+        tail((Math.random() - 0.5) * 2.1, Math.random() * 0.3);
+        parts.push({ x: _v.x, y: _v.y, z: _v.z, vx: -s * (0.6 + Math.random() * 0.8) + s * Lo.v, vy: -0.3, vz: -c * (0.6 + Math.random() * 0.8) + c * Lo.v, vol: vol / n, r: Math.random() * 6, m: pick() });
+      }
+    }
+    if (feeding) {
+      // an even layer over the spreader's width: what it lays per metre is the layer thickness times the width
+      const vol = Math.min(Lo.load, Lo.v * LORRY_W * Lo.layer * dt), pick = drawMix(Lo, vol);
+      Lo.load -= vol;
+      const n = Math.max(2, Math.round(LORRY_W / CS)), m0 = pick();
+      for (let q = 0; q < n; q++) {
+        const lx = -LORRY_W / 2 + LORRY_W * (q + 0.5) / n, wx0 = Lo.x - s * 4.4 + c * lx, wz0 = Lo.z - c * 4.4 - s * lx;
+        depositAt(wx0, wz0, vol / n, undefined, m0);
+      }
+      // a few falling grains to show it working
+      for (let q = 0; q < 3 && parts.length < MAXP; q++) { _v.set((Math.random() - 0.5) * 2.3, 0.75, -4.1).applyMatrix4(Lo.g.matrixWorld); parts.push({ x: _v.x, y: _v.y, z: _v.z, vx: 0, vy: -1, vz: 0, vol: 0, r: Math.random() * 6, m: m0, quiet: true }); }
+      Lo.roller.rotation.x += 14 * dt;
+    }
+    if (Lo.spread && Lo.load <= 0.01 && !Lo.emptyTold) { Lo.emptyTold = true; toast('Flaket är tomt', 1600); }
+    if (Lo.load > 0.01) Lo.emptyTold = false;
+    Lo.sprLamp.material.color.setHex(!Lo.spread ? 0x3a3a3a : feeding ? 0x5bd16c : 0xffb347);
+    // pose, wheels, load
+    Lo.g.position.set(Lo.x, Lo.y, Lo.z); Lo.g.rotation.set(-Lo.pitch, Lo.yaw, Lo.roll);
+    for (const f of Lo.front) { f.piv.rotation.y = Lo.steer; f.w.rotation.x = Lo.spin; }
+    for (const w of Lo.rear) w.rotation.x = Lo.spin;
+    Lo.fill.visible = Lo.load > 0.02;
+    if (Lo.fill.visible) { shapeBedLoad(Lo.fill, lorryFill()); Lo.fill.material.color.copy(mixColor(Lo.mix)); }
+    Lo.g.updateMatrixWorld(true);
+    Lo.spots = [[Lo.x - c * 1.12 - s * 2.1, Lo.z + s * 1.12 - c * 2.1, Lo.yaw], [Lo.x + c * 1.12 - s * 2.1, Lo.z - s * 1.12 - c * 2.1, Lo.yaw]];
+    return Math.abs(thr);
+  }
+  // a falling clump that lands in the body while it is down is loaded
+  function lorryCatch(P) {
+    if (!lorry || lorry.tip > 0.08 || -lorry.bed.rotation.x > 0.08) return false;
+    const [lx, lz] = lorryLocal(P.x, P.z), z0 = LBED.hinge[2], z1 = z0 + LBED.len;
+    if (Math.abs(lx) > LBED.hw + 0.1 || lz < z0 || lz > z1) return false; // inside the side walls
+    const top = lorry.y + LBED.hinge[1] + lorryTopY();
+    if (P.y > top + 0.05 || P.y < top - 0.6) return false;
+    if (lorry.load >= LORRY_CAP) return false; // full: it spills over the side
+    lorry.load += P.vol; if (P.m !== undefined) lorry.mix[P.m] += P.vol; lorry.lastHit = time;
+    return true;
+  }
+
   // ---------------- light rail, traffic, trees and the skyline beyond the map (snow job) ----------------
   function mkPath(flat) {
     const P = [], S = [0];
@@ -6169,6 +6339,7 @@ function boot(SCN, bootData, opts = {}) {
         }
       }
       if (!SNOW && crusherCatch(P)) { parts.splice(i, 1); sfx.hopper += P.vol; continue; }
+      if (lorry && P.vol > 0 && lorryCatch(P)) { parts.splice(i, 1); moved += P.vol; sfx.truck += P.vol; continue; }
       let caught = false;
       for (const V of SNOW ? [truck] : fleet) {
         if (V.state !== 'parked') continue;
@@ -6207,6 +6378,7 @@ function boot(SCN, bootData, opts = {}) {
     if (SNOW && (cityHit(px, pz, r) || ltHit(px, pz, r) || sigHit(px, pz, r) || carHit(px, pz, r) || lampHit(px, pz, r) || treeHit(px, pz, r) || trainHit(px, pz, r) || trafficHit(px, pz, r) || platforms.some(pl => boxHit(pl, px, pz, r)))) return true;
     if (self !== 'loader' && loader) for (const [a, b] of loaderPts(loader.x, loader.z, loader.tF, loader.tR)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.2) ** 2) return true;
     if (self !== 'blower' && blower) for (const [a, b] of blowerPts(blower.x, blower.z, blower.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 0.75) ** 2) return true;
+    if (self !== 'lorry' && lorry) for (const [a, b] of lorryPts(lorry.x, lorry.z, lorry.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.25) ** 2) return true;
     if (self !== 'salt' && saltTruck) for (const [a, b] of saltPts(saltTruck.x, saltTruck.z, saltTruck.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.25) ** 2) return true;
     if (saltPile && (saltPile.x - px) ** 2 + (saltPile.z - pz) ** 2 < (r + saltPile.r - 0.6) ** 2) return true;
     if (self !== 'exc' && exc) for (const [a, b] of excPts(exc.x, exc.z, exc.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.6) ** 2) return true;
@@ -6442,18 +6614,18 @@ function boot(SCN, bootData, opts = {}) {
   // ---------------- camera ----------------
   let active = 'loader';
   // gears: each machine keeps its own; gear 3 is the original top speed, 4 is a bit quicker
-  const GEARS = { loader: [1.8, 3.2, 5.5, 7.5], exc: [0.6, 1.1, 1.8, 2.4], salt: [3.5, 6.5, 10, 14], blower: [1.0, 1.8, 2.8, 4.2] };
-  if (UP('turbo')) for (const m of ['loader', 'salt', 'blower']) GEARS[m] = GEARS[m].map(v => v * 1.2); // the engine tune
-  const gearOf = { loader: 3, exc: 3, salt: 3, blower: 2 };
+  const GEARS = { loader: [1.8, 3.2, 5.5, 7.5], exc: [0.6, 1.1, 1.8, 2.4], salt: [3.5, 6.5, 10, 14], blower: [1.0, 1.8, 2.8, 4.2], lorry: [3.5, 6.5, 10, 14] };
+  if (UP('turbo')) for (const m of ['loader', 'salt', 'blower', 'lorry']) GEARS[m] = GEARS[m].map(v => v * 1.2); // the engine tune
+  const gearOf = { loader: 3, exc: 3, salt: 3, blower: 2, lorry: 3 };
   const gearTop = m => GEARS[m][gearOf[m] - 1];
   // over the gear's top speed (after a downshift) the engine brakes you down instead of snapping
   const capSpeed = (v, lo, hi, dt) => v > hi ? Math.max(hi, v - 4 * dt) : v < lo ? Math.min(lo, v + 4 * dt) : v;
-  const M = () => active === 'loader' ? loader : active === 'salt' ? saltTruck : active === 'blower' ? blower : exc;
+  const M = () => active === 'loader' ? loader : active === 'salt' ? saltTruck : active === 'lorry' ? lorry : active === 'blower' ? blower : exc;
   let camMode = 'chase', camOff = 0.5, camPitch = 0.62, camDist = 15, lookYaw = 0, lookPitch = 0;
   let camYaw = null;
   function updateCamera(dt) {
-    const isL = active === 'loader', isS = active === 'salt', isB = active === 'blower', P = M();
-    const followYaw = isL ? loader.tR + loader.phi * 0.5 : isS ? saltTruck.yaw : isB ? blower.yaw : exc.yaw + exc.sw;
+    const isL = active === 'loader', isS = active === 'salt' || active === 'lorry', isB = active === 'blower', P = M(), TK = active === 'lorry' ? lorry : saltTruck; // the lorry's cab is the salt truck's
+    const followYaw = isL ? loader.tR + loader.phi * 0.5 : isS ? TK.yaw : isB ? blower.yaw : exc.yaw + exc.sw;
     if (camMode === 'chase') {
       const want = followYaw + Math.PI + camOff;
       if (camYaw === null) camYaw = want;
@@ -6467,7 +6639,7 @@ function boot(SCN, bootData, opts = {}) {
     } else {
       const look = lookYaw + lookKey, lean = Math.sin(look) * 0.13, fwd = Math.abs(Math.sin(look)) * 0.05;
       if (isL) _v.set(0 + lean, 2.75, -0.45 + fwd).applyMatrix4(loader.g.matrixWorld);
-      else if (isS) _v.set(0.5 + lean, 2.55, 2.45 + fwd).applyMatrix4(saltTruck.g.matrixWorld);
+      else if (isS) _v.set(0.5 + lean, 2.55, 2.45 + fwd).applyMatrix4(TK.g.matrixWorld);
       else if (isB) _v.set(0 + lean, 2.0, 0.1 + fwd).applyMatrix4(blower.g.matrixWorld);
       else _v.set(0.68 + lean, 1.95, 0.3 + fwd).applyMatrix4(exc.house.matrixWorld);
       camera.position.copy(_v);
@@ -6492,9 +6664,9 @@ function boot(SCN, bootData, opts = {}) {
     $mirrors.forEach(m => m.hidden = !show);
     if (!show) return;
     const r = screen.getBoundingClientRect(), mw = Math.round(Math.min(260, r.width * 0.24)), mh = Math.round(mw / 1.6), top = 50, pad = 14;
-    const isL = active === 'loader', isS = active === 'salt';
+    const isL = active === 'loader', isS = active === 'salt' || active === 'lorry', TK = active === 'lorry' ? lorry : saltTruck;
     // mirror mounts on each side of the cab, in the cab's own frame; [mount x, look-at x]
-    const isB = active === 'blower', frame = isL ? loader.g.matrixWorld : isS ? saltTruck.g.matrixWorld : isB ? blower.g.matrixWorld : exc.house.matrixWorld;
+    const isB = active === 'blower', frame = isL ? loader.g.matrixWorld : isS ? TK.g.matrixWorld : isB ? blower.g.matrixWorld : exc.house.matrixWorld;
     const mounts = isL ? [[1.05, 3.0], [-1.05, -3.0]] : isS ? [[1.5, 3.4], [-1.5, -3.4]] : isB ? [[0.7, 3.0], [-0.7, -3.0]] : [[1.3, 3.2], [-0.45, -2.6]];
     const my = isL ? 2.75 : isS ? 2.5 : isB ? 1.95 : 2.15, mz = isL ? -0.05 : isS ? 3.3 : isB ? 0.6 : 0.75;
     renderer.shadowMap.autoUpdate = false;
@@ -6674,6 +6846,12 @@ function boot(SCN, bootData, opts = {}) {
     { id: 'level', when: () => RURAL && rur.jobs.some(J => J.cones.every(c => c.out)),
       text: { key: 'Tippa grus i svackorna och backa sedan med skopan plant mot vägen för att dra det jämnt. G visar höga och låga partier', touch: 'Tippa grus i svackorna och backa sedan med skopan plant mot vägen för att dra det jämnt. NIVÅ visar höga och låga partier', pad: 'Tippa grus i svackorna och backa sedan med skopan plant mot vägen för att dra det jämnt. B visar höga och låga partier' },
       done: b => gradeView || time - b.t > 12 },
+    { id: 'lorry', when: () => RURAL && lorry && active === 'loader' && loader.load > 0.4 && Math.hypot(lorry.x - loader.x, lorry.z - loader.z) < 14,
+      text: { key: 'Tippa skopan över lastbilens flak för att lasta den. X byter till lastbilen', touch: 'Tippa skopan över lastbilens flak för att lasta den. BYT tar dig till lastbilen', pad: 'Tippa skopan över lastbilens flak för att lasta den. Y byter till lastbilen' },
+      done: () => lorry.load > 0.5 },
+    { id: 'tipper', when: () => RURAL && active === 'lorry' && lorry.load > 0.3,
+      text: { key: 'I / K tippar flaket. B slår på spridaren, som lägger ett jämnt lager när du kör framåt; J / L ändrar tjockleken', touch: 'Höger spak upp / ner tippar flaket. BLAD slår på spridaren, som lägger ett jämnt lager när du kör framåt', pad: 'Håll LB, höger spak tippar flaket. A slår på spridaren, som lägger ett jämnt lager när du kör framåt' },
+      done: b => lorry.spread || lorry.tip > 0.3 || time - b.t > 14 },
     { id: 'hall', when: () => RURAL && rur.today.done > 0, text: { all: 'Klar för dagen? Parkera lastaren i maskinhallen' }, done: b => time - b.t > 9 },
     { id: 'customer', when: () => PIT && !pit.choose, text: { all: 'Varje kund väntar vid högen de vill ha: leta efter den gröna ringen på kartan' }, done: b => time - b.t > 8 },
     { id: 'stock', when: () => PIT && !pit.choose, text: { all: 'Fyll på lagret: gräv naturgrus i brytväggen med grävmaskinen och tippa det i krossen (söder) eller sorteringsverket (väster)' }, done: b => time - b.t > 9 },
@@ -6724,6 +6902,11 @@ function boot(SCN, bootData, opts = {}) {
       const B = blower, deg = Math.round(B.chuteA * 57.3); $fillLbl.textContent = 'Snöslunga';
       $fillTxt.textContent = `${B.on ? 'PÅ' : 'AV'} · utkast ${Math.abs(deg) < 20 ? 'framåt' : Math.abs(deg) > 160 ? 'bakåt' : `${Math.abs(deg)}° ${deg > 0 ? 'vänster' : 'höger'}`}`;
       $fillBar.style.width = (clamp(B.buf / 0.7, 0, 1) * 100).toFixed(0) + '%';
+    } else if (active === 'lorry') {
+      const Lo = lorry, f = lorryFill(), tip = Math.round(-Lo.bed.rotation.x * 57.3);
+      $fillLbl.textContent = 'Flaket';
+      $fillTxt.textContent = `${Lo.load > 0.02 ? `${tonnesOf(Lo.mix).toFixed(1)} t` : 'tomt'} · ${Math.round(f * 100)}%${tip > 3 ? ` · ${tip}°` : ''}${Lo.spread ? ` · spridare ${Math.round(Lo.layer * 100)} cm` : ''}`;
+      $fillBar.style.width = (f * 100).toFixed(0) + '%';
     } else if (active === 'salt') {
       const S = saltTruck; $fillLbl.textContent = 'Salttank';
       $fillTxt.textContent = `${Math.round(S.tank * 100)}% · spridare ${S.on ? (S.v > 0.8 && S.tank > 0 ? 'PÅ, sprider' : 'PÅ') : 'AV'} · ${S.width.toFixed(0)} m bredd`;
@@ -6904,9 +7087,15 @@ function boot(SCN, bootData, opts = {}) {
         }
       }
     }
+    if (lorry) {
+      _v.set(lorry.x, lorry.y + 3.6, lorry.z).project(camera);
+      const lv = active !== 'lorry' && _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && Math.hypot(lorry.x - camera.position.x, lorry.z - camera.position.z) < 60;
+      $tag.hidden = !lv;
+      if (lv) { $tag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`; $tag.textContent = `LASTBIL · ${lorry.load.toFixed(1)} / ${LORRY_CAP} M³`; }
+    }
     _v.set(truck.x, 3.4, truck.z).project(camera);
-    const vis = SNOW && _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && truck.state !== 'away';
-    $tag.hidden = !vis;
+    const vis = !lorry && SNOW && _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && truck.state !== 'away';
+    if (!lorry) $tag.hidden = !vis;
     if (vis) {
       $tag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
       $tag.textContent = !SNOW ? (truck.order && (truck.state === 'parked' || truck.state === 'tipping') ? `${truck.order.cust.toUpperCase()} · ${tonnesOf(truck.cargo).toFixed(truck.order.t < 3 ? 2 : 1)} / ${truck.order.t.toFixed(1)} t ${MATS[truck.order.m].short.toUpperCase()}` : 'LASTBIL · PÅ VÄG')
@@ -7112,6 +7301,7 @@ function boot(SCN, bootData, opts = {}) {
           ctx.save(); ctx.translate(lx, ly); ctx.rotate(a); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,26,20,.85)'; ctx.strokeText(R.n, 0, -10); ctx.fillStyle = '#fff4dc'; ctx.fillText(R.n, 0, -10); ctx.restore();
         }
       }
+      if (lorry) drawMarker(ctx, lorry.x, lorry.z, lorry.yaw, size, active === 'lorry' ? '#ff8a2a' : '#2f5b8f', s, active === 'lorry' ? 'arrow' : 'long');
       for (const C of rcars) drawMarker(ctx, C.x, C.z, C.yaw, size, '#' + C.g.children[0].material.color.getHexString(), s * 0.55, 'long');
       if (big) label('Tjärnen', LAKE.x, LAKE.z, Math.max(12, size / 60), '#d8e8f2', 700);
       drawMarker(ctx, exc.x, exc.z, exc.yaw, size, active === 'exc' ? '#ff8a2a' : '#d8b55c', s, active === 'exc' ? 'arrow' : 'box');
@@ -7176,7 +7366,7 @@ function boot(SCN, bootData, opts = {}) {
     : SNOW
     ? [[sw('#d9e2ea'), 'att ploga'], [sw('#4d5560'), 'plogat'], [sw('#343c46'), 'saltat'], [sw('#ff8a2a'), 'du'], [sw('#e8692c'), 'saltbil'], [sw('#dedbd2'), 'tippbil'], [sw('#9b2f2a'), 'parkerad bil'], [sw('#9b7fc4'), 'spårvagn'], [sw('#2f6fd0'), 'enkelriktat'], [sw('#e0b55a'), 'Goldman Sachs']]
     : RURAL
-    ? [[sw('#ff8a2a'), 'du'], [sw('#d8b55c'), 'grävmaskin'], [sw('#ff7a1a'), 'jobb'], [sw('#ff5a1c'), 'koner ute'], [sw('#7dff6a'), 'jämnt: ta in konerna'], [sw('#604c3a'), 'potthål eller hjulspår'], [sw('#b0a28c'), 'löst grus'], [sw('#56645c'), 'maskinhallen'], [sw('#b9bec4'), 'bil'], [sw('#42607a'), 'tjärn']]
+    ? [[sw('#ff8a2a'), 'du'], [sw('#d8b55c'), 'grävmaskin'], [sw('#ff7a1a'), 'jobb'], [sw('#ff5a1c'), 'koner ute'], [sw('#7dff6a'), 'jämnt: ta in konerna'], [sw('#604c3a'), 'potthål eller hjulspår'], [sw('#b0a28c'), 'löst grus'], [sw('#56645c'), 'maskinhallen'], [sw('#2f5b8f'), 'lastbil'], [sw('#b9bec4'), 'bil'], [sw('#42607a'), 'tjärn']]
     : [[sw('#ff8a2a'), 'du'], [sw('#d8b55c'), 'annan maskin'], [sw('#dedbd2'), 'lastbil'], [sw('#e2b21c'), 'våg'], ...MATS.slice(1, 8).map(M => [sw(`rgb(${M.col.map(v => Math.round(v * 255)).join(',')})`), M.short])]
   ).map(([i, t]) => `<span>${i}${t}</span>`).join('') + '<span>P stänger</span>';
   function toggleBigMap(force) {
@@ -7412,7 +7602,7 @@ function boot(SCN, bootData, opts = {}) {
     const demand = Math.max(st.thr * 0.8, raising * (0.88 + 0.12 * liftLoad), otherHyd * 0.65, lowering * 0.12, st.stall * 0.95, Math.min(1, pushRate * 0.5), Math.abs(L.v) / gearTop(active) * 0.55);
     const age = now - AU.t0;
     let rpmT = 750 + demand * 1300;
-    if (active === 'salt' || active === 'blower') {
+    if (active === 'salt' || active === 'blower' || active === 'lorry') {
       // a road truck: rpm climbs with speed toward the top of the selected gear
       const sp = Math.abs(L.v), frac = Math.min(1, sp / gearTop(active));
       rpmT = sp < 0.3 ? 700 + st.thr * 250 : 900 + frac * 1100 + st.thr * 150;
@@ -7421,7 +7611,7 @@ function boot(SCN, bootData, opts = {}) {
     if (age < 1.2) rpmT = 180 + Math.sin(age * 40) * 40 + age * 120;      // starter cranking
     else if (age < 2.0) rpmT = 1050;                                       // catches and flares
     AU.rpm += (rpmT - AU.rpm) * Math.min(1, dt * (rpmT > AU.rpm ? 2.4 : 1.3));
-    if (active !== 'salt' && active !== 'blower') AU.load += (Math.max(demand, age < 2 ? 0.7 : 0) - AU.load) * Math.min(1, dt * 4);
+    if (active !== 'salt' && active !== 'blower' && active !== 'lorry') AU.load += (Math.max(demand, age < 2 ? 0.7 : 0) - AU.load) * Math.min(1, dt * 4);
     const loaderDist = camera.position.distanceTo(L.g.position);
     const inCab = camMode === 'cab';
     AU.loaderBus.gain.setTargetAtTime(inCab ? 1.15 : clamp(10 / loaderDist, 0.22, 1.1), now, 0.1);
@@ -7499,6 +7689,7 @@ function boot(SCN, bootData, opts = {}) {
     if (code === 'Escape' && bigMapOpen) toggleBigMap(false);
     if (code === 'KeyT') { if (!SNOW) pit.manualLight = true; else shift.manualLight = true; timeIdx = (timeIdx + 1) % TIMES.length; applyTime(timeIdx); toast(TIMES[timeIdx].name, 1100); }
     if (code === 'KeyC') { camMode = camMode === 'chase' ? 'cab' : 'chase'; lookYaw = lookPitch = 0; camYaw = null; }
+    if (code === 'KeyB' && active === 'lorry') { lorry.spread = !lorry.spread; toast(lorry.spread ? `Spridaren på · ${Math.round(lorry.layer * 100)} cm lager` : 'Spridaren av', 1300); }
     if (code === 'KeyB' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spridaren på' : 'Spridaren av', 1100); }
     if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Snöslungan på' : 'Snöslungan av', 1100); }
     if (code === 'KeyB' && active === 'loader' && RURAL) coneAction();
@@ -7517,11 +7708,11 @@ function boot(SCN, bootData, opts = {}) {
       return;
     }
     if (code === 'KeyX') {
-      active = active === 'loader' ? 'exc' : 'loader'; camYaw = null; lookYaw = lookPitch = 0;
+      active = active === 'loader' ? (lorry ? 'lorry' : 'exc') : active === 'lorry' ? 'exc' : 'loader'; camYaw = null; lookYaw = lookPitch = 0;
       prevTeeth.set(0, -0.05, 1.25).applyMatrix4(exc.bucketG.matrixWorld);
       prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld);
-      document.getElementById('machineTxt').textContent = active === 'loader' ? 'Hjullastare' : 'Grävmaskin';
-      toast(active === 'loader' ? 'Hjullastare' : 'Grävmaskin', 1200);
+      const nm = active === 'loader' ? 'Hjullastare' : active === 'lorry' ? 'Lastbil med spridare' : 'Grävmaskin';
+      document.getElementById('machineTxt').textContent = nm; toast(nm, 1200);
     }
     if (code === 'KeyG') { gradeView = !gradeView; dj0 = 0; dj1 = N; toast(gradeView ? (SNOW ? 'Visar det som är kvar att ploga' : RURAL ? 'Rött = för lågt, blått = för högt, grönt = jämnt' : 'Grönt = det bilen vill ha, rött = blandat material') : 'Normal vy', 2200); }
     if (code === 'KeyH' && RURAL) { if (inHall() && rur.leftHall && !document.getElementById('dayChoice')) showRurEvening(); else if (!inHall()) toast('Parkera lastaren i maskinhallen för att avsluta dagen', 2000); }
@@ -7577,12 +7768,14 @@ function boot(SCN, bootData, opts = {}) {
   const $stickMode = document.getElementById('stickMode'), $stickLL = document.querySelector('#stickL span'), $stickRL = document.querySelector('#stickR span');
   if ($stickMode) $stickMode.addEventListener('pointerdown', e => { e.preventDefault(); digMode = !digMode; $stickMode.classList.toggle('on', digMode); toast(digMode ? 'Vänster spak: sväng och sticka' : 'Vänster spak: kör', 1200); });
   // what each stick does right now, under its ring
+  const $touchB = document.querySelector('#touch [data-k="KeyB"]');
   function stickLabels() {
     if (!$stickLL) return;
     const exc0 = active === 'exc';
     if ($stickMode) $stickMode.hidden = !exc0;
     $stickLL.textContent = exc0 && digMode ? 'Sväng · sticka' : exc0 ? 'Band' : 'Kör';
-    $stickRL.textContent = active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
+    if (RURAL && $touchB) $touchB.textContent = active === 'lorry' ? 'SPRIDARE' : 'KONER';
+    $stickRL.textContent = active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
   }
   const K = c => keys.has(c) ? 1 : 0;
   const input = () => {
@@ -7690,6 +7883,7 @@ function boot(SCN, bootData, opts = {}) {
     Object.assign(hopper, { load: 0, acc: 0, queue: [] });
     Object.assign(exc, { x: EXC_HOME.x, z: EXC_HOME.z, yaw: EXC_HOME.yaw, v: 0, sw: 0, bA: 0.55, sR: 1.7, bR: 1.4, load: 0 }); exc.y = heightAt(exc.x, exc.z);
     if (blower) Object.assign(blower, { x: BLOWER_HOME.x, z: BLOWER_HOME.z, yaw: BLOWER_HOME.yaw, v: 0, buf: 0 });
+    if (lorry) { Object.assign(lorry, { x: LORRY_HOME.x, z: LORRY_HOME.z, yaw: LORRY_HOME.yaw, v: 0, tip: 0, load: 0, spread: false }); lorry.mix.fill(0); }
     if (saltTruck) { Object.assign(saltTruck, { x: SALT_HOME.x, z: SALT_HOME.z, yaw: SALT_HOME.yaw, v: 0, tank: 1 }); saltMap.fill(0); salted.clear(); }
     const sp = trenchPipeSpots(); Object.assign(trench, { state: 'dig', t: 0, from: sp.from, to: sp.to, pct: 0 }); trench.g.position.copy(sp.from);
     if (RURAL) { document.getElementById('dayChoice')?.remove(); clearRuralTraffic(); rurReset(); seedRuralTraffic(); }
@@ -7703,7 +7897,7 @@ function boot(SCN, bootData, opts = {}) {
   smokeMesh.count = 0; scene.add(smokeMesh);
   function updateSmoke(dt, thr) {
     smokeAcc += dt * (2 + thr * 10);
-    while (smokeAcc > 1 && smoke.length < 60) { smokeAcc -= 1; if (active === 'loader') _v.set(0.55, 2.9, -1.75).applyMatrix4(loader.g.matrixWorld); else if (active === 'salt') _v.set(1.05, 3.5, 1.65).applyMatrix4(saltTruck.g.matrixWorld); else if (active === 'blower') _v.set(0.45, 1.6, -1.25).applyMatrix4(blower.g.matrixWorld); else _v.set(-0.9, 1.9, -1.1).applyMatrix4(exc.house.matrixWorld); smoke.push({ x: _v.x, y: _v.y, z: _v.z, life: 1.6, s: 0.6 }); }
+    while (smokeAcc > 1 && smoke.length < 60) { smokeAcc -= 1; if (active === 'loader') _v.set(0.55, 2.9, -1.75).applyMatrix4(loader.g.matrixWorld); else if (active === 'salt') _v.set(1.05, 3.5, 1.65).applyMatrix4(saltTruck.g.matrixWorld); else if (active === 'lorry') _v.set(1.32, 3.55, 1.65).applyMatrix4(lorry.g.matrixWorld); else if (active === 'blower') _v.set(0.45, 1.6, -1.25).applyMatrix4(blower.g.matrixWorld); else _v.set(-0.9, 1.9, -1.1).applyMatrix4(exc.house.matrixWorld); smoke.push({ x: _v.x, y: _v.y, z: _v.z, life: 1.6, s: 0.6 }); }
     const m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(); let c = 0;
     for (let i = smoke.length - 1; i >= 0; i--) { const S = smoke[i]; S.life -= dt; S.y += dt * 1.2; S.x += dt * 0.4; S.s += dt * 1.3; if (S.life <= 0) smoke.splice(i, 1); }
     for (const S of smoke) { m.compose(p.set(S.x, S.y, S.z), q, s.setScalar(S.s * Math.min(1, S.life))); smokeMesh.setMatrixAt(c++, m); }
@@ -7725,7 +7919,11 @@ function boot(SCN, bootData, opts = {}) {
       else if (loader.tool === 'forks') forkWork(dt, prevA);
       if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld); }
       updateExcavator(NOINPUT, dt, false);
-      updateSaltTruck(NOINPUT, dt, false); updateBlower(NOINPUT, dt, false);
+      updateSaltTruck(NOINPUT, dt, false); updateBlower(NOINPUT, dt, false); updateLorry(NOINPUT, dt, false);
+    } else if (active === 'lorry') {
+      var boomPrev = loader.a;
+      thr = updateLorry(inp, dt, true);
+      updateLoader(NOINPUT, dt); updateExcavator(NOINPUT, dt, false);
     } else if (active === 'salt') {
       var boomPrev = loader.a;
       thr = updateSaltTruck(inp, dt, true);
@@ -7740,12 +7938,12 @@ function boot(SCN, bootData, opts = {}) {
       hydOn = (E.sw !== prev[0] || E.bA !== prev[1] || E.sR !== prev[2] || E.bR !== prev[3]) ? 1 : 0;
       blocked = excDig(dt, hydOn, E.bR - prev[3], E.sR - prev[2]); faceBoulders();
       if (blocked) { [E.sw, E.bA, E.sR, E.bR] = prev; setExcPose(); prevTeeth.set(0, -0.05, 1.25).applyMatrix4(E.bucketG.matrixWorld); }
-      updateLoader(NOINPUT, dt);
+      updateLoader(NOINPUT, dt); updateLorry(NOINPUT, dt, false);
     }
     updateTracks(loader.spots);
     if (loader.tool === 'bucket') scrapeTracks(loader.bucket, 1.25, -0.2, 1.35, -0.59);
     else if (loader.tool === 'plow') scrapeTracks(loader.plow, 1.72, PLOW_Z - 0.6, PLOW_Z + 0.4, -0.35);
-    if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3); else updateTracks(exc.spots, 4, 0.31);
+    if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3); else if (active === 'lorry' && lorry) updateTracks(lorry.spots, 4, 0.3); else updateTracks(exc.spots, 4, 0.31);
     if (SNOW) { updateSalt(dt); updateTrain(dt); updateTraffic(dt); updateWindows(dt); updateClock(); updateShift(dt); if (VILLAGE) { updateVillage(dt); updateVillageClock(); } }
     else if (RURAL) { updateRural(dt); updateRuralTraffic(dt); updateWeather(dt); }
     else { updateCrusher(dt); updateDay(dt); updateWeather(dt); }
@@ -7762,9 +7960,9 @@ function boot(SCN, bootData, opts = {}) {
     } else { const P = M(), a = relaxBox(P.x, P.z, Math.round((MOBILE ? 12 : 16) / CS)); relaxOnce(true, ...a); relaxOnce(true, ...a); }
     updateTruck(dt);
     updateSmoke(dt, thr);
-    const P = M(), boomNow = active === 'loader' ? loader.a : active === 'salt' || active === 'blower' ? boomPrev : exc.bA;
+    const P = M(), boomNow = active === 'loader' ? loader.a : active === 'salt' || active === 'blower' || active === 'lorry' ? boomPrev : exc.bA;
     const boom = boomNow > boomPrev + 1e-5 ? 1 : boomNow < boomPrev - 1e-5 ? -1 : 0;
-    const truckMode = active === 'salt' || active === 'blower'; // no hydraulics to strain
+    const truckMode = active === 'salt' || active === 'blower' || active === 'lorry'; // no hydraulics to strain
     updAudio(dt, { thr, boom: truckMode ? 0 : boom, boomPress: !truckMode && (inp.up || inp.down) ? 1 : 0, hyd: !truckMode && hydOn && !blocked ? 1 : 0, stall: !truckMode && hydPress && (!hydOn || blocked) ? 1 : 0, reverse: P.v < -0.05 || (inp.back && !inp.fwd && P.v <= 0.05), dir });
   }
   // ?fps puts a frame-rate readout in the corner (handy for checking a phone)
@@ -7806,6 +8004,7 @@ function boot(SCN, bootData, opts = {}) {
     ...(!PIT ? {} : { pitLayout: 2, pit: { ...pit, dayStats: pit.dayStats && { ...pit.dayStats } }, lmix: Array.from(loader.mix), emix: Array.from(exc.mix), plants: PLANTS.map(pl => ({ load: pl.load, mix: Array.from(pl.mix) })), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } }),
     loader: { x: loader.x, z: loader.z, y: loader.y, yaw: loader.yaw, tF: loader.tF, tR: loader.tR, phi: loader.phi, a: loader.a, b: loader.b, load: loader.load, ...(SNOW ? { tool: loader.tool, plowAng: loader.plowAng } : {}) },
     truck: { load: truck.load, loads: truck.loads }, hopper: { load: hopper.load }, trench: trench.state,
+    lorry: lorry ? { x: lorry.x, z: lorry.z, yaw: lorry.yaw, load: lorry.load, mix: Array.from(lorry.mix), spread: lorry.spread, layer: lorry.layer, tip: lorry.tip } : null,
     salt: saltTruck ? { x: saltTruck.x, z: saltTruck.z, yaw: saltTruck.yaw, tank: saltTruck.tank, on: saltTruck.on, width: saltTruck.width } : null,
     blower: blower ? { x: blower.x, z: blower.z, yaw: blower.yaw, on: blower.on, chuteA: blower.chuteA } : null,
     exc: { x: exc.x, z: exc.z, y: exc.y, yaw: exc.yaw, sw: exc.sw, bA: exc.bA, sR: exc.sR, bR: exc.bR, load: exc.load },
@@ -8021,6 +8220,7 @@ function boot(SCN, bootData, opts = {}) {
     x.fillText((M0.v || 0) < -0.05 ? 'B' : 'F', W - 26, 230);
     let line = '', frac = null;
     if (active === 'loader' && loader.tool === 'plow') { const deg = Math.round(loader.plowAng * 57.3); line = `PLOG ${loader.plowRest || loader.a <= -0.6 ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : `${Math.abs(deg)}° ${deg > 0 ? 'VÄNSTER' : 'HÖGER'}`}`; }
+    else if (active === 'lorry') { line = `FLAK ${lorry.load.toFixed(1)} M³ · SPRIDARE ${lorry.spread ? `${Math.round(lorry.layer * 100)} CM` : 'AV'}`; frac = lorryFill(); }
     else if (active === 'salt' && saltTruck) { line = `SPRIDARE ${saltTruck.on ? 'PÅ' : 'AV'} · ${saltTruck.width.toFixed(0)} M`; frac = saltTruck.tank; }
     else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `SKOPA ${(M0.load || 0).toFixed(2)} M³`; }
     x.textAlign = 'left'; x.fillStyle = '#cfe6ff'; x.font = '600 28px "Barlow Condensed", sans-serif'; x.fillText(line, 26, 262);
@@ -8035,7 +8235,7 @@ function boot(SCN, bootData, opts = {}) {
       nd.val += (clamp(want, 0, 1) - nd.val) * Math.min(1, dt * 6);
       nd.node.quaternion.copy(nd.rest).multiply(_nq.setFromAxisAngle(nd.axis, -nd.val * nd.sweep));
     }
-    if (cab.screen && time >= cab.screen.next) { cab.screen.next = time + 0.25; drawCabScreen(cab.screen, active === 'loader' ? 'Hjullastare' : active === 'salt' ? 'Saltbil' : active === 'blower' ? 'Snöslunga' : 'Grävmaskin'); }
+    if (cab.screen && time >= cab.screen.next) { cab.screen.next = time + 0.25; drawCabScreen(cab.screen, active === 'loader' ? 'Hjullastare' : active === 'lorry' ? 'Lastbil' : active === 'salt' ? 'Saltbil' : active === 'blower' ? 'Snöslunga' : 'Grävmaskin'); }
   }
   const _nq = new T.Quaternion();
   // a car model becomes one merged geometry per material, so the parked cars can be instanced
@@ -8154,6 +8354,7 @@ function boot(SCN, bootData, opts = {}) {
     buildHopper(); buildTrench(); buildLoader(); buildTruck(); buildExcavator();
     if (SNOW) { buildSaltTruck(); buildBlower(); }
     else { loader.mix = new Float32Array(MATS.length); exc.mix = new Float32Array(MATS.length); }
+    if (LORRY_ON) buildLorry();
     applyModels();
     if (SNOW) buildLoaderBlower(); // after the models: a custom loader model hides whatever hangs on the code-built arm
     // plow wings: the whole blade (model or not) is 25% wider; the plow's cutting edge is read through its matrix, so it cuts wider too
@@ -8186,6 +8387,7 @@ function boot(SCN, bootData, opts = {}) {
       if (data.hopper) hopper.load = data.hopper.load || 0;
       if (data.exc) Object.assign(exc, data.exc);
       if (data.salt && saltTruck) Object.assign(saltTruck, data.salt);
+      if (data.lorry && lorry) { const { mix, ...rest } = data.lorry; Object.assign(lorry, rest); if (mix) lorry.mix.set(mix); lorry.y = heightAt(lorry.x, lorry.z); }
       if (data.trench && data.trench !== 'dig') { trench.state = data.trench === 'laying' ? 'backfill' : data.trench; trench.g.position.copy(trench.to); }
       if (data.blower && blower) Object.assign(blower, data.blower);
       if (data.gears) Object.assign(gearOf, data.gears);

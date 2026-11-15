@@ -106,6 +106,11 @@ pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
   (a farm, the sawmill, the lake), where they stop and turn. They follow a carrot point in the
   right-hand lane, slow for bends and job sites, and stop for machines, other cars and cones. At
   cones they reroute round the closed edge, or wait. Traffic isn't saved.
+- **Lorry** (`buildLorry`, `updateLorry`, Granbacka only, `LORRY_ON`): a tipper with a spreader,
+  machine key `lorry`. It shares the salt truck's cab, so the camera, mirrors and interior code treat
+  it like the salt truck. Clumps landing in the lowered body are caught by `lorryCatch` (8 m³). Tipping
+  past about 15° pours the load over the tail as particles. The spreader deposits straight onto the
+  grid behind the lorry: the lorry's speed × 2.4 m × the layer thickness.
 - **Terrain:** `genRural()` builds the grid from `ruralSurface()`: rolling ground, crowned gravel
   roads with shoulders and ditches, the levelled yard, fields, and forest where `woods()` > 0.
   `orig` is the surface each road was built to, and `hMin` never lies above it.
@@ -126,7 +131,6 @@ pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
     summer is quiet, autumn rain brings potholes, and winter has few jobs and none on snow days.
   - Rain adds a job and makes the damage 30% deeper.
 - **Not done yet:**
-  - Hauling gravel by truck: the loader's bucket does it.
   - Cars only meet head-on by keeping right (the gravel roads are 4–5.6 m wide). Junctions have
     no priority rules; a car that has waited 3 s for another just goes.
   - The later ideas from the issue: driveways and stockpiles before winter, ditches and culverts,
