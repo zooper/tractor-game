@@ -109,8 +109,9 @@ pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
 - **Lorry** (`buildLorry`, `updateLorry`, Granbacka only, `LORRY_ON`): a tipper with a spreader,
   machine key `lorry`. It shares the salt truck's cab, so the camera, mirrors and interior code treat
   it like the salt truck. Clumps landing in the lowered body are caught by `lorryCatch` (8 m³). Tipping
-  past about 15° pours the load over the tail as particles. The spreader deposits straight onto the
-  grid behind the lorry: the lorry's speed × 2.4 m × the layer thickness.
+  past about 15° pours the load over the tail as particles. The spreader fills the grid straight behind the lorry up to
+  `orig` + the chosen height (a strike-off edge, so dips fill first), at most 15 cm deep at speed; that
+  is what makes it count toward a job.
 - **Terrain:** `genRural()` builds the grid from `ruralSurface()`: rolling ground, crowned gravel
   roads with shoulders and ditches, the levelled yard, fields, and forest where `woods()` > 0.
   `orig` is the surface each road was built to, and `hMin` never lies above it.

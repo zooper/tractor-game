@@ -263,7 +263,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>A</kbd><kbd>D</kbd> styr / sväng på banden</div>
           <div><kbd>1</kbd>–<kbd>4</kbd> växel</div>
           <div><kbd>I</kbd><kbd>K</kbd> höj / sänk lyftarmen · tippa flaket (lastbilen)</div>
-          <div><kbd>J</kbd><kbd>L</kbd> vinkla skopan in / tippa · vinkla plogen · utkastaren · saltspridningen · lagrets tjocklek (lastbilens spridare)</div>
+          <div><kbd>J</kbd><kbd>L</kbd> vinkla skopan in / tippa · vinkla plogen · utkastaren · saltspridningen · hur högt över vägen spridaren fyller (lastbilen)</div>
           <div><kbd>Q</kbd><kbd>E</kbd> sväng · <kbd>R</kbd><kbd>F</kbd> sticka ut / in (grävmaskin)</div>
           <div><kbd>B</kbd> plogblad / skopa / snöslunga · spridaren på / av · koppla redskap vid stället · ställ ut / ta in koner (Granbacka) · spridaren på / av (lastbilen)</div>
           <div><kbd>X</kbd> byt maskin</div>
@@ -271,7 +271,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>P</kbd> karta · <kbd>G</kbd> oplogad snö / beställt grus / höga och låga partier</div>
           <div><kbd>H</kbd> skicka iväg bilen · avsluta dagen när gården är tom (grustaget) · i maskinhallen (Granbacka)</div>
           <div><kbd>U</kbd> lagerkort (grustaget) · jobblista (Granbacka)</div>
-          <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Lastbilen (X) tar mer grus åt gången: tippa skopan över flaket, kör ut och tippa lasset (I) eller slå på spridaren (B) och kör framåt för ett jämnt lager. Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
+          <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Lastbilen (X) tar mer grus åt gången: tippa skopan över flaket, kör ut och tippa lasset (I) eller slå på spridaren (B) och kör framåt över jobbet: den fyller svackorna upp till vägytan plus den tjocklek du valt (J / L). Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
           <div class="wide">Grustaget: gräv naturgrus ur brytväggen med grävmaskinen och tippa det i krossen (bärlager, makadam 8–16) eller sorteringsverket (sand, stenmjöl, makadam 16–32)</div>
           <div><kbd>T</kbd> tid på dygnet · <kbd>M</kbd> ljud · <kbd>O</kbd> grafik</div>
           <div><kbd>N</kbd><kbd>N</kbd> börja om kartan</div>
@@ -5484,7 +5484,7 @@ function boot(SCN, bootData, opts = {}) {
     const cab = buildInterior(g, { eye: [0.5, 2.55, 2.45], cab: { cx: 0, half: 1.2, zF: 3.5, zB: 1.72, floor: 1.25, roof: 2.85 }, wheel: true, wheelR: 0.23, truck: true, shifter: [0.05, 1.95, 2.6], spreaderLamp: true });
     scene.add(g);
     lorry = { g, bed, gate, fill, hoist, roller, sprLamp, front, rear, cab, operator: operatorFigure(g, 0.5, 1.95, 2.45), glass: glassL, x: LORRY_HOME.x, z: LORRY_HOME.z, y: 0, yaw: LORRY_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0,
-      tip: 0, load: 0, mix: new Float32Array(MATS.length), spread: false, layer: 0.06, lastHit: -9, spots: [], told: false };
+      tip: 0, load: 0, mix: new Float32Array(MATS.length), spread: false, layer: 0.02, lastHit: -9, spots: [], told: false };
     lorry.y = heightAt(lorry.x, lorry.z);
   }
   const lorryFill = () => lorry.load / LORRY_CAP;
@@ -5510,7 +5510,7 @@ function boot(SCN, bootData, opts = {}) {
     Lo.pitch = lerp(Lo.pitch, Math.atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, 5.7), k);
     Lo.roll = lerp(Lo.roll, Math.atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.2), k);
     // the body: I / K tip it; with the spreader on and the lorry rolling it tips just enough to feed the roller
-    if (act) { Lo.tip = clamp(Lo.tip + (inp.up - inp.down) * 0.32 * dt, 0, 0.9); Lo.layer = clamp(Lo.layer + (inp.dump - inp.curl) * 0.05 * dt, 0.02, 0.15); }
+    if (act) { Lo.tip = clamp(Lo.tip + (inp.up - inp.down) * 0.32 * dt, 0, 0.9); Lo.layer = clamp(Lo.layer + (inp.dump - inp.curl) * 0.04 * dt, 0, 0.1); }
     const feeding = Lo.spread && Lo.load > 0.01 && Lo.v > 0.4;
     const shownTip = Math.max(Lo.tip, feeding ? 0.22 : 0);
     Lo.bed.rotation.x = lerp(Lo.bed.rotation.x, -shownTip, Math.min(1, dt * 4));
@@ -5529,14 +5529,20 @@ function boot(SCN, bootData, opts = {}) {
       }
     }
     if (feeding) {
-      // an even layer over the spreader's width: what it lays per metre is the layer thickness times the width
-      const vol = Math.min(Lo.load, Lo.v * LORRY_W * Lo.layer * dt), pick = drawMix(Lo, vol);
-      Lo.load -= vol;
-      const n = Math.max(2, Math.round(LORRY_W / CS)), m0 = pick();
-      for (let q = 0; q < n; q++) {
-        const lx = -LORRY_W / 2 + LORRY_W * (q + 0.5) / n, wx0 = Lo.x - s * 4.4 + c * lx, wz0 = Lo.z - c * 4.4 - s * lx;
-        depositAt(wx0, wz0, vol / n, undefined, m0);
+      // The strike-off edge rides the chosen height above the road as it was built (orig): behind the spreader
+      // the gravel is filled up to that level, so the dips fill first and the rest only gets a thin skin. At
+      // 0 cm it only fills the dips. The roller can't meter more than about 15 cm of depth at speed.
+      let budget = Math.min(Lo.load, Lo.v * LORRY_W * 0.15 * dt), used = 0;
+      const m0 = mainMat(Lo.mix) || GRAVEL, step = CS * 0.7, n = Math.max(2, Math.round(LORRY_W / step));
+      for (const back of [4.3, 4.3 + step]) for (let q = 0; q < n && budget > 1e-5; q++) {
+        const lx = -LORRY_W / 2 + LORRY_W * (q + 0.5) / n, px = Lo.x - s * back + c * lx, pz = Lo.z - c * back - s * lx;
+        const i = Math.round((px + HALF) / CS), j = Math.round((pz + HALF) / CS); if (i < 3 || j < 3 || i > N - 3 || j > N - 3) continue;
+        const k = j * ROW + i, need = orig[k] + Lo.layer - h[k];
+        if (need < 0.003) continue;
+        const add = Math.min(need, budget / A);
+        mixInto(k, add, m0); h[k] += add; disturb(k); budget -= add * A; used += add * A;
       }
+      if (used > 0) { drawMix(Lo, used); Lo.load = Math.max(0, Lo.load - used); }
       // a few falling grains to show it working
       for (let q = 0; q < 3 && parts.length < MAXP; q++) { _v.set((Math.random() - 0.5) * 2.3, 0.75, -4.1).applyMatrix4(Lo.g.matrixWorld); parts.push({ x: _v.x, y: _v.y, z: _v.z, vx: 0, vy: -1, vz: 0, vol: 0, r: Math.random() * 6, m: m0, quiet: true }); }
       Lo.roller.rotation.x += 14 * dt;
@@ -6863,7 +6869,7 @@ function boot(SCN, bootData, opts = {}) {
       text: { key: 'Tippa skopan över lastbilens flak för att lasta den. X byter till lastbilen', touch: 'Tippa skopan över lastbilens flak för att lasta den. BYT tar dig till lastbilen', pad: 'Tippa skopan över lastbilens flak för att lasta den. Y byter till lastbilen' },
       done: () => lorry.load > 0.5 },
     { id: 'tipper', when: () => RURAL && active === 'lorry' && lorry.load > 0.3,
-      text: { key: 'I / K tippar flaket. B slår på spridaren, som lägger ett jämnt lager när du kör framåt; J / L ändrar tjockleken', touch: 'Höger spak upp / ner tippar flaket. BLAD slår på spridaren, som lägger ett jämnt lager när du kör framåt', pad: 'Håll LB, höger spak tippar flaket. A slår på spridaren, som lägger ett jämnt lager när du kör framåt' },
+      text: { key: 'I / K tippar flaket. B slår på spridaren: kör framåt över jobbet så fyller den svackorna upp till vägytan plus några cm (J / L)', touch: 'Höger spak upp / ner tippar flaket. SPRIDARE slår på spridaren: kör framåt över jobbet så fyller den svackorna', pad: 'Håll LB, höger spak tippar flaket. A slår på spridaren: kör framåt över jobbet så fyller den svackorna' },
       done: b => lorry.spread || lorry.tip > 0.3 || time - b.t > 14 },
     { id: 'hall', when: () => RURAL && rur.today.done > 0, text: { all: 'Klar för dagen? Parkera lastaren i maskinhallen' }, done: b => time - b.t > 9 },
     { id: 'customer', when: () => PIT && !pit.choose, text: { all: 'Varje kund väntar vid högen de vill ha: leta efter den gröna ringen på kartan' }, done: b => time - b.t > 8 },
@@ -6918,7 +6924,7 @@ function boot(SCN, bootData, opts = {}) {
     } else if (active === 'lorry') {
       const Lo = lorry, f = lorryFill(), tip = Math.round(-Lo.bed.rotation.x * 57.3);
       $fillLbl.textContent = 'Flaket';
-      $fillTxt.textContent = `${Lo.load > 0.02 ? `${tonnesOf(Lo.mix).toFixed(1)} t` : 'tomt'} · ${Math.round(f * 100)}%${tip > 3 ? ` · ${tip}°` : ''}${Lo.spread ? ` · spridare ${Math.round(Lo.layer * 100)} cm` : ''}`;
+      $fillTxt.textContent = `${Lo.load > 0.02 ? `${tonnesOf(Lo.mix).toFixed(1)} t` : 'tomt'} · ${Math.round(f * 100)}%${tip > 3 ? ` · ${tip}°` : ''}${Lo.spread ? ` · spridare +${Math.round(Lo.layer * 100)} cm` : ''}`;
       $fillBar.style.width = (f * 100).toFixed(0) + '%';
     } else if (active === 'salt') {
       const S = saltTruck; $fillLbl.textContent = 'Salttank';
@@ -7702,7 +7708,7 @@ function boot(SCN, bootData, opts = {}) {
     if (code === 'Escape' && bigMapOpen) toggleBigMap(false);
     if (code === 'KeyT') { if (!SNOW) pit.manualLight = true; else shift.manualLight = true; timeIdx = (timeIdx + 1) % TIMES.length; applyTime(timeIdx); toast(TIMES[timeIdx].name, 1100); }
     if (code === 'KeyC') { camMode = camMode === 'chase' ? 'cab' : 'chase'; lookYaw = lookPitch = 0; camYaw = null; }
-    if (code === 'KeyB' && active === 'lorry') { lorry.spread = !lorry.spread; toast(lorry.spread ? `Spridaren på · ${Math.round(lorry.layer * 100)} cm lager` : 'Spridaren av', 1300); }
+    if (code === 'KeyB' && active === 'lorry') { lorry.spread = !lorry.spread; toast(lorry.spread ? `Spridaren på · fyller till ${Math.round(lorry.layer * 100)} cm över vägen` : 'Spridaren av', 1500); }
     if (code === 'KeyB' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spridaren på' : 'Spridaren av', 1100); }
     if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Snöslungan på' : 'Snöslungan av', 1100); }
     if (code === 'KeyB' && active === 'loader' && RURAL) coneAction();
@@ -8233,7 +8239,7 @@ function boot(SCN, bootData, opts = {}) {
     x.fillText((M0.v || 0) < -0.05 ? 'B' : 'F', W - 26, 230);
     let line = '', frac = null;
     if (active === 'loader' && loader.tool === 'plow') { const deg = Math.round(loader.plowAng * 57.3); line = `PLOG ${loader.plowRest || loader.a <= -0.6 ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : `${Math.abs(deg)}° ${deg > 0 ? 'VÄNSTER' : 'HÖGER'}`}`; }
-    else if (active === 'lorry') { line = `FLAK ${lorry.load.toFixed(1)} M³ · SPRIDARE ${lorry.spread ? `${Math.round(lorry.layer * 100)} CM` : 'AV'}`; frac = lorryFill(); }
+    else if (active === 'lorry') { line = `FLAK ${lorry.load.toFixed(1)} M³ · SPRIDARE ${lorry.spread ? `+${Math.round(lorry.layer * 100)} CM` : 'AV'}`; frac = lorryFill(); }
     else if (active === 'salt' && saltTruck) { line = `SPRIDARE ${saltTruck.on ? 'PÅ' : 'AV'} · ${saltTruck.width.toFixed(0)} M`; frac = saltTruck.tank; }
     else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `SKOPA ${(M0.load || 0).toFixed(2)} M³`; }
     x.textAlign = 'left'; x.fillStyle = '#cfe6ff'; x.font = '600 28px "Barlow Condensed", sans-serif'; x.fillText(line, 26, 262);
