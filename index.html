@@ -87,6 +87,8 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
   .card b { font-family: "Barlow Condensed", sans-serif; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
   .card.snow { background: #26303a; border-color: #4f6070; }
   .card.snow b { color: #cfe3f5; }
+  .card.rural { background: #25301f; border-color: #50663f; }
+  .card.rural b { color: #d3eab3; }
   .card:hover { filter: brightness(1.12); }
   /* start screen: map cards, Continue / New game, settings and controls panels */
   .splash, .panel { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 1060px; }
@@ -178,6 +180,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
     border-radius: 6px; min-width: 280px; font-size: 15px; line-height: 1.6; letter-spacing: .03em; z-index: 4; }
   .summary h3 { margin: 0 0 8px; font-size: 21px; letter-spacing: .05em; }
   .summary .row { display: flex; justify-content: space-between; gap: 24px; }
+  .summary .note { max-width: 380px; margin: 4px 0 6px; opacity: .88; }
   .summary .stock { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 0 14px; margin: 8px 0; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.15); border-bottom: 1px solid rgba(255,255,255,.15); font-size: 14px; }
   .summary button.alt { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); margin-top: 8px; }
   .summary button { margin-top: 14px; width: 100%; padding: 9px; font: inherit; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: var(--accent); color: #241a08; border: 0; border-radius: 4px; cursor: pointer; } /* nothing of the HUD (sticks, Change job) over the job menu */
@@ -218,6 +221,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <button class="card" data-scn="dirt" role="radio"><b>Gravel pit</b><span>Björkåsens grustag. Serve the customers, or shut the gate for a day and dig, crush and stock up.</span><em class="saved"></em></button>
           <button class="card snow" data-scn="snow" role="radio"><b>Paulus Hook</b><span>Snow day in Jersey City. Plow the real streets around Liberty Towers.</span><em class="saved"></em></button>
           <button class="card snow" data-scn="village" role="radio"><b>Kvarnby</b><span>Snow day in a Swedish village. Plow the lanes, not the driveways.</span><em class="saved"></em></button>
+          <button class="card rural" data-scn="rural" role="radio"><b>Granbacka</b><span>Gravel roads through field and forest. Fill potholes and level ruts for the municipality, season by season.</span><em class="saved"></em></button>
         </div>
         <div class="actions">
           <button class="big primary" id="continueBtn" type="button" hidden>Continue</button>
@@ -245,7 +249,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
         <h3>Garage</h3>
         <p class="wallet" id="garageWallet"></p>
         <div class="upgrades" id="upgradeList"></div>
-        <p class="note">Earn money with the gravel pit's day takings and the snow shifts' pay. Upgrades fit every machine on every map, from the next time a map starts.</p>
+        <p class="note">Earn money with the gravel pit's day takings, the snow shifts' pay and Granbacka's road jobs. Upgrades fit every machine on every map, from the next time a map starts.</p>
         <div class="actions small"><button class="primary" data-close type="button">Done</button></div>
       </div>
       <div class="panel" id="helpPanel" hidden>
@@ -258,12 +262,13 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>I</kbd><kbd>K</kbd> raise / lower boom</div>
           <div><kbd>J</kbd><kbd>L</kbd> curl / dump bucket · angle the plow · chute · salt fan</div>
           <div><kbd>Q</kbd><kbd>E</kbd> swing · <kbd>R</kbd><kbd>F</kbd> stick out / in (excavator)</div>
-          <div><kbd>B</kbd> blade / bucket / snow blower · spreader on / off · hook / unhook a tool at the rack</div>
+          <div><kbd>B</kbd> blade / bucket / snow blower · spreader on / off · hook / unhook a tool at the rack · set out / take in cones (Granbacka)</div>
           <div><kbd>X</kbd> switch machine</div>
           <div><kbd>C</kbd> cab view · <kbd>Z</kbd><kbd>V</kbd> look left / right</div>
           <div><kbd>P</kbd> map · <kbd>G</kbd> unplowed snow / ordered gravel</div>
-          <div><kbd>H</kbd> send the truck off · end the day once the yard is empty (gravel pit)</div>
-          <div><kbd>U</kbd> stock card: what each pile holds (gravel pit)</div>
+          <div><kbd>H</kbd> send the truck off · end the day once the yard is empty (gravel pit) · in the machine hall (Granbacka)</div>
+          <div><kbd>U</kbd> stock card (gravel pit) · job list (Granbacka)</div>
+          <div class="wide">Granbacka: each morning brings road jobs, shown on the map. Close the stretch with cones at both orange rings, fill the potholes and ruts with gravel from the heap at the machine hall, back up with the bucket flat on the road to drag them level (forward fills the bucket), then take the cones in to get paid. Park the loader in the machine hall to end the day. Five days to a season; spring thaw cuts ruts, autumn rain washes out potholes</div>
           <div class="wide">Gravel pit: dig naturgrus at the pit face with the excavator and tip it into the crusher (bärlager, makadam 8–16) or the screen (sand, stenmjöl, makadam 16–32)</div>
           <div><kbd>T</kbd> time of day · <kbd>M</kbd> sound · <kbd>O</kbd> graphics</div>
           <div><kbd>N</kbd><kbd>N</kbd> start the map over</div>
@@ -556,6 +561,9 @@ function boot(SCN, bootData, opts = {}) {
   const T = THREE;
   // two snow jobs share everything: Paulus Hook (real streets from OpenStreetMap) and Kvarnby (a made-up village)
   const VILLAGE = SCN === 'village', SNOW = SCN === 'snow' || VILLAGE;
+  // Granbacka (rural roads) runs on the gravel pit's dirt-and-materials terrain, without the pit's business
+  // (customers, plants, stockpiles, the tool rack): PIT is the gravel pit itself
+  const RURAL = SCN === 'rural', PIT = !SNOW && !RURAL;
   const VD = VILLAGE ? villageData() : null;
   const OSM = VILLAGE ? VD.map : OSM_PAULUS_HOOK, WATER = VILLAGE ? VD.water : OSM_WATER, SHOPS = VILLAGE ? VD.shops : OSM_SHOPS;
   // Phones and tablets get a lighter game: a coarser snow and dirt grid, fewer trees, flakes and lights, no
@@ -563,7 +571,7 @@ function boot(SCN, bootData, opts = {}) {
   const PERF_Q = new URLSearchParams(location.search).get('mobile');
   const MOBILE = PERF_Q !== null ? PERF_Q !== '0' : SET.perf === 'on' ? true : SET.perf === 'off' ? false : matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
   // a saved game keeps the grid it was played on, whatever the performance setting says now
-  const N = SAVE && SAVE.N ? SAVE.N : SNOW ? (MOBILE ? 400 : 560) : (MOBILE ? 360 : 520), SIZE = SNOW ? 340 : 130, CS = SIZE / N, A = CS * CS, HALF = SIZE / 2, NV = (N + 1) * (N + 1), ROW = N + 1;
+  const N = SAVE && SAVE.N ? SAVE.N : SNOW ? (MOBILE ? 400 : 560) : RURAL ? (MOBILE ? 400 : 600) : (MOBILE ? 360 : 520), SIZE = SNOW ? 340 : RURAL ? 240 : 130, CS = SIZE / N, A = CS * CS, HALF = SIZE / 2, NV = (N + 1) * (N + 1), ROW = N + 1;
   const TALUS = (SNOW ? 0.85 : 0.62) * CS;
   const OFF = 5000; // the old dirt-lot hopper and pipe trench are parked far off the map in both jobs
   const PILE = { x: -9, z: 2 };
@@ -575,7 +583,8 @@ function boot(SCN, bootData, opts = {}) {
   // the loader and salt truck past the loop's short cut-through, the dump truck behind them.
   const LOOP_E = Math.atan2(30.9, 4.3); // heading east along the loop's eastern straight
   // Kvarnby: the machines start in the municipal depot yard in the south-east, facing west toward the gate
-  const LOADER_HOME = VILLAGE ? { x: 105, z: 146, yaw: -Math.PI / 2, a: -0.63 } : SNOW ? { x: 58, z: 134.17, yaw: LOOP_E, a: -0.63 } : { x: -8, z: 28, yaw: Math.PI, a: 0.05 }; // gravel pit: on the open floor near the middle
+  // Granbacka: parked in the machine hall, facing out of the door
+  const LOADER_HOME = RURAL ? { x: 50, z: -31, yaw: 0, a: 0.05 } : VILLAGE ? { x: 105, z: 146, yaw: -Math.PI / 2, a: -0.63 } : SNOW ? { x: 58, z: 134.17, yaw: LOOP_E, a: -0.63 } : { x: -8, z: 28, yaw: Math.PI, a: 0.05 }; // gravel pit: on the open floor near the middle
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -977,6 +986,7 @@ function boot(SCN, bootData, opts = {}) {
   }
   function gen() {
     if (SNOW) return genSnow();
+    if (RURAL) return genRural();
     genPit();
   }
 
@@ -996,6 +1006,7 @@ function boot(SCN, bootData, opts = {}) {
     { n: 'Makadam 16–32', short: 'Makadam 16–32', rho: 1.5, price: 230, grain: 0.2, col: [0.36, 0.37, 0.4] },
     { n: 'Naturgrus 0–16', short: 'Naturgrus', rho: 1.75, price: 110, grain: 0.08, col: [0.72, 0.56, 0.37] },
     { n: 'Mixed', short: 'Mixed', rho: 1.7, price: 0, grain: 0.14, col: [0.5, 0.42, 0.34] },
+    { n: 'Vägrus 0–16', short: 'Vägrus', rho: 1.8, price: 0, grain: 0.1, col: [0.6, 0.55, 0.47] }, // 8: Granbacka's road gravel
   ];
   // where each pile is, where its truck parks (sx, sz) and which way the truck faces there (hd, 0 = south)
   // Every product but naturgrus comes off a plant's conveyor (plant: which one): bärlager and makadam 8–16
@@ -1571,7 +1582,7 @@ function boot(SCN, bootData, opts = {}) {
   const WX_NEXT = { clear: ['clear', 'cloudy', 'cloudy'], cloudy: ['clear', 'overcast', 'drizzle', 'cloudy'], overcast: ['rain', 'cloudy', 'snow', 'drizzle'], drizzle: ['cloudy', 'rain', 'overcast'], rain: ['drizzle', 'overcast'], snow: ['overcast', 'cloudy'] };
   const weather = { kind: 'cloudy', cloud: 0.55, rain: 0, snow: 0, wet: 0, next: 100, rainFx: null, pond: null, skyT: 0, lastSky: '' };
   // wet gravel holds water and weighs more; macadam hardly at all
-  const WET_K = [0, 0.1, 0.08, 0.06, 0.02, 0.02, 0.08, 0.06];
+  const WET_K = [0, 0.1, 0.08, 0.06, 0.02, 0.02, 0.08, 0.06, 0.06];
   const rhoOf = m => MATS[m].rho * (1 + (SNOW ? 0 : weather.wet) * WET_K[m]);
   function buildRain() {
     const n = 2200, pos = new Float32Array(n * 6), seed = new Float32Array(n * 3);
@@ -1626,6 +1637,561 @@ function boot(SCN, bootData, opts = {}) {
       }
     }
     if (snowfall && snowfall.pts) { snowfall.pts.material.opacity = 0.85 * weather.snow; snowfall.pts.visible = weather.snow > 0.02; }
+  }
+
+  // ---------------- Granbacka: gravel roads for the municipality ----------------
+  // A piece of countryside: gravel roads between fields and forest, a few farms, and the machine hall with a
+  // heap of road gravel (vägrus). Each morning the municipality posts jobs: potholes to fill and ruts to level.
+  // A job pays a fixed sum, and only once it is finished: close the stretch off with cones at both ends, do the
+  // work, take the cones back. The roads are hard: orig is the surface each road was built to and hMin never
+  // lies above it, so a pothole or a rut is a dip in hMin, and only loose gravel on top can be moved. The day
+  // ends when the loader is parked in the machine hall. Days come in seasons of five; each day's weather is
+  // drawn for the season, and season and weather decide what breaks overnight.
+  const GRAVEL = 8;
+  const RROADS = [
+    { n: 'Granbackavägen', w: 5.6, p: [[-140, 34], [-95, 26], [-55, 32], [-20, 22], [12, 14], [44, 12], [78, 22], [104, 14], [140, 6]] },
+    { n: 'Skogsvägen', w: 4.6, p: [[-20, 22], [-24, -12], [-12, -48], [-20, -82], [-38, -110], [-46, -140]] },
+    { n: 'Myrvägen', w: 4.6, p: [[78, 22], [86, 52], [80, 84], [92, 112], [96, 140]] },
+    { n: 'Gårdsvägen', w: 4.2, p: [[-55, 32], [-62, 62], [-82, 84], [-98, 92]] },
+    { n: 'Maskinhallen', w: 6, p: [[44, 12], [46, -12]], yard: true },
+  ];
+  const RSEGS = [];
+  for (const R of RROADS) for (let q = 0; q + 1 < R.p.length; q++) RSEGS.push({ R, x0: R.p[q][0], z0: R.p[q][1], x1: R.p[q + 1][0], z1: R.p[q + 1][1], hw: R.w / 2 });
+  // the machine hall's levelled yard, the hall in it (door to the south) and the gravel heap beside it
+  const YARD = { x0: 30, x1: 62, z0: -42, z1: -12 }, HALL = { x: 50, z: -31, w: 9, d: 13 }, HEAP = { x: 36, z: -21, h: 2.3, s: 2.6 };
+  // farms and houses: red or yellow, white trim; the barn is the big one
+  const RHOUSES = [
+    { x: -62, z: 2, yaw: 0.1, w: 10, d: 7, h: 3.4, col: 0x8e2b22, chim: true }, { x: -106, z: 78, yaw: 0.45, w: 11, d: 7.5, h: 3.6, col: 0xd9b45a, chim: true },
+    { x: -84, z: 108, yaw: -0.2, w: 17, d: 10, h: 4.4, col: 0x7c2a20, barn: true }, { x: 104, z: 40, yaw: -0.15, w: 9.5, d: 7, h: 3.3, col: 0x8e2b22, chim: true },
+    { x: 106, z: 78, yaw: 1.45, w: 7, d: 5.5, h: 2.8, col: 0x8e2b22 }, { x: -2, z: -22, yaw: 0.05, w: 8, d: 6, h: 3, col: 0xe8e4da, chim: true },
+  ];
+  const smooth01 = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+  // the lie of the land: long gentle rises, a couple of metres either way
+  const rGround = (x, z) => 1.4 * Math.sin(x * 0.019 + 0.6) * Math.cos(z * 0.015 - 0.3) + 0.8 * Math.sin((x - z) * 0.027 + 2.1) + 0.45 * Math.sin(z * 0.052 + x * 0.011 + 1.2);
+  const YARD_Y = rGround((YARD.x0 + YARD.x1) / 2, (YARD.z0 + YARD.z1) / 2);
+  // > 0 where the forest stands: thickest to the north and round the edges, with fields in the south and round the farms
+  function woods(x, z) {
+    const n = 0.55 * Math.sin(x * 0.043 + 1.3) * Math.cos(z * 0.047 - 0.4) + 0.3 * Math.sin(x * 0.11 - z * 0.08 + 0.5);
+    const north = clamp((-z - 30) / 25, 0, 1), edge = clamp((Math.max(Math.abs(x), Math.abs(z)) - 88) / 18, 0, 1);
+    let w = Math.max(north, edge) + n * 0.45 - 0.3;
+    if (x > -50 && x < 75 && z > 42) w -= 0.9;
+    if (Math.hypot(x + 92, z - 94) < 36) w -= 1;
+    if (x > YARD.x0 - 16 && x < YARD.x1 + 16 && z > YARD.z0 - 16 && z < YARD.z1 + 16) w -= 1.2;
+    for (const H of RHOUSES) if (Math.hypot(x - H.x, z - H.z) < 16 + H.w / 2) w -= 1;
+    return w;
+  }
+  // the built surface at (x, z), and what kind of ground it is (_rk): 0 grass, 1 road, 2 forest floor, 3 the yard
+  let _rk = 0;
+  function ruralSurface(x, z) {
+    let g = rGround(x, z);
+    const yx = Math.max(YARD.x0 - x, x - YARD.x1, 0), yz = Math.max(YARD.z0 - z, z - YARD.z1, 0), yd = Math.hypot(yx, yz);
+    if (yd < 14) g = lerp(YARD_Y, g, smooth01(yd / 14));
+    let best = 1e9, dd = 0, bs = null;
+    for (const s of RSEGS) { const d = distSeg(x, z, s.x0, s.z0, s.x1, s.z1); if (d - s.hw < best) { best = d - s.hw; dd = d; bs = s; } }
+    if (yd === 0) { _rk = 3; return g + 0.08; }
+    if (best <= 0) { _rk = bs.R.yard ? 3 : 1; return g + 0.14 + (bs.R.yard ? 0 : 0.05 * (1 - (dd / bs.hw) ** 2)); } // a gentle crown sheds the rain
+    const bump = 0.035 * Math.sin(x * 1.3 + z * 0.7) * Math.sin(z * 1.1 - x * 0.4);
+    let y;
+    if (best < 0.6) y = g + 0.14 - best * 0.15;                                                   // the shoulder falls away
+    else if (best < 2.8 && !bs.R.yard) y = g + 0.05 - 0.4 * Math.sin(Math.PI * (best - 0.6) / 2.2); // a shallow ditch
+    else y = lerp(g + 0.05, g + bump, clamp((best - (bs.R.yard ? 0.6 : 2.8)) / 1.6, 0, 1));
+    _rk = best > 3.2 && woods(x, z) > 0 ? 2 : 0;
+    return y;
+  }
+  function genRural() {
+    h = new Float32Array(NV); dist = new Float32Array(NV); kind = new Uint8Array(NV); nz = new Float32Array(NV);
+    mat = new Uint8Array(NV); hMin = new Float32Array(NV);
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const k = idx(i, j), x = wx(i), z = wz(j), y = ruralSurface(x, z);
+      h[k] = hMin[k] = y; kind[k] = _rk;
+      nz[k] = (Math.sin(x * 3.1 + z * 1.7) * 0.5 + Math.sin(x * 0.9 - z * 2.3) * 0.3 + Math.random() * 0.4 + 0.4) / 1.6;
+    }
+    orig = h.slice();
+    fillHeap();
+  }
+  // the supplier tops the heap back up overnight (and it starts full)
+  function fillHeap() {
+    const R = HEAP.s * 3.2;
+    for (let j = Math.floor((HEAP.z - R + HALF) / CS); j <= Math.ceil((HEAP.z + R + HALF) / CS); j++)
+      for (let i = Math.floor((HEAP.x - R + HALF) / CS); i <= Math.ceil((HEAP.x + R + HALF) / CS); i++) {
+        const k = idx(i, j), a = HEAP.h * Math.exp(-((wx(i) - HEAP.x) ** 2 + (wz(j) - HEAP.z) ** 2) / (2 * HEAP.s * HEAP.s));
+        if (a < 0.03 || h[k] >= hMin[k] + a) continue;
+        h[k] = hMin[k] + a; mat[k] = GRAVEL; disturb(k);
+      }
+  }
+
+  // ---- seasons, days and the day's weather ----
+  // grass: the colour of the fields; tuft and leaf: tints for the grass tufts and the birch crowns
+  const SEASONS = [
+    { n: 'Spring', jobs: [2, 3], ruts: 0.65, deep: 1.15, wx: [['clear', 3], ['cloudy', 3], ['drizzle', 2], ['rain', 2]], grass: [0.5, 0.64, 0.3], tuft: [0.55, 1.0, 0.42], leaf: 0x9fcf6a,
+      note: 'Spring thaw: the frost is coming out of the ground and the roads go soft. Expect ruts.' },
+    { n: 'Summer', jobs: [1, 2], ruts: 0.2, deep: 0.9, wx: [['clear', 6], ['cloudy', 3], ['rain', 1]], grass: [0.42, 0.58, 0.25], tuft: [0.5, 0.88, 0.38], leaf: 0x5f9a3e,
+      note: 'Summer: dry roads and the odd pothole.' },
+    { n: 'Autumn', jobs: [2, 3], ruts: 0.35, deep: 1.1, wx: [['clear', 2], ['cloudy', 2], ['overcast', 2], ['drizzle', 2], ['rain', 3]], grass: [0.6, 0.57, 0.32], tuft: [0.95, 0.85, 0.55], leaf: 0xd99a2b,
+      note: 'Autumn rain: water stands in the dips and washes the potholes out.' },
+    { n: 'Winter', jobs: [0, 1], ruts: 0, deep: 0.8, wx: [['clear', 3], ['overcast', 3], ['snow', 4]], grass: [0.9, 0.92, 0.95], tuft: [1, 1, 1], leaf: 0x8a7f78,
+      note: 'Winter: the roads are frozen hard. A pothole now and then, and nothing on snow days.' },
+  ];
+  const SEASON_DAYS = 5, MAX_JOBS = 6;
+  const rur = { day: 1, jobs: [], nextId: 1, earned: 0, doneAll: 0, today: { done: 0, earned: 0, posted: [] }, choose: true, leftHall: false, promptOff: false, parkT: 0, jobT: 0, seasonSeen: -1 };
+  const seasonIx = (d = rur.day) => Math.floor((d - 1) / SEASON_DAYS) % 4;
+  const season = () => SEASONS[seasonIx()];
+  const dayInSeason = () => (rur.day - 1) % SEASON_DAYS + 1;
+  const pickW = list => { let t = list.reduce((a, [, w]) => a + w, 0) * Math.random(); for (const [v, w] of list) if ((t -= w) <= 0) return v; return list[0][0]; };
+  // the day's weather holds all day
+  function setDayWeather(k) {
+    const W0 = WX[k]; Object.assign(weather, { kind: k, cloud: W0.cloud, rain: W0.rain, snow: W0.snow, next: Infinity });
+    const S = seasonIx();
+    weather.wet = k === 'rain' ? 0.85 : k === 'drizzle' ? 0.55 : k === 'snow' ? 0.2 : S === 2 ? 0.3 : S === 0 ? 0.25 : 0.05;
+  }
+
+  // ---- jobs ----
+  const jobFrame = (J, x, z) => { const dx = x - J.x, dz = z - J.z; return [dx * J.ux + dz * J.uz, -dx * J.uz + dz * J.ux]; }; // along the road, across it
+  const coneSpot = (J, c) => { const a = c.s * (J.len / 2 + 3.5); return [J.x + J.ux * a, J.z + J.uz * a]; };
+  const jobName = J => J.kind === 'ruts' ? `Ruts · ${J.road}` : `Potholes · ${J.road}`;
+  function jobBox(J, R, fn) {
+    const i0 = clamp(Math.floor((J.x - R + HALF) / CS), 2, N - 2), i1 = clamp(Math.ceil((J.x + R + HALF) / CS), 2, N - 2);
+    const j0 = clamp(Math.floor((J.z - R + HALF) / CS), 2, N - 2), j1 = clamp(Math.ceil((J.z + R + HALF) / CS), 2, N - 2);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * ROW + i, [al, ac] = jobFrame(J, wx(i), wz(j)); fn(k, al, ac, i, j); }
+  }
+  // the road cells the job is judged on: the stretch plus a couple of metres either end, kerb to kerb
+  function jobCells(J) {
+    const out = [];
+    jobBox(J, J.len / 2 + 5, (k, al, ac) => { if (Math.abs(al) <= J.len / 2 + 2 && Math.abs(ac) <= J.hw + 0.3 && kind[k] === 1) out.push(k); });
+    return Int32Array.from(out);
+  }
+  // how much is wrong, in m³: gravel missing below the built surface and gravel left lying above it
+  function defect(J) {
+    let v = 0;
+    for (const k of J.cells) { const d = orig[k] - h[k]; v += d > 0.03 ? d - 0.03 : d < -0.05 ? -d - 0.05 : 0; }
+    return v * A;
+  }
+  let jobMask = null;
+  function rebuildJobMask() { if (!jobMask) jobMask = new Uint8Array(NV); jobMask.fill(0); for (const J of rur.jobs) for (const k of J.cells) jobMask[k] = 1; }
+  // a straight stretch of road for a job: inside the map, off the yard road, clear of junctions and of the other jobs
+  function pickStretch(len) {
+    const segs = []; let tot = 0;
+    for (const s of RSEGS) { if (s.R.yard) continue; const l = Math.hypot(s.x1 - s.x0, s.z1 - s.z0); if (l > len + 12) { segs.push({ ...s, l }); tot += l; } }
+    for (let t = 0; t < 120; t++) {
+      let r = Math.random() * tot, S = segs[0]; for (const s of segs) if ((r -= s.l) <= 0) { S = s; break; }
+      const ux = (S.x1 - S.x0) / S.l, uz = (S.z1 - S.z0) / S.l, a = len / 2 + 6 + Math.random() * (S.l - len - 12), x = S.x0 + ux * a, z = S.z0 + uz * a, reach = len / 2 + 6;
+      if (Math.abs(x) + Math.abs(ux) * reach > HALF - 8 || Math.abs(z) + Math.abs(uz) * reach > HALF - 8) continue;
+      if (rur.jobs.some(o => Math.hypot(o.x - x, o.z - z) < o.len / 2 + reach + 14)) continue;
+      let ok = true;
+      for (let q = -reach; q <= reach && ok; q += 2) for (const g of RSEGS) if (g.R !== S.R && distSeg(x + ux * q, z + uz * q, g.x0, g.z0, g.x1, g.z1) < g.hw + 7) { ok = false; break; }
+      if (ok) return { road: S.R.n, x, z, ux, uz, hw: S.hw };
+    }
+    return null;
+  }
+  // press the road down: a round dip (pothole) of radius r and depth dep below the built surface
+  function sinkCell(k, y) {
+    if (y < hMin[k]) hMin[k] = y;
+    if (y < h[k]) h[k] = y;
+    if (h[k] - hMin[k] < 0.004) mat[k] = 0;
+    dirtyRow(k);
+  }
+  function makeHoles(J, deep) {
+    const n = 2 + Math.floor(Math.random() * 4); J.holes = n;
+    for (let q = 0; q < n; q++) {
+      const al = (Math.random() - 0.5) * (J.len - 2), ac = (Math.random() - 0.5) * 2 * (J.hw - 0.9), r = 0.5 + Math.random() * 0.55, dep = (0.1 + Math.random() * 0.12) * deep;
+      const cx = J.x + J.ux * al - J.uz * ac, cz = J.z + J.uz * al + J.ux * ac;
+      for (let j = Math.floor((cz - r + HALF) / CS); j <= Math.ceil((cz + r + HALF) / CS); j++) for (let i = Math.floor((cx - r + HALF) / CS); i <= Math.ceil((cx + r + HALF) / CS); i++) {
+        const k = idx(i, j); if (kind[k] !== 1) continue;
+        const t = Math.hypot(wx(i) - cx, wz(j) - cz) / r; if (t >= 1) continue;
+        const p = t < 0.55 ? 1 : 1 - smooth01((t - 0.55) / 0.45);
+        sinkCell(k, orig[k] - dep * p * (0.85 + 0.15 * nz[k]));
+      }
+    }
+  }
+  // two wheel tracks pressed into the road, the gravel they pushed aside left in ridges down the middle and the sides
+  function makeRuts(J, deep) {
+    jobBox(J, J.len / 2 + 3, (k, al, ac) => {
+      if (Math.abs(al) > J.len / 2 + 1 || Math.abs(ac) > J.hw || kind[k] !== 1) return;
+      const taper = smooth01((J.len / 2 + 1 - Math.abs(al)) / 3), dep = (0.06 + 0.05 * (0.5 + 0.5 * Math.sin(al * 0.7 + J.id))) * taper * deep;
+      let g = 0, ridge = 0;
+      for (const o of [-0.85, 0.85]) { const t = Math.abs(ac - o) / 0.3; if (t < 1) g = Math.max(g, 1 - t * t); }
+      for (const [o, w] of [[0, 0.42], [-1.5, 0.32], [1.5, 0.32]]) { const t = Math.abs(ac - o) / w; if (t < 1) ridge = Math.max(ridge, 1 - t * t); }
+      if (g > 0) sinkCell(k, orig[k] - dep * g);
+      else if (ridge > 0) { const y = orig[k] + dep * 0.45 * ridge; if (y > h[k]) { h[k] = y; mat[k] = GRAVEL; dirtyRow(k); } }
+    });
+  }
+  function postJob(kind0, deep) {
+    let len = kind0 === 'ruts' ? 14 + Math.round(Math.random() * 8) : 8 + Math.round(Math.random() * 6);
+    let P = pickStretch(len);
+    if (!P) { len = Math.round(len * 0.7); P = pickStretch(len); } // a shorter stretch fits where a long one doesn't
+    if (!P) return null;
+    const J = { id: rur.nextId++, kind: kind0, len, ...P, cones: [{ s: -1, out: false }, { s: 1, out: false }], state: 'open', openWork: 0, day: rur.day, holes: 0, prog: 0 };
+    J.cells = jobCells(J);
+    if (kind0 === 'ruts') makeRuts(J, deep); else makeHoles(J, deep);
+    J.d0 = Math.max(0.05, defect(J));
+    J.pay = kind0 === 'ruts' ? Math.round((1200 + 45 * len) / 50) * 50 : 900 + 300 * J.holes;
+    rur.jobs.push(J); jobVisuals(J); rebuildJobMask();
+    return J;
+  }
+  // a new day: its weather, what broke overnight, a full gravel heap
+  function rurNewDay() {
+    const S = season();
+    setDayWeather(pickW(S.wx));
+    const wet = weather.kind === 'rain' || weather.kind === 'drizzle';
+    let n = weather.kind === 'snow' ? 0 : S.jobs[0] + Math.floor(Math.random() * (S.jobs[1] - S.jobs[0] + 1)) + (wet ? 1 : 0);
+    n = Math.min(n, MAX_JOBS - rur.jobs.length);
+    rur.today = { done: 0, earned: 0, posted: [] };
+    for (let q = 0; q < n; q++) {
+      // rain washes out potholes; the thaw and the autumn rain cut ruts
+      const J = postJob(Math.random() < S.ruts * (wet ? 0.8 : 1) ? 'ruts' : 'holes', S.deep * (weather.kind === 'rain' ? 1.3 : 1));
+      if (J) rur.today.posted.push(J.id);
+    }
+    fillHeap();
+    Object.assign(rur, { choose: true, leftHall: false, promptOff: false, parkT: 0 });
+    applySeason();
+  }
+  function completeJob(J) {
+    const docked = J.openWork > 0.3, pay = docked ? Math.round(J.pay * 0.7 / 10) * 10 : J.pay;
+    addMoney(pay); rur.earned += pay; rur.doneAll++; rur.today.done++; rur.today.earned += pay;
+    removeJobVisuals(J); rur.jobs.splice(rur.jobs.indexOf(J), 1); rebuildJobMask(); dj0 = 0; dj1 = N;
+    toast(`${jobName(J)} done · +${kr(pay)}${docked ? '. 30% off: the road was open while you worked' : ''}`, docked ? 5000 : 3600);
+    horn(0.3); haptic('heavy');
+  }
+  // progress: the share of the damage put right; a job is finished at 90%
+  function updateJobs(dt) {
+    rur.jobT -= dt; if (rur.jobT > 0) return; rur.jobT = 0.4;
+    for (const J of rur.jobs.slice()) {
+      const p = clamp(1 - defect(J) / J.d0, 0, 1), closed = J.cones.every(c => c.out);
+      if (p > J.prog + 0.002 && !closed) J.openWork += p - J.prog;
+      J.prog = p;
+      if (J.state === 'open' && p >= 0.9) {
+        J.state = 'finished';
+        if (J.cones.some(c => c.out)) { toast(`${jobName(J)} is level. Take the cones back in to finish`, 3800); haptic('medium'); }
+        else completeJob(J);
+      } else if (J.state === 'finished' && p < 0.85) { J.state = 'open'; toast(`${jobName(J)} isn't level any more`, 2200); }
+    }
+  }
+  // B at a job's orange ring: set out the cones there, or take them back once the job is done
+  function coneAction() {
+    const L = loader, px = L.x + Math.sin(L.tF) * 2, pz = L.z + Math.cos(L.tF) * 2;
+    let best = null, bd = 7;
+    for (const J of rur.jobs) for (const c of J.cones) { const [cx, cz] = coneSpot(J, c), d = Math.hypot(cx - px, cz - pz); if (d < bd) { bd = d; best = [J, c]; } }
+    if (!best) { toast('Cones go out at a job: drive up to one of its orange rings', 2200); return; }
+    const [J, c] = best;
+    if (!c.out) {
+      if (J.state === 'finished') { toast('This one is done: take in the other cones', 2000); return; }
+      c.out = true; placeCones(J, c); thump(0.06); haptic('light');
+      toast(J.cones.every(o => o.out) ? `${J.road} is closed off. Get to work` : 'Cones out. Now the other end', 2200);
+    } else {
+      if (J.state !== 'finished') { toast('Leave the cones out until the job is done', 1800); return; }
+      c.out = false; removeCones(c); thump(0.05);
+      if (J.cones.some(o => o.out)) toast('One more set of cones to take in', 1800); else completeJob(J);
+    }
+  }
+  const inHall = () => Math.abs(loader.x - HALL.x) < HALL.w / 2 - 0.8 && loader.z > HALL.z - HALL.d / 2 && loader.z < HALL.z + HALL.d / 2 - 2.6;
+  function updateRural(dt) {
+    // the roof comes off while the loader is inside, so the chase camera can see in (the cab view keeps it)
+    if (hallRoof) hallRoof.visible = !(camMode === 'chase' && Math.abs(loader.x - HALL.x) < HALL.w / 2 + 1 && Math.abs(loader.z - HALL.z) < HALL.d / 2 + 0.5);
+    if (rur.choose) { if (!document.getElementById('dayChoice')) showRurMorning(); return; }
+    updateJobs(dt);
+    const inside = inHall();
+    if (!inside) { rur.leftHall = true; rur.promptOff = false; }
+    rur.parkT = inside && active === 'loader' && Math.abs(loader.v) < 0.1 ? rur.parkT + dt : 0;
+    const open = !!document.getElementById('dayChoice');
+    if ($endDay) $endDay.hidden = !(inside && rur.leftHall && rur.promptOff) || open;
+    if (rur.parkT > 1.5 && rur.leftHall && !rur.promptOff && !open) showRurEvening();
+  }
+  const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const sumRow = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  function showRurMorning() {
+    const S = season(), box0 = document.createElement('div'); box0.className = 'summary'; box0.id = 'dayChoice';
+    const fresh = rur.jobs.filter(J => rur.today.posted.includes(J.id)), old = rur.jobs.length - fresh.length;
+    const newSeason = rur.seasonSeen !== rur.day - dayInSeason();
+    box0.innerHTML = `<h3>Day ${rur.day} · ${S.n} ${dayInSeason()}/${SEASON_DAYS} · ${WX[weather.kind].n}</h3>`
+      + (newSeason ? `<div class="note">${S.note}</div>` : '')
+      + (fresh.length ? `<div class="note">New from the municipality:</div>` + fresh.map(J => sumRow(esc(jobName(J)), kr(J.pay))).join('')
+        : `<div class="note">${weather.kind === 'snow' ? 'Snow today: no new jobs.' : rur.jobs.length >= MAX_JOBS ? 'No new jobs until some of the open ones are done.' : 'No new jobs today.'}</div>`)
+      + (old ? sumRow('Still open from before', old) : '') + sumRow('Account', kr(PROF.wallet));
+    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'Start the day';
+    a.addEventListener('click', () => { box0.remove(); rur.choose = false; rur.seasonSeen = rur.day - dayInSeason(); toast(rur.jobs.length ? `${rur.jobs.length} job${rur.jobs.length > 1 ? 's' : ''} on the map` : 'A quiet day', 2000); });
+    box0.appendChild(a); (tagHost || screen.querySelector('.hud')).appendChild(box0);
+  }
+  function showRurEvening() {
+    rur.promptOff = true;
+    const box0 = document.createElement('div'); box0.className = 'summary'; box0.id = 'dayChoice';
+    box0.innerHTML = `<h3>End day ${rur.day}?</h3>` + sumRow('Jobs done today', rur.today.done) + sumRow('Earned today', kr(rur.today.earned))
+      + sumRow('Jobs still open', rur.jobs.length) + sumRow('Account', kr(PROF.wallet));
+    const a = document.createElement('button'); a.type = 'button'; a.id = 'nextDayBtn'; a.textContent = 'End day';
+    a.addEventListener('click', () => { box0.remove(); rur.day++; rurNewDay(); autosave(true); });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'alt'; b.textContent = 'Keep working';
+    b.addEventListener('click', () => box0.remove());
+    box0.append(a, b); (tagHost || screen.querySelector('.hud')).appendChild(box0);
+  }
+  // the season shows in the grass, the birches and the tufts; winter is white
+  let rurLeaves = null, rurSkirtMat = null, rurSeasonApplied = -1;
+  function applySeason() {
+    const S = season(), si = seasonIx();
+    if (si === rurSeasonApplied) return;
+    rurSeasonApplied = si; dj0 = 0; dj1 = N;
+    tuftMat.color.setRGB(...S.tuft);
+    if (tufts) tufts.visible = si !== 3;
+    if (rurLeaves) rurLeaves.material.color.setHex(S.leaf); // in winter the birches' crowns are bare grey twigs
+    if (rurSkirtMat) rurSkirtMat.color.setRGB(S.grass[0], S.grass[1], S.grass[2], T.SRGBColorSpace);
+    if (rurMeadow) rurMeadow.visible = si !== 3;
+  }
+  let rurMeadow = null;
+  // what the save keeps of the jobs; the grid itself carries the damage and the repairs
+  const rurSave = () => ({ day: rur.day, nextId: rur.nextId, earned: rur.earned, doneAll: rur.doneAll, today: { ...rur.today }, choose: rur.choose, leftHall: rur.leftHall, seasonSeen: rur.seasonSeen,
+    jobs: rur.jobs.map(J => ({ id: J.id, kind: J.kind, len: J.len, road: J.road, x: J.x, z: J.z, ux: J.ux, uz: J.uz, hw: J.hw, cones: J.cones.map(c => ({ s: c.s, out: c.out })), state: J.state, openWork: J.openWork, day: J.day, holes: J.holes, d0: J.d0, prog: J.prog, pay: J.pay })) });
+  function rurLoad(d) {
+    Object.assign(rur, { day: d.day || 1, nextId: d.nextId || 1, earned: d.earned || 0, doneAll: d.doneAll || 0, today: Object.assign({ done: 0, earned: 0, posted: [] }, d.today || {}), choose: !!d.choose, leftHall: !!d.leftHall, seasonSeen: d.seasonSeen ?? -1 });
+    rur.jobs = (d.jobs || []).map(o => { const J = { ...o, cones: o.cones.map(c => ({ ...c })) }; J.cells = jobCells(J); return J; });
+    for (const J of rur.jobs) { jobVisuals(J); for (const c of J.cones) if (c.out) placeCones(J, c); }
+    rebuildJobMask();
+  }
+  function rurReset() {
+    for (const J of rur.jobs) removeJobVisuals(J);
+    Object.assign(rur, { day: 1, jobs: [], nextId: 1, earned: 0, doneAll: 0, seasonSeen: -1 });
+    rebuildJobMask(); rurSeasonApplied = -1; rurNewDay();
+  }
+
+  // ---- what the jobs look like: an orange ring where each set of cones goes, the cones and a sign, a tag ----
+  let coneKit = null;
+  function getConeKit() {
+    if (coneKit) return coneKit;
+    const orange = std({ color: 0xf2581c, roughness: 0.5 }), white = std({ color: 0xf4f4f0, roughness: 0.4 }), black = std({ color: 0x1b1b1b, roughness: 0.8 });
+    const cone = new T.ConeGeometry(0.19, 0.72, 14); cone.translate(0, 0.4, 0);
+    const band = new T.CylinderGeometry(0.115, 0.14, 0.12, 14); band.translate(0, 0.42, 0);
+    const base = new T.BoxGeometry(0.42, 0.05, 0.42); base.translate(0, 0.025, 0);
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    // Swedish roadworks sign (A20): a red-bordered yellow triangle with a man at work
+    x.fillStyle = 'rgba(0,0,0,0)'; x.fillRect(0, 0, 256, 256);
+    const tri = (r, col) => { x.beginPath(); x.moveTo(128, 128 - r); x.lineTo(128 + r * 0.866, 128 + r * 0.5); x.lineTo(128 - r * 0.866, 128 + r * 0.5); x.closePath(); x.fillStyle = col; x.fill(); };
+    tri(124, '#d42a1e'); tri(96, '#f6c81a');
+    x.fillStyle = '#111'; x.beginPath(); x.arc(118, 108, 9, 0, 6.3); x.fill();
+    x.lineWidth = 9; x.lineCap = 'round'; x.strokeStyle = '#111';
+    x.beginPath(); x.moveTo(116, 120); x.lineTo(108, 152); x.moveTo(108, 152); x.lineTo(96, 176); x.moveTo(108, 152); x.lineTo(122, 176); x.moveTo(114, 128); x.lineTo(140, 140); x.moveTo(140, 140); x.lineTo(150, 176); x.stroke();
+    x.beginPath(); x.moveTo(150, 176); x.lineTo(160, 160); x.lineTo(170, 176); x.closePath(); x.fill();
+    const tex = srgbTex(new T.CanvasTexture(c));
+    const signG = new T.PlaneGeometry(0.95, 0.95), signM = std({ map: tex, transparent: true, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.6 });
+    const post = new T.CylinderGeometry(0.035, 0.035, 1.5, 8); post.translate(0, 0.75, 0);
+    const ringG = new T.RingGeometry(1.5, 1.95, 40); ringG.rotateX(-Math.PI / 2);
+    const ringM = new T.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    return (coneKit = { orange, white, black, cone, band, base, signG, signM, post, steel: std({ color: 0x8c9196, roughness: 0.4, metalness: 0.6 }), ringG, ringM });
+  }
+  function jobVisuals(J) {
+    const K = getConeKit();
+    J.rings = J.cones.map(c => { const [x, z] = coneSpot(J, c), m = new T.Mesh(K.ringG, K.ringM); m.position.set(x, heightAt(x, z) + 0.06, z); m.renderOrder = 2; scene.add(m); return m; });
+    J.tag = makeTag();
+  }
+  function placeCones(J, c) {
+    const K = getConeKit(), g = new T.Group(), [x, z] = coneSpot(J, c);
+    // three cones across the road, the sign on the verge facing whoever comes along from outside the stretch
+    for (const ac of [-1.3, 0, 1.3]) {
+      const px = x - J.uz * ac, pz = z + J.ux * ac, y = heightAt(px, pz);
+      for (const [geo, m] of [[K.cone, K.orange], [K.band, K.white], [K.base, K.black]]) { const o = new T.Mesh(geo, m); o.position.set(px, y, pz); o.castShadow = true; g.add(o); }
+    }
+    const side = J.hw + 0.9, sx = x - J.uz * side * c.s, sz = z + J.ux * side * c.s, sy = heightAt(sx, sz);
+    const p = new T.Mesh(K.post, K.steel); p.position.set(sx, sy, sz); g.add(p);
+    const sg = new T.Mesh(K.signG, K.signM); sg.position.set(sx, sy + 1.25, sz); sg.rotation.y = Math.atan2(J.ux * c.s, J.uz * c.s); g.add(sg);
+    scene.add(g); c.g = g;
+    const i = J.cones.indexOf(c); if (J.rings && J.rings[i]) J.rings[i].visible = false;
+  }
+  function removeCones(c) { if (c.g) { scene.remove(c.g); c.g = null; } }
+  function removeJobVisuals(J) {
+    for (const c of J.cones) removeCones(c);
+    for (const r of J.rings || []) scene.remove(r);
+    if (J.tag) J.tag.remove();
+  }
+  // the job nearest the loader, for the HUD
+  const nearestJob = () => { let b = null, bd = 1e9; for (const J of rur.jobs) { const d = Math.hypot(J.x - loader.x, J.z - loader.z); if (d < bd) { bd = d; b = J; } } return b; };
+  const jobNext = J => J.state === 'finished' ? 'take in the cones' : !J.cones.every(c => c.out) ? 'cones' : 'working';
+
+  // ---- the countryside: the machine hall, farms, forest, fields ----
+  const rurBoxes = [], rTreeGrid = new Map(), RTG = 6;
+  let hallRoof = null;
+  const rKey = (gx, gz) => gx * 1000 + gz;
+  function rAddPost(x, z, r) { const key = rKey(Math.floor(x / RTG), Math.floor(z / RTG)); let L = rTreeGrid.get(key); if (!L) rTreeGrid.set(key, L = []); L.push({ x, z, r }); }
+  function ruralHit(px, pz, r) {
+    const gx = Math.floor(px / RTG), gz = Math.floor(pz / RTG);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = rTreeGrid.get(rKey(gx + a, gz + b)); if (L) for (const p of L) if ((p.x - px) ** 2 + (p.z - pz) ** 2 < (p.r + r) ** 2) return true; }
+    for (const o of rurBoxes) if (boxHit(o, px, pz, r)) return true;
+    return false;
+  }
+  const kindAtXZ = (x, z) => kind[idx(clamp(Math.round((x + HALF) / CS), 0, N), clamp(Math.round((z + HALF) / CS), 0, N))];
+  function ribTexture(base, rib) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 32; const x = c.getContext('2d');
+    x.fillStyle = base; x.fillRect(0, 0, 128, 32);
+    for (let q = 0; q < 128; q += 16) { x.fillStyle = rib; x.fillRect(q, 0, 5, 32); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(q + 5, 0, 2, 32); }
+    const t = srgbTex(new T.CanvasTexture(c)); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
+  function buildHall() {
+    const H = HALL, y0 = YARD_Y + 0.08, wallH = 5.2, door = 6.2;
+    const ribs = ribTexture('#56645c', '#465249'), wall = (w) => { const t = ribs.clone(); t.needsUpdate = true; t.repeat.set(w / 2, 1); return std({ map: t, roughness: 0.55, metalness: 0.35 }); };
+    const g = new T.Group(); g.position.set(H.x, y0, H.z); scene.add(g);
+    const roof = new T.Group(); g.add(roof); hallRoof = roof;
+    const trim = std({ color: 0xe9e6dc, roughness: 0.6 }), roofM = std({ color: 0x2e3133, roughness: 0.5, metalness: 0.4 });
+    box(H.w, wallH, 0.2, wall(H.w), 0, wallH / 2, -H.d / 2, g);                       // back
+    for (const sx of [-1, 1]) box(0.2, wallH, H.d, wall(H.d), sx * H.w / 2, wallH / 2, 0, g); // sides
+    const stub = (H.w - door) / 2;
+    for (const sx of [-1, 1]) box(stub, wallH, 0.2, wall(stub), sx * (door / 2 + stub / 2), wallH / 2, H.d / 2, g);
+    box(door, wallH - 4.6, 0.2, wall(door), 0, 4.6 + (wallH - 4.6) / 2, H.d / 2, g);   // over the door
+    box(door + 0.3, 0.18, 0.28, trim, 0, 4.6, H.d / 2 + 0.02, g);
+    for (const sx of [-1, 1]) box(0.18, 4.6, 0.28, trim, sx * (door / 2 + 0.06), 2.3, H.d / 2 + 0.02, g);
+    // a low-pitched roof with the ridge running front to back
+    const pitch = 0.2, half = H.w / 2 + 0.4, slope = half / Math.cos(pitch);
+    for (const sx of [-1, 1]) { const r = box(slope, 0.14, H.d + 0.8, roofM, sx * half / 2, wallH + Math.tan(pitch) * half / 2, 0, roof); r.rotation.z = -sx * pitch; }
+    for (const sz of [-1, 1]) { const sh = new T.Shape(); sh.moveTo(-H.w / 2, 0); sh.lineTo(H.w / 2, 0); sh.lineTo(0, Math.tan(pitch) * H.w / 2); sh.closePath(); const gg = new T.ShapeGeometry(sh); const m = new T.Mesh(gg, std({ color: 0x56645c, side: T.DoubleSide })); m.position.set(0, wallH, sz * H.d / 2); roof.add(m); }
+    // the floor: a concrete slab, and a sign over the door
+    const slab = new T.Mesh(new T.PlaneGeometry(H.w - 0.3, H.d - 0.3), std({ color: 0x9d9a92, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); slab.rotation.x = -Math.PI / 2; slab.position.set(0, 0.012, 0); slab.receiveShadow = true; g.add(slab);
+    const tex = pitSign([['MASKINHALL', 96, 0.4], ['Granbacka vägförening', 46, 0.78]], 4.2, 0.9, '#f3efe4', '#2f4a3a');
+    const sg = new T.Mesh(new T.PlaneGeometry(4.2, 0.9), std({ map: tex })); sg.position.set(0, 4.95, H.d / 2 + 0.12); g.add(sg);
+    const lamp = new T.Mesh(new T.BoxGeometry(0.5, 0.1, 0.3), new T.MeshBasicMaterial({ color: new T.Color(0xfff1cf).multiplyScalar(3) })); lamp.position.set(0, 4.2, H.d / 2 + 0.25); g.add(lamp);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    slab.castShadow = false;
+    // walls: the back, the sides and the stubs either side of the door
+    rurBoxes.push({ x: H.x, z: H.z - H.d / 2, yaw: 0, hw: H.w / 2, hl: 0.15 });
+    for (const sx of [-1, 1]) { rurBoxes.push({ x: H.x + sx * H.w / 2, z: H.z, yaw: 0, hw: 0.15, hl: H.d / 2 }); rurBoxes.push({ x: H.x + sx * (door / 2 + stub / 2), z: H.z + H.d / 2, yaw: 0, hw: stub / 2, hl: 0.15 }); }
+    // the gravel heap's sign, and the road association's sign at the turn-off
+    const wood = std({ color: 0x6b5a45 });
+    const sign = (x, z, yaw, lines, w, hh, bg, ink) => {
+      const s = new T.Group(); s.position.set(x, heightAt(x, z), z); s.rotation.y = yaw; scene.add(s);
+      for (const ox of [-w / 2 + 0.15, w / 2 - 0.15]) box(0.12, hh + 1.6, 0.12, wood, ox, (hh + 1.6) / 2, 0, s);
+      const b = new T.Mesh(new T.BoxGeometry(w, hh, 0.08), [wood, wood, wood, wood, std({ map: pitSign(lines, w, hh, bg, ink) }), wood]); b.position.set(0, 1.6 + hh / 2 - 0.1, 0.06); b.castShadow = true; s.add(b);
+      for (const ox of [-w / 2 + 0.15, w / 2 - 0.15]) rAddPost(x + Math.cos(yaw) * ox, z - Math.sin(yaw) * ox, 0.15);
+    };
+    sign(HEAP.x + 4.5, HEAP.z + 4.5, Math.PI * 0.15, [['VÄGRUS 0–16', 84, 0.4], ['for potholes and ruts', 44, 0.76]], 2.6, 1.1, '#f3efe4', '#22303a');
+    sign(52, 4.5, 0, [['GRANBACKA VÄGFÖRENING', 58, 0.38], ['Maskinhall', 50, 0.74]], 3.4, 1.1, '#2f4a3a', '#f3efe4');
+  }
+  // a Swedish house or barn: painted board walls with white corners, a gable roof, white-framed windows
+  function buildFarmhouse(H) {
+    const g = new T.Group(), c = Math.cos(H.yaw), s = Math.sin(H.yaw);
+    let y0 = 1e9; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const lx = a * H.w / 2, lz = b * H.d / 2; y0 = Math.min(y0, rGround(H.x + lx * c + lz * s, H.z - lx * s + lz * c)); }
+    g.position.set(H.x, y0, H.z); g.rotation.y = H.yaw; scene.add(g);
+    const wallM = std({ color: H.col, roughness: 0.85 }), white = std({ color: 0xf1eee6, roughness: 0.6 }), roofM = std({ color: H.barn ? 0x3a3c3e : 0x2b2b2d, roughness: 0.7 });
+    const glass = std({ color: 0x1f2a33, roughness: 0.1, metalness: 0.3 }), stone = std({ color: 0x8e8b84, roughness: 0.95 });
+    const W = H.w, D = H.d, Hh = H.h, pitch = H.barn ? 0.62 : 0.68, rise = Math.tan(pitch) * D / 2;
+    box(W + 0.3, 1.2, D + 0.3, stone, 0, 0.2, 0, g);                       // the plinth (it reaches down into the slope)
+    box(W, Hh, D, wallM, 0, 0.8 + Hh / 2, 0, g);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(0.16, Hh, 0.16, white, a * W / 2, 0.8 + Hh / 2, b * D / 2, g);
+    for (const sx of [-1, 1]) { const sh = new T.Shape(); sh.moveTo(-D / 2, 0); sh.lineTo(D / 2, 0); sh.lineTo(0, rise); sh.closePath(); const m = new T.Mesh(new T.ShapeGeometry(sh), new T.MeshStandardMaterial({ color: H.col, roughness: 0.85, side: T.DoubleSide })); m.position.set(sx * W / 2, 0.8 + Hh, 0); m.rotation.y = Math.PI / 2; g.add(m); }
+    const slope = (D / 2 + 0.5) / Math.cos(pitch);
+    for (const sz of [-1, 1]) { const r = box(W + 0.7, 0.12, slope, roofM, 0, 0.8 + Hh + rise / 2 + 0.04, sz * (D / 4 + 0.12), g); r.rotation.x = sz * pitch; }
+    if (H.chim) box(0.55, 1.4, 0.55, std({ color: 0x8a3d2c, roughness: 0.9 }), W * 0.22, 0.8 + Hh + rise * 0.7, -D * 0.1, g);
+    if (H.barn) {
+      // big double doors on the long side, with the white cross bracing
+      for (const sz of [-1, 1]) { const dg = new T.Group(); dg.position.set(0, 0.8, sz * (D / 2 + 0.05)); g.add(dg);
+        box(4.2, 3.2, 0.06, wallM, 0, 1.6, 0, dg); box(4.4, 0.16, 0.08, white, 0, 3.2, 0.02, dg); for (const sx of [-2.15, 0, 2.15]) box(0.16, 3.2, 0.08, white, sx, 1.6, 0.02, dg);
+        for (const sx of [-1, 1]) for (const dir of [-1, 1]) { const br = box(0.12, 3.9, 0.08, white, sx * 1.05, 1.6, 0.03, dg); br.rotation.z = dir * 0.58; } }
+    } else {
+      for (const sz of [-1, 1]) for (let q = -1; q <= 1; q++) {
+        if (sz > 0 && q === 0) { box(1.0, 2.0, 0.06, std({ color: 0x5b3a2a }), 0, 0.8 + 1.0, D / 2 + 0.03, g); box(1.2, 0.12, 0.08, white, 0, 0.8 + 2.06, D / 2 + 0.05, g); continue; }
+        const wx0 = q * W * 0.3; box(1.0, 1.1, 0.04, glass, wx0, 0.8 + Hh * 0.55, sz * (D / 2 + 0.02), g);
+        box(1.16, 0.1, 0.07, white, wx0, 0.8 + Hh * 0.55 + 0.6, sz * (D / 2 + 0.03), g); box(1.16, 0.1, 0.07, white, wx0, 0.8 + Hh * 0.55 - 0.6, sz * (D / 2 + 0.03), g);
+        for (const ex of [-0.55, 0.55]) box(0.08, 1.2, 0.07, white, wx0 + ex, 0.8 + Hh * 0.55, sz * (D / 2 + 0.03), g);
+      }
+    }
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    rurBoxes.push({ x: H.x, z: H.z, yaw: H.yaw, hw: W / 2 + 0.15, hl: D / 2 + 0.15 });
+  }
+  // the forest: spruce mostly, birches at the edges and in the fields; a grid of collision posts for the trunks
+  function buildRuralTrees() {
+    const sp = [], bi = [];
+    const step = MOBILE ? 5.2 : 4.2;
+    for (let x = -HALF + 2; x < HALF - 2; x += step) for (let z = -HALF + 2; z < HALF - 2; z += step) {
+      const px = x + (Math.random() - 0.5) * step * 0.8, pz = z + (Math.random() - 0.5) * step * 0.8;
+      if (kindAtXZ(px, pz) !== 2 || Math.random() < 0.15) continue;
+      const w = woods(px, pz), sc = 0.85 + Math.random() * 0.75 + Math.min(0.5, w * 0.4);
+      (w < 0.25 && Math.random() < 0.45 ? bi : sp).push([px, pz, sc, true]);
+    }
+    // a few birches along the field edges and the roads
+    for (let t = 0; t < 900 && bi.length < (MOBILE ? 140 : 220); t++) {
+      const x = (Math.random() - 0.5) * (SIZE - 8), z = (Math.random() - 0.5) * (SIZE - 8);
+      if (kindAtXZ(x, z) !== 0 || woods(x, z) < -0.45) continue;
+      let near = 1e9; for (const s of RSEGS) near = Math.min(near, distSeg(x, z, s.x0, s.z0, s.x1, s.z1) - s.hw);
+      if (near < 4.5 || x > YARD.x0 - 6 && x < YARD.x1 + 6 && z > YARD.z0 - 6 && z < YARD.z1 + 6 || RHOUSES.some(H => Math.hypot(x - H.x, z - H.z) < H.w / 2 + 6)) continue;
+      bi.push([x, z, 0.8 + Math.random() * 0.5, true]);
+    }
+    // and forest all round, out past the edge of the map
+    for (let t = 0; t < (MOBILE ? 500 : 1100); t++) {
+      const a = Math.random() * Math.PI * 2, r = HALF + 4 + Math.random() * 90, x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r * 1.15;
+      if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 3) continue;
+      if (RSEGS.some(s => !s.R.yard && distSeg(x, z, s.x0, s.z0, s.x1, s.z1) < s.hw + 5)) continue;
+      sp.push([x, z, 0.9 + Math.random() * 0.9, false]);
+    }
+    const m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), c = new T.Color();
+    const trunkG = new T.CylinderGeometry(0.14, 0.22, 1.6, 6); trunkG.translate(0, 0.8, 0);
+    const cones = [[1.7, 2.8, 2.2], [1.3, 2.5, 3.6], [0.9, 2.2, 4.9], [0.5, 1.6, 6.0]].map(([r, hh, y]) => { const g = new T.ConeGeometry(r, hh, 7); g.translate(0, y, 0); return g; });
+    const trunk = new T.InstancedMesh(trunkG, std({ color: 0x5b3f28, flatShading: true }), sp.length), leafM = std({ color: 0xffffff, flatShading: true });
+    const leaves = cones.map(g => new T.InstancedMesh(g, leafM, sp.length));
+    sp.forEach(([x, z, sc, hit], n) => {
+      m.compose(p.set(x, edgeY(x, z) - 0.1, z), q.setFromAxisAngle(up, Math.random() * 6.28), s.set(sc, sc * (0.95 + Math.random() * 0.35), sc));
+      trunk.setMatrixAt(n, m); c.setHSL(0.36 + Math.random() * 0.05, 0.42, 0.2 + Math.random() * 0.08, T.SRGBColorSpace);
+      for (const l of leaves) { l.setMatrixAt(n, m); l.setColorAt(n, c); }
+      if (hit) rAddPost(x, z, 0.3 * sc + 0.15);
+    });
+    for (const o of [trunk, ...leaves]) { o.castShadow = true; o.receiveShadow = true; scene.add(o); }
+    const bark = std({ color: 0xe9e6df, roughness: 0.8 }), tg = new T.CylinderGeometry(0.08, 0.13, 5, 6); tg.translate(0, 2.5, 0);
+    const cg = new T.IcosahedronGeometry(1.5, 0); cg.scale(1, 1.6, 1); cg.translate(0, 5.4, 0);
+    const bt = new T.InstancedMesh(tg, bark, bi.length), bc = new T.InstancedMesh(cg, std({ color: 0xffffff, roughness: 0.9, flatShading: true }), bi.length);
+    bi.forEach(([x, z, sc, hit], n) => {
+      m.compose(p.set(x, edgeY(x, z) - 0.05, z), q.setFromAxisAngle(up, Math.random() * 6.3), s.set(sc, sc * (0.9 + Math.random() * 0.3), sc));
+      bt.setMatrixAt(n, m); bc.setMatrixAt(n, m); const v = 0.8 + Math.random() * 0.25; bc.setColorAt(n, c.setRGB(v, v, v));
+      if (hit) rAddPost(x, z, 0.2 * sc + 0.1);
+    });
+    for (const o of [bt, bc]) { o.castShadow = true; o.receiveShadow = true; scene.add(o); }
+    rurLeaves = bc;
+  }
+  // round silage bales in plastic, left in the fields
+  function buildBales() {
+    const wrap = std({ color: 0xeceee9, roughness: 0.35, metalness: 0.05 }), g = new T.CylinderGeometry(0.7, 0.7, 1.2, 18); g.rotateZ(Math.PI / 2);
+    let n = 0;
+    for (let t = 0; t < 300 && n < 14; t++) {
+      const x = -40 + Math.random() * 105, z = 50 + Math.random() * 62;
+      if (kindAtXZ(x, z) !== 0) continue;
+      let near = 1e9; for (const s of RSEGS) near = Math.min(near, distSeg(x, z, s.x0, s.z0, s.x1, s.z1) - s.hw);
+      if (near < 6) continue;
+      const b = new T.Mesh(g, wrap); b.position.set(x, heightAt(x, z) + 0.68, z); b.rotation.y = Math.random() * 6.3; b.castShadow = b.receiveShadow = true; scene.add(b);
+      rAddPost(x, z, 0.85); n++;
+    }
+  }
+  // the land beyond the map's edge, tinted with the season (applySeason)
+  function buildRuralSkirt() {
+    const grid = (ext, stp, hole) => {
+      const n = Math.round(2 * ext / stp), pos = [], col = [], idxs = [];
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+        const x = -ext + i * stp, z = -ext + j * stp; pos.push(x, edgeY(x, z) - 0.03 - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - HALF) * 0.004, z);
+        const v = lin(0.85 + 0.15 * Math.sin(x * 0.37) * Math.cos(z * 0.29)), out = Math.max(Math.abs(x), Math.abs(z)) > HALF + 3 ? 0.7 : 1;
+        col.push(v * out, v * out, v * out);
+      }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const x0 = -ext + i * stp, z0 = -ext + j * stp;
+        if (x0 >= -hole - 1e-6 && x0 + stp <= hole + 1e-6 && z0 >= -hole - 1e-6 && z0 + stp <= hole + 1e-6) continue;
+        const a = j * (n + 1) + i; idxs.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2);
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idxs); g.computeVertexNormals();
+      const m = new T.Mesh(g, rurSkirtMat || (rurSkirtMat = std({ vertexColors: true, roughness: 0.95 }))); m.receiveShadow = true; scene.add(m);
+    };
+    grid(HALF + 35, 1, HALF); grid(400, 10, HALF + 35);
+    // the roads carry on out of the map
+    for (const R of RROADS) {
+      if (R.yard) continue;
+      for (const [a, b] of [[R.p[0], R.p[1]], [R.p[R.p.length - 1], R.p[R.p.length - 2]]]) {
+        const ux = a[0] - b[0], uz = a[1] - b[1], l = Math.hypot(ux, uz), ex = a[0] + ux / l * 60, ez = a[1] + uz / l * 60;
+        if (Math.max(Math.abs(a[0]), Math.abs(a[1])) < HALF) continue;
+        const pts = []; for (let q = 0; q <= 40; q++) { const t = q / 40, x = lerp(b[0], ex, t), z = lerp(b[1], ez, t); if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 0.5) continue; pts.push([x, z]); }
+        if (pts.length < 2) continue;
+        const pos = [];
+        for (let q = 0; q + 1 < pts.length; q++) {
+          const [x0, z0] = pts[q], [x1, z1] = pts[q + 1], nx = -(z1 - z0) / Math.hypot(x1 - x0, z1 - z0) * R.w / 2, nzz = (x1 - x0) / Math.hypot(x1 - x0, z1 - z0) * R.w / 2;
+          const y0 = edgeY(x0, z0) + 0.1, y1 = edgeY(x1, z1) + 0.1;
+          pos.push(x0 + nx, y0, z0 + nzz, x1 + nx, y1, z1 + nzz, x1 - nx, y1, z1 - nzz, x0 + nx, y0, z0 + nzz, x1 - nx, y1, z1 - nzz, x0 - nx, y0, z0 - nzz);
+        }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+        const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x9d9282, roughness: 0.95, side: T.DoubleSide })); m.receiveShadow = true; scene.add(m);
+      }
+    }
+  }
+  function buildRural() {
+    buildHall();
+    for (const H of RHOUSES) buildFarmhouse(H);
+    buildRuralTrees(); buildBales(); buildRuralSkirt();
+    buildRain(); buildSnowfall();
   }
 
   function buildCarTrailer() {
@@ -1923,6 +2489,8 @@ function boot(SCN, bootData, opts = {}) {
     { name: 'Dusk', hs: 0xffc9a0, hg: 0x5b4330, hi: 0.42, sc: 0xffa060, si: 0.7, fog: 0xc6977a, fn: 55, ff: 210, exp: 0.88, top: 0x5f6f98, hor: 0xf0a56f, lamp: 0, glow: 0, head: 0.45, bea: 0.45 },
     { name: 'Night', hs: 0x5e6c94, hg: 0x2a241c, hi: 0.26, sc: 0xa4b4ff, si: 0.14, fog: 0x1f2533, fn: 40, ff: 180, exp: 1.1, top: 0x0a0f1d, hor: 0x2a3348, lamp: 0, glow: 0, head: 0.85, bea: 1 },
   ];
+  // Granbacka's air is greener and clearer than the dusty pit's, and reaches across the whole map
+  if (RURAL) Object.assign(TIMES[0], { hg: 0x5d6b45, fog: 0xd3dbd5, fn: 80, ff: 320, top: 0x86afd4, hor: 0xe4ece9 });
   let timeIdx = SNOW ? clamp(+SET.time || 0, 0, 2) : 0, lampScale = 1, skylineMat = null, skyGeo = null, lampGlowMat = null, lampConeMat = null;
   const headlights = []; let beaconScale = 1;
   function paintSky(topHex, horHex, geo = skyGeo, radius = 450) {
@@ -2017,8 +2585,8 @@ function boot(SCN, bootData, opts = {}) {
   // outer meadow + road continuation
   {
     const g = new T.PlaneGeometry(700, 700); g.rotateX(-Math.PI / 2);
-    const m = new T.Mesh(g, std({ color: 0xd0ab62 }));
-    m.position.y = -1.5; m.receiveShadow = true; scene.add(m); // well under the land round the pit, so the two never flicker
+    const m = new T.Mesh(g, std({ color: RURAL ? 0x5f7a3e : 0xd0ab62 }));
+    m.position.y = RURAL ? -9 : -1.5; m.receiveShadow = true; scene.add(m); // well under the land round the pit (Granbacka's hollows dip lower), so the two never flicker
     if (false) for (const sx of [-1, 1]) {
       const rg = new T.PlaneGeometry(320, 3.6); rg.rotateX(-Math.PI / 2);
       const r = new T.Mesh(rg, std({ color: 0x9d8d74 }));
@@ -2112,6 +2680,38 @@ function boot(SCN, bootData, opts = {}) {
           if (depth > 0.06) { r = lerp(r, 0.9, 0.45); g = lerp(g, 0.3, 0.45); b = lerp(b, 0.25, 0.45); }
           else { r = lerp(r, 0.35, 0.45); g = lerp(g, 0.75, 0.45); b = lerp(b, 0.35, 0.45); }
         }
+      } else if (RURAL) {
+        // Granbacka: gravel roads, grass and forest floor in the season's colours, loose gravel on top, and the
+        // dips below the built surface (potholes, ruts) dark and muddy, holding water after rain
+        const kd = kind[k], sp = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5, si = seasonIx(), S = SEASONS[si];
+        if (kd === 1 || kd === 3) {
+          const v = 1 + 0.07 * sp + 0.04 * (n - 0.5) - (kd === 3 ? 0.06 : 0);
+          r = 0.6 * v; g = 0.565 * v; b = 0.5 * v;
+          if (si === 3) { r = lerp(r, 0.8, 0.25); g = lerp(g, 0.8, 0.25); b = lerp(b, 0.82, 0.25); } // frost on the gravel
+        } else if (kd === 2) {
+          if (si === 3) { r = 0.88 + 0.04 * n; g = 0.9 + 0.04 * n; b = 0.94 + 0.03 * n; }
+          else { r = lerp(0.3, 0.42, n) * (1 + 0.1 * sp); g = lerp(0.34, 0.33, n) * (1 + 0.1 * sp); b = lerp(0.18, 0.22, n); }
+        } else {
+          const v = 0.86 + 0.24 * n + 0.06 * sp; r = S.grass[0] * v; g = S.grass[1] * v; b = S.grass[2] * v;
+        }
+        const mm = mat[k], dep = h[k] - hMin[k];
+        if (mm && dep > 0.004) {
+          const Mt = MATS[mm], gr = 1 + sp * Mt.grain * 2, t = clamp(dep / 0.05, 0, 1);
+          r = lerp(r, Mt.col[0] * gr, t); g = lerp(g, Mt.col[1] * gr, t); b = lerp(b, Mt.col[2] * gr, t);
+        }
+        const low = orig[k] - h[k];
+        if (kd === 1 && low > 0.03) {
+          const t = clamp((low - 0.03) / 0.08, 0, 1);
+          r = lerp(r, 0.38, 0.6 * t); g = lerp(g, 0.32, 0.6 * t); b = lerp(b, 0.25, 0.6 * t);
+          if (weather.wet > 0.3 && low > 0.06 && si !== 3) { const w = clamp((weather.wet - 0.3) * 2, 0, 1) * clamp((low - 0.06) / 0.05, 0, 1); r = lerp(r, 0.32, w); g = lerp(g, 0.38, w); b = lerp(b, 0.42, w); }
+        }
+        // G: the jobs' high and low spots, red too low, blue too high, green right
+        if (gradeView && jobMask && jobMask[k]) {
+          const d = h[k] - orig[k];
+          if (d < -0.03) { r = lerp(r, 0.9, 0.55); g = lerp(g, 0.25, 0.55); b = lerp(b, 0.2, 0.55); }
+          else if (d > 0.05) { r = lerp(r, 0.25, 0.55); g = lerp(g, 0.45, 0.55); b = lerp(b, 0.95, 0.55); }
+          else { r = lerp(r, 0.4, 0.45); g = lerp(g, 0.8, 0.45); b = lerp(b, 0.35, 0.45); }
+        }
       } else {
         // gravel pit: packed yard gravel or the road, then whatever material lies on top, speckled by grain size
         if (kind[k] === 1) { r = ROAD[0]; g = ROAD[1]; b = ROAD[2]; }
@@ -2183,7 +2783,7 @@ function boot(SCN, bootData, opts = {}) {
   let tufts, tuftHead, tuftNext, tuftDirty = false;
   const ZERO = new T.Matrix4().makeScale(0, 0, 0);
   function buildTufts() {
-    const COUNT = MOBILE ? 3500 : 9000;
+    const COUNT = RURAL ? (MOBILE ? 6000 : 16000) : MOBILE ? 3500 : 9000;
     tufts = new T.InstancedMesh(tuftGeometry(7, 0.55), tuftMat, COUNT);
     tufts.receiveShadow = true;
     tuftHead = new Int32Array(NV).fill(-1); tuftNext = new Int32Array(COUNT).fill(-1);
@@ -2212,13 +2812,14 @@ function boot(SCN, bootData, opts = {}) {
     out.receiveShadow = true;
     for (let r = 0; r < OUT; r++) {
       let x, z;
-      do { x = (Math.random() - 0.5) * 190; z = (Math.random() - 0.5) * 190; } while ((Math.abs(x) < HALF && Math.abs(z) < HALF) || Math.abs(z - ROAD_Z) < 2.2 || (!SNOW && Math.abs(x - 40) < 4.5 && z > 0));
+      do { x = (Math.random() - 0.5) * (SIZE + 60); z = (Math.random() - 0.5) * (SIZE + 60); } while ((Math.abs(x) < HALF && Math.abs(z) < HALF) || Math.abs(z - ROAD_Z) < 2.2 || (!SNOW && Math.abs(x - 40) < 4.5 && z > 0));
       const sc = 0.8 + Math.random() * 0.9;
       m.compose(p.set(x, SNOW ? -0.03 : edgeY(x, z) - 0.05, z), q.setFromAxisAngle(up, Math.random() * 6.28), s.set(sc, sc, sc));
       out.setMatrixAt(r, m);
       out.setColorAt(r, (v => c.setRGB(v, v * 0.97, v * 0.9, T.SRGBColorSpace))(0.85 + Math.random() * 0.25));
     }
     scene.add(out);
+    if (RURAL) rurMeadow = out;
   }
   function hideTufts(k) {
     if (!tuftHead) return;
@@ -3873,7 +4474,7 @@ function boot(SCN, bootData, opts = {}) {
     }
     return c;
   }
-  const EXC_HOME = !SNOW ? { x: -32, z: -40, yaw: Math.PI } : (() => { const a = TLEN / 2, side = TRENCH.half + 3.6; return { x: TRENCH.x0 + TDX * a + TDZ * side, z: TRENCH.z0 + TDZ * a - TDX * side, yaw: Math.atan2(-TDZ, TDX) }; })();
+  const EXC_HOME = RURAL ? { x: 58, z: -18, yaw: -Math.PI / 2 } : !SNOW ? { x: -32, z: -40, yaw: Math.PI } : (() => { const a = TLEN / 2, side = TRENCH.half + 3.6; return { x: TRENCH.x0 + TDX * a + TDZ * side, z: TRENCH.z0 + TDZ * a - TDX * side, yaw: Math.atan2(-TDZ, TDX) }; })();
   let exc;
   function buildExcavator() {
     const g = new T.Group(); g.rotation.order = 'YXZ';
@@ -4014,7 +4615,7 @@ function boot(SCN, bootData, opts = {}) {
   // for the forks to take to the stone yard and sell.
   let faceDug = 0, faceNext = 4 + Math.random() * 5;
   function faceBoulders() {
-    if (SNOW || faceDug < faceNext) return;
+    if (!PIT || faceDug < faceNext) return;
     faceDug = 0; faceNext = 4 + Math.random() * 6;
     const a = exc.yaw + exc.sw, d = 4.2, x = exc.x + Math.sin(a) * d, z = exc.z + Math.cos(a) * d;
     if (itemHit(x, z, 1.2) || Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) return;
@@ -5358,6 +5959,7 @@ function boot(SCN, bootData, opts = {}) {
     if (saltPile && (saltPile.x - px) ** 2 + (saltPile.z - pz) ** 2 < (r + saltPile.r - 0.6) ** 2) return true;
     if (self !== 'exc' && exc) for (const [a, b] of excPts(exc.x, exc.z, exc.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.6) ** 2) return true;
     if (!SNOW && pitHit(px, pz, r)) return true;
+    if (RURAL && ruralHit(px, pz, r)) return true;
     const lim = HALF - 3;
     return Math.abs(px) > lim || Math.abs(pz) > lim;
   }
@@ -5797,13 +6399,21 @@ function boot(SCN, bootData, opts = {}) {
       done: b => Math.abs(loader.a - b.a) > 0.3 },
     { id: 'shift', when: () => SHIFT_ON, text: { all: 'Snow keeps falling until 06:00. Keep the main streets open: ' + PRIORITY.slice(0, 3).join(', ') }, done: b => time - b.t > 8 },
     { id: 'plogvall', when: () => VILLAGE, text: { all: 'Mind the driveways: a windrow across one gets the family complaining' }, done: b => time - b.t > 7 },
-    { id: 'customer', when: () => !SNOW && !pit.choose, text: { all: 'Each customer waits at the pile they want: look for the green ring on the map' }, done: b => time - b.t > 8 },
-    { id: 'stock', when: () => !SNOW && !pit.choose, text: { all: 'To restock: dig naturgrus at the pit face with the excavator and tip it into the crusher (south) or the screen (west)' }, done: b => time - b.t > 9 },
+    { id: 'gravel', when: () => RURAL && !rur.choose && rur.jobs.length > 0, text: { all: 'Fill the bucket at the gravel heap beside the machine hall, then drive out to a job' }, done: () => loader.load > 0.4 },
+    { id: 'cones', when: () => RURAL && !rur.choose && rur.jobs.some(J => Math.hypot(J.x - loader.x, J.z - loader.z) < J.len / 2 + 25),
+      text: { key: 'B at an orange ring sets out the cones: close the road at both ends before you work', touch: 'CONES at an orange ring sets them out: close the road at both ends before you work', pad: 'A at an orange ring sets out the cones: close the road at both ends before you work' },
+      done: () => rur.jobs.some(J => J.cones.some(c => c.out)) },
+    { id: 'level', when: () => RURAL && rur.jobs.some(J => J.cones.every(c => c.out)),
+      text: { key: 'Tip gravel into the dips, then back up with the bucket flat on the road to drag it level. G shows high and low spots', touch: 'Tip gravel into the dips, then back up with the bucket flat on the road to drag it level. GRADE shows high and low spots', pad: 'Tip gravel into the dips, then back up with the bucket flat on the road to drag it level. B shows high and low spots' },
+      done: b => gradeView || time - b.t > 12 },
+    { id: 'hall', when: () => RURAL && rur.today.done > 0, text: { all: 'Done for the day? Park the loader in the machine hall' }, done: b => time - b.t > 9 },
+    { id: 'customer', when: () => PIT && !pit.choose, text: { all: 'Each customer waits at the pile they want: look for the green ring on the map' }, done: b => time - b.t > 8 },
+    { id: 'stock', when: () => PIT && !pit.choose, text: { all: 'To restock: dig naturgrus at the pit face with the excavator and tip it into the crusher (south) or the screen (west)' }, done: b => time - b.t > 9 },
     { id: 'look', text: { key: 'Drag the picture to look around, scroll to zoom', touch: 'Drag the picture to look around, pinch to zoom', pad: 'Right stick looks around' },
       done: b => Math.abs(camOff - b.camOff) + Math.abs(camPitch - b.camPitch) > 0.4 || Math.abs(camDist - b.camDist) > 3 || camMode !== 'chase' },
     { id: 'map', text: { key: 'P opens the map', touch: 'MAP opens the map', pad: 'View opens the map' }, done: () => bigMapOpen },
     { id: 'switch', when: () => SNOW, text: { key: 'X switches to the salt truck and the sidewalk blower', touch: 'SWITCH changes machine: salt truck, sidewalk blower', pad: 'Y changes machine: salt truck, sidewalk blower' }, done: () => active !== 'loader' },
-    { id: 'excavator', when: () => !SNOW, text: { key: 'X switches to the excavator', touch: 'SWITCH takes you to the excavator', pad: 'Y switches to the excavator' }, done: () => active !== 'loader' },
+    { id: 'excavator', when: () => PIT, text: { key: 'X switches to the excavator', touch: 'SWITCH takes you to the excavator', pad: 'Y switches to the excavator' }, done: () => active !== 'loader' },
   ];
   function updateCoach(dt) {
     if (!COACH_ON) return;
@@ -5873,6 +6483,17 @@ function boot(SCN, bootData, opts = {}) {
       $moved.textContent = offStreets.toFixed(1) + ' m³';
       return;
     }
+    if (RURAL) {
+      const J = nearestJob(), S = season();
+      $grade.textContent = J ? jobName(J) : 'no jobs open';
+      $trench.textContent = J ? `${Math.round(J.prog * 100)}% · ${jobNext(J)}` : '—'; $trench.classList.toggle('ok', !!(J && J.state === 'finished'));
+      $loads.textContent = rur.doneAll + (rur.today.done ? ` · ${rur.today.done} today` : '');
+      $moved.textContent = kr(rur.earned);
+      if ($pitDay) $pitDay.textContent = `${S.n} ${dayInSeason()}/${SEASON_DAYS}`;
+      if ($pitClock) $pitClock.textContent = `Day ${rur.day} · ${WX[weather.kind].n}${weather.wet > 0.35 && weather.kind !== 'snow' ? ', wet' : ''}`;
+      rurJobsCard();
+      return;
+    }
     const V = pitFocus(), O = V && V.order, here = V && (V.state === 'parked' || V.state === 'tipping');
     $grade.textContent = O ? `${orderShort(O)}${here ? '' : ' · on its way'}` : 'next customer…';
     const W = V ? vTonnes(V) : 0;
@@ -5904,6 +6525,19 @@ function boot(SCN, bootData, opts = {}) {
       const t = Math.round(st[m] * rhoOf(m)), cls = t < 15 ? 'out' : t < 40 ? 'low' : '';
       return `<div class="${cls}"><span>${MATS[m].short}</span><i><u style="width:${Math.min(100, t / FULL * 100).toFixed(0)}%"></u></i><em>${t} t</em><small>${STOCK_FROM[m]}</small></div>`;
     }).join('');
+  }
+  // Granbacka's job list: the open jobs, nearest first, with the pay and how far along each is. U (or JOBS)
+  // shows and hides it, the same switch as the gravel pit's stock card.
+  let $jobs = null;
+  function rurJobsCard() {
+    if (!$jobs) { $jobs = document.createElement('div'); $jobs.className = 'postit'; screen.querySelector('.hud').appendChild($jobs); }
+    $jobs.hidden = !stockOpen || bigMapOpen || !rur.jobs.length;
+    if ($jobs.hidden) return;
+    // a landscape phone has room for the nearest two; the rest are on the map
+    const list = rur.jobs.slice().sort((a, b) => Math.hypot(a.x - loader.x, a.z - loader.z) - Math.hypot(b.x - loader.x, b.z - loader.z));
+    const max = matchMedia('(max-height: 460px)').matches ? 2 : 5, more = list.length - max;
+    $jobs.innerHTML = '<b>Jobs</b>' + list.slice(0, max).map(J => `<div><span>${esc(jobName(J))}</span><em>${kr(J.pay)} · ${Math.round(J.prog * 100)}% · ${jobNext(J)}</em><i>${Math.round(Math.hypot(J.x - loader.x, J.z - loader.z))} m</i></div>`).join('')
+      + (more > 0 ? `<div><em>+${more} more on the map</em></div>` : '');
   }
   // A post-it on the screen listing the customers of the day in the order they reached their pile (those still
   // on their way at the bottom), with what they ordered and how far along the load is.
@@ -5939,6 +6573,17 @@ function boot(SCN, bootData, opts = {}) {
       const pv = _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05;
       $ptag.hidden = !pv;
       if (pv) $ptag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
+    }
+    if (RURAL) for (const J of rur.jobs) {
+      // each job's tag hangs over the middle of its stretch
+      _v.set(J.x, heightAt(J.x, J.z) + 3.2, J.z).project(camera);
+      const d = Math.hypot(J.x - camera.position.x, J.z - camera.position.z), vv = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && d < 140;
+      J.tag.hidden = !vv;
+      if (vv) {
+        J.tag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
+        const txt = `${J.kind === 'ruts' ? 'RUTS' : 'POTHOLES'} · ${Math.round(J.prog * 100)}% · ${jobNext(J).toUpperCase()}`;
+        if (J.tag.textContent !== txt) J.tag.textContent = txt;
+      }
     }
     if (!SNOW) {
       $tag.hidden = true;
@@ -5989,6 +6634,15 @@ function boot(SCN, bootData, opts = {}) {
       if (kd === 5) return d > 0.06 ? [238, 242, 246] : [154, 160, 166];
       if (mark[k] === 7) return d > 0.05 ? [222, 232, 240] : [150, 196, 226];
       return d > 0.06 ? [230, 235, 240] : [155, 159, 152];
+    }
+    if (RURAL) {
+      const kd = kind[k], dep = h[k] - hMin[k], si = seasonIx();
+      if (mat[k] && dep > 0.03) return [176, 162, 140];
+      if (kd === 1) return orig[k] - h[k] > 0.03 ? [96, 76, 58] : [196, 184, 162];
+      if (kd === 3) return [172, 164, 148];
+      if (si === 3) return kd === 2 ? [196, 204, 210] : [226, 230, 236];
+      if (kd === 2) return [52 + nz[k] * 14, 78 + nz[k] * 10, 46];
+      const G = SEASONS[si].grass; return [G[0] * 230, G[1] * 230, G[2] * 230];
     }
     const kd = kind[k], mm = mat[k], dep = h[k] - hMin[k];
     if (mm && dep > 0.03) { if (mm === 6 && dist[k] < 0.5) return [118, 132, 78]; const c = MATS[mm].col; return [c[0] * 255, c[1] * 255, c[2] * 255]; }
@@ -6061,7 +6715,7 @@ function boot(SCN, bootData, opts = {}) {
   function drawMapScene(ctx, size, big) {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(mapBase, 0, 0, size, size);
-    const s = size / 340 * (SNOW ? 1 : 3.2); // icon scale
+    const s = size / 340 * (SNOW ? 1 : RURAL ? 1.6 : 3.2); // icon scale
     const path = (P, close) => { ctx.beginPath(); for (let q = 0; q < P.length; q += 2) { const [px, py] = toMap(P[q], P[q + 1], size); if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); } if (close) ctx.closePath(); };
     const label = (txt, x, z, px, col, weight = 600, halo = 'rgba(20,24,28,.85)') => {
       const [lx, ly] = toMap(x, z, size); ctx.font = `${weight} ${px}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -6128,6 +6782,30 @@ function boot(SCN, bootData, opts = {}) {
       if (saltTruck) drawMarker(ctx, saltTruck.x, saltTruck.z, saltTruck.yaw, size, active === 'salt' ? '#ff8a2a' : '#e8692c', s, active === 'salt' ? 'arrow' : 'box');
       if (blower) drawMarker(ctx, blower.x, blower.z, blower.yaw, size, active === 'blower' ? '#ff8a2a' : '#f0a24a', s * 0.7, active === 'blower' ? 'arrow' : 'box');
       for (const sg of signals) { const [px, py] = toMap(sg.node.x, sg.node.z, size), st0 = sigState(sg, 0); ctx.fillStyle = st0 === 'green' ? '#2ad16a' : st0 === 'yellow' ? '#ffb000' : '#ff3b2a'; ctx.beginPath(); ctx.arc(px, py, Math.max(1.5, 0.9 * s), 0, 6.3); ctx.fill(); }
+    } else if (RURAL) {
+      // the jobs: a pulsing ring, the cone spots, and on the big map their names, pay and progress
+      for (const J of rur.jobs) {
+        const [px, py] = toMap(J.x, J.z, size), rr = ((J.len / 2 + 4) * (1 + 0.08 * Math.sin(time * 4))) * size / SIZE;
+        ctx.strokeStyle = J.state === 'finished' ? '#7dff6a' : '#ff7a1a'; ctx.lineWidth = Math.max(2, 0.6 * s); ctx.beginPath(); ctx.arc(px, py, Math.max(rr, 5 * s), 0, 6.3); ctx.stroke();
+        for (const c of J.cones) { const [cx, cz] = coneSpot(J, c), [qx, qy] = toMap(cx, cz, size); ctx.fillStyle = c.out ? '#ff5a1c' : 'rgba(255,122,26,.35)'; ctx.beginPath(); ctx.moveTo(qx, qy - 2.4 * s); ctx.lineTo(qx + 1.8 * s, qy + 1.6 * s); ctx.lineTo(qx - 1.8 * s, qy + 1.6 * s); ctx.closePath(); ctx.fill(); }
+      }
+      { const [px, py] = toMap(HALL.x - HALL.w / 2, HALL.z - HALL.d / 2, size), [qx, qy] = toMap(HALL.x + HALL.w / 2, HALL.z + HALL.d / 2, size); ctx.fillStyle = '#56645c'; ctx.strokeStyle = '#e9e6dc'; ctx.lineWidth = Math.max(1, 0.4 * s); ctx.fillRect(px, py, qx - px, qy - py); ctx.strokeRect(px, py, qx - px, qy - py); }
+      ctx.fillStyle = '#7c2a20'; for (const H of RHOUSES) { const [px, py] = toMap(H.x, H.z, size); ctx.save(); ctx.translate(px, py); ctx.rotate(-H.yaw); const w = H.w / SIZE * size, d = H.d / SIZE * size; ctx.fillRect(-w / 2, -d / 2, w, d); ctx.restore(); }
+      if (big) {
+        const fs = Math.max(12, size / 60);
+        for (const J of rur.jobs) label(`${jobName(J)} · ${kr(J.pay)} · ${Math.round(J.prog * 100)}%`, J.x, J.z - (J.len / 2 + 7), fs * 0.9, '#ffd2a8', 700);
+        label('Machine hall', HALL.x, HALL.z - HALL.d / 2 - 4, fs, '#f3efe4', 700); label('Vägrus', HEAP.x - 2, HEAP.z + 6, fs * 0.9, '#f0dcb0', 600);
+        // road names along the longest stretch of each road inside the map
+        ctx.font = `600 ${fs}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const R of RROADS) {
+          if (R.yard) continue;
+          let b = null; for (let q = 0; q + 1 < R.p.length; q++) { const [x0, z0] = R.p[q], [x1, z1] = R.p[q + 1], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, l = Math.hypot(x1 - x0, z1 - z0); if (Math.abs(mx) < HALF - 15 && Math.abs(mz) < HALF - 15 && (!b || l > b.l)) b = { mx, mz, l, a: Math.atan2(z1 - z0, x1 - x0) }; }
+          if (!b) continue;
+          const [lx, ly] = toMap(b.mx, b.mz, size); let a = b.a; if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI;
+          ctx.save(); ctx.translate(lx, ly); ctx.rotate(a); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,26,20,.85)'; ctx.strokeText(R.n, 0, -10); ctx.fillStyle = '#fff4dc'; ctx.fillText(R.n, 0, -10); ctx.restore();
+        }
+      }
+      drawMarker(ctx, exc.x, exc.z, exc.yaw, size, active === 'exc' ? '#ff8a2a' : '#d8b55c', s, active === 'exc' ? 'arrow' : 'box');
     } else {
       // the weighbridge, and names on the stockpiles
       { const [px, py] = toMap(PIT_GATE.x - 1.7, PIT_GATE.z - 5.25, size), [qx, qy] = toMap(PIT_GATE.x + 1.7, PIT_GATE.z + 5.25, size); ctx.strokeStyle = '#e2b21c'; ctx.lineWidth = Math.max(1.5, 0.4 * s); ctx.strokeRect(px, py, qx - px, qy - py); }
@@ -6157,7 +6835,7 @@ function boot(SCN, bootData, opts = {}) {
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(nx, ny - 20 * u); ctx.lineTo(nx + 10 * u, ny + 10 * u); ctx.lineTo(nx, ny + 4 * u); ctx.lineTo(nx - 10 * u, ny + 10 * u); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.font = `700 ${18 * u}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeText('N', nx, ny + 26 * u); ctx.fillText('N', nx, ny + 26 * u);
-      const m = SNOW ? 50 : 10, bw = m / SIZE * size, bx = 24 * u, by = size - 28 * u;
+      const m = SNOW || RURAL ? 50 : 10, bw = m / SIZE * size, bx = 24 * u, by = size - 28 * u;
       ctx.fillStyle = 'rgba(20,24,28,.7)'; ctx.fillRect(bx - 8 * u, by - 22 * u, bw + 16 * u, 34 * u);
       ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, 4 * u); ctx.fillRect(bx, by - 5 * u, 2 * u, 9 * u); ctx.fillRect(bx + bw - 2 * u, by - 5 * u, 2 * u, 9 * u);
       ctx.font = `600 ${15 * u}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'left'; ctx.fillText(`${m} m`, bx, by - 11 * u);
@@ -6171,12 +6849,12 @@ function boot(SCN, bootData, opts = {}) {
     // minimap: about 110 m around the active machine, north up
     if ($mini && !bigMapOpen) {
       const ctx = $mini.getContext('2d'), W = $mini.width, P = M();
-      const full = W * SIZE / (SNOW ? 110 : 75);
+      const full = W * SIZE / (SNOW || RURAL ? 110 : 75);
       if (sceneCanvas.width !== Math.round(full)) sceneCanvas.width = sceneCanvas.height = Math.round(full);
       if (mapFrame % (3 * every) === 1) {
         drawMapScene(sceneCtx, sceneCanvas.width, false);
         const [cx, cy] = toMap(P.x, P.z, sceneCanvas.width);
-        ctx.fillStyle = SNOW ? '#2a313b' : '#3a3324'; ctx.fillRect(0, 0, W, W);
+        ctx.fillStyle = SNOW ? '#2a313b' : RURAL ? '#2f3a28' : '#3a3324'; ctx.fillRect(0, 0, W, W);
         ctx.drawImage(sceneCanvas, cx - W / 2, cy - W / 2, W, W, 0, 0, W, W);
       }
     }
@@ -6188,7 +6866,9 @@ function boot(SCN, bootData, opts = {}) {
     ? [[sw('#d9e2ea'), 'to plow'], [sw('#4d5560'), 'cleared'], [sw('#343c46'), 'salted'], [sw('#ff8a2a'), 'you'], [sw('#e8692c'), 'salt truck'], [sw('#dedbd2'), 'dump truck'], [sw('#46d36a'), 'driveway open'], [sw('#ff3b2a'), 'plogvall'], [sw('#96c4e2'), 'ice rink'], [sw('#7a5a3c'), 'railway']]
     : SNOW
     ? [[sw('#d9e2ea'), 'to plow'], [sw('#4d5560'), 'cleared'], [sw('#343c46'), 'salted'], [sw('#ff8a2a'), 'you'], [sw('#e8692c'), 'salt truck'], [sw('#dedbd2'), 'dump truck'], [sw('#9b2f2a'), 'parked car'], [sw('#9b7fc4'), 'light rail'], [sw('#2f6fd0'), 'one-way'], [sw('#e0b55a'), 'Goldman Sachs']]
-    : [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'other machine'], [sw('#dedbd2'), 'truck'], [sw('#e2b21c'), 'weighbridge'], ...MATS.slice(1).map(M => [sw(`rgb(${M.col.map(v => Math.round(v * 255)).join(',')})`), M.short])]
+    : RURAL
+    ? [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'excavator'], [sw('#ff7a1a'), 'job'], [sw('#ff5a1c'), 'cones out'], [sw('#7dff6a'), 'level: take in the cones'], [sw('#604c3a'), 'pothole or rut'], [sw('#b0a28c'), 'loose gravel'], [sw('#56645c'), 'machine hall']]
+    : [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'other machine'], [sw('#dedbd2'), 'truck'], [sw('#e2b21c'), 'weighbridge'], ...MATS.slice(1, 8).map(M => [sw(`rgb(${M.col.map(v => Math.round(v * 255)).join(',')})`), M.short])]
   ).map(([i, t]) => `<span>${i}${t}</span>`).join('') + '<span>P to close</span>';
   function toggleBigMap(force) {
     bigMapOpen = force !== undefined ? force : !bigMapOpen;
@@ -6512,7 +7192,8 @@ function boot(SCN, bootData, opts = {}) {
     if (code === 'KeyC') { camMode = camMode === 'chase' ? 'cab' : 'chase'; lookYaw = lookPitch = 0; camYaw = null; }
     if (code === 'KeyB' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spreader on' : 'Spreader off', 1100); }
     if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Blower on' : 'Blower off', 1100); }
-    if (code === 'KeyB' && active === 'loader' && !SNOW) toolAction();
+    if (code === 'KeyB' && active === 'loader' && RURAL) coneAction();
+    else if (code === 'KeyB' && active === 'loader' && !SNOW) toolAction();
     else if (code === 'KeyB' && active === 'loader') {
       if (loader.load > 0.05) { toast('Empty the bucket first', 1400); return; }
       loader.tool = loader.tool === 'plow' ? 'bucket' : loader.tool === 'bucket' ? 'blower' : 'plow';
@@ -6533,14 +7214,15 @@ function boot(SCN, bootData, opts = {}) {
       document.getElementById('machineTxt').textContent = active === 'loader' ? 'Wheel loader' : 'Excavator';
       toast(active === 'loader' ? 'Wheel loader' : 'Excavator', 1200);
     }
-    if (code === 'KeyG') { gradeView = !gradeView; dj0 = 0; dj1 = N; toast(gradeView ? (SNOW ? 'Showing what is left to plow' : 'Green = what the truck wants, red = mixed material') : 'Normal view', 2200); }
-    if (code === 'KeyH' && !SNOW && $endDay && !$endDay.hidden) showSummary(); // in the evening H ends the day
+    if (code === 'KeyG') { gradeView = !gradeView; dj0 = 0; dj1 = N; toast(gradeView ? (SNOW ? 'Showing what is left to plow' : RURAL ? 'Red = too low, blue = too high, green = level' : 'Green = what the truck wants, red = mixed material') : 'Normal view', 2200); }
+    if (code === 'KeyH' && RURAL) { if (inHall() && rur.leftHall && !document.getElementById('dayChoice')) showRurEvening(); else if (!inHall()) toast('Park the loader in the machine hall to end the day', 2000); }
+    else if (code === 'KeyH' && !SNOW && $endDay && !$endDay.hidden) showSummary(); // in the evening H ends the day
     else if (code === 'KeyH' && !SNOW) {
       const V = pitFocus();
       if (!V || V.state !== 'parked') toast('Nobody is waiting yet', 1600);
       else { V.sendOff = true; horn(0.25); }
     }
-    if (code === 'KeyU' && !SNOW) { stockOpen = !stockOpen; try { localStorage.setItem('backlot.stock', stockOpen ? '1' : '0'); } catch (_) {} stockCard(true); }
+    if (code === 'KeyU' && !SNOW) { stockOpen = !stockOpen; try { localStorage.setItem('backlot.stock', stockOpen ? '1' : '0'); } catch (_) {} if (RURAL) rurJobsCard(); else stockCard(true); }
     if (code === 'KeyM') { muted = !muted; SET.sound = muted ? 'off' : 'on'; saveSettings(SET); toast(muted ? 'Sound off' : 'Sound on', 1000); }
     if (code === 'KeyN') {
       const now = performance.now();
@@ -6701,7 +7383,8 @@ function boot(SCN, bootData, opts = {}) {
     if (blower) Object.assign(blower, { x: BLOWER_HOME.x, z: BLOWER_HOME.z, yaw: BLOWER_HOME.yaw, v: 0, buf: 0 });
     if (saltTruck) { Object.assign(saltTruck, { x: SALT_HOME.x, z: SALT_HOME.z, yaw: SALT_HOME.yaw, v: 0, tank: 1 }); saltMap.fill(0); salted.clear(); }
     const sp = trenchPipeSpots(); Object.assign(trench, { state: 'dig', t: 0, from: sp.from, to: sp.to, pct: 0 }); trench.g.position.copy(sp.from);
-    camYaw = null; toast(SNOW ? 'Fresh snow' : 'Fresh site', 1400);
+    if (RURAL) { document.getElementById('dayChoice')?.remove(); rurReset(); }
+    camYaw = null; toast(SNOW ? 'Fresh snow' : RURAL ? 'Fresh roads' : 'Fresh site', 1400);
   }
 
   // ---------------- loop ----------------
@@ -6753,6 +7436,7 @@ function boot(SCN, bootData, opts = {}) {
     updateTracks(loader.spots);
     if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3); else updateTracks(exc.spots, 4, 0.31);
     if (SNOW) { updateSalt(dt); updateTrain(dt); updateTraffic(dt); updateWindows(dt); updateClock(); updateShift(dt); if (VILLAGE) { updateVillage(dt); updateVillageClock(); } }
+    else if (RURAL) { updateRural(dt); updateWeather(dt); }
     else { updateCrusher(dt); updateDay(dt); updateWeather(dt); }
     updateCoach(dt);
     updateParticles(dt);
@@ -6806,7 +7490,8 @@ function boot(SCN, bootData, opts = {}) {
   // everything but the big grids: machines, counters, the job's own progress
   const stateCore = () => ({
     scn: SCN, riverVol, timeIdx, moved, celebrated, gears: { ...gearOf },
-    ...(SNOW ? {} : { pitLayout: 2, pit: { ...pit, dayStats: pit.dayStats && { ...pit.dayStats } }, lmix: Array.from(loader.mix), emix: Array.from(exc.mix), plants: PLANTS.map(pl => ({ load: pl.load, mix: Array.from(pl.mix) })), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } }),
+    ...(RURAL ? { rural: rurSave(), lmix: Array.from(loader.mix), emix: Array.from(exc.mix), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } } : {}),
+    ...(!PIT ? {} : { pitLayout: 2, pit: { ...pit, dayStats: pit.dayStats && { ...pit.dayStats } }, lmix: Array.from(loader.mix), emix: Array.from(exc.mix), plants: PLANTS.map(pl => ({ load: pl.load, mix: Array.from(pl.mix) })), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } }),
     loader: { x: loader.x, z: loader.z, y: loader.y, yaw: loader.yaw, tF: loader.tF, tR: loader.tR, phi: loader.phi, a: loader.a, b: loader.b, load: loader.load, ...(SNOW ? { tool: loader.tool, plowAng: loader.plowAng } : {}) },
     truck: { load: truck.load, loads: truck.loads }, hopper: { load: hopper.load }, trench: trench.state,
     salt: saltTruck ? { x: saltTruck.x, z: saltTruck.z, yaw: saltTruck.yaw, tank: saltTruck.tank, on: saltTruck.on, width: saltTruck.width } : null,
@@ -6828,6 +7513,7 @@ function boot(SCN, bootData, opts = {}) {
   }
   // the line under the map's card on the start screen
   function saveSummary() {
+    if (RURAL) return `Day ${rur.day} · ${season().n} · ${rur.jobs.length} job${rur.jobs.length === 1 ? '' : 's'} open`;
     if (!SNOW) return `Day ${pit.day} · ${pit.earned.toLocaleString('sv-SE')} kr`;
     const g = streetsCleared(); return (SHIFT_ON ? `Shift ${shift.n}, ${shiftClock()} · ` : '') + `${g < 10 ? g.toFixed(1) : Math.round(g)}% cleared`;
   }
@@ -6836,7 +7522,7 @@ function boot(SCN, bootData, opts = {}) {
   let lastSaveMoved = -1, lastSaveT = 0, saving = null, saveFailed = false;
   function autosave(force) {
     if (saving || saveFailed) return saving || Promise.resolve();
-    const P = M(), sig = moved + P.x + P.z + loader.x + loader.z + truck.loads + (SNOW ? (SHIFT_ON ? shift.clock : 0) : pit.earned + pit.clock);
+    const P = M(), sig = moved + P.x + P.z + loader.x + loader.z + truck.loads + (SNOW ? (SHIFT_ON ? shift.clock : 0) : RURAL ? rur.day * 1e4 + rur.earned + rur.jobs.length + (rur.choose ? 0.5 : 0) + rur.jobs.reduce((a, J) => a + J.prog + J.cones.filter(c => c.out).length, 0) : pit.earned + pit.clock);
     if (!force && sig === lastSaveMoved) return Promise.resolve();
     lastSaveMoved = sig; lastSaveT = time;
     const data = makeSave();
@@ -7132,11 +7818,12 @@ function boot(SCN, bootData, opts = {}) {
       // a saved game from the start screen
       try {
         h = data.h; orig = data.orig; dist = fromBytes(data.dist); kind = data.kind; nz = fromBytes(data.nz);
-        if (!SNOW && data.pitLayout !== 2) throw new Error('a save from before the screening plant');
+        if (PIT && data.pitLayout !== 2) throw new Error('a save from before the screening plant');
         if (!SNOW) { mat = data.mat; hMin = data.hMin; Object.assign(pit, data.pit || {}); }
+        if (RURAL && !data.rural) throw new Error('not a Granbacka save');
         restored = h.length === NV && orig.length === NV; moved = data.moved || 0; celebrated = !!data.celebrated;
         if (restored && SNOW) { buildSnowGround(); hMin = gnd.slice(); riverVol = data.riverVol || 0; }
-      } catch (e) { console.warn('Saved game could not be read; starting fresh', e); restored = false; if (!SNOW) setTimeout(() => toast('The pit has been rebuilt with a screening plant, so this is a fresh start', 4200), 900); }
+      } catch (e) { console.warn('Saved game could not be read; starting fresh', e); restored = false; if (PIT) setTimeout(() => toast('The pit has been rebuilt with a screening plant, so this is a fresh start', 4200), 900); }
     } else if (data && data.v === 2 && data.h) {
       try {
         h = new Float32Array(dec(data.h).buffer); orig = new Float32Array(dec(data.orig).buffer); dist = new Float32Array(dec(data.dist).buffer);
@@ -7149,7 +7836,9 @@ function boot(SCN, bootData, opts = {}) {
     }
     if (!restored) gen();
     buildTerrain();
-    if (SNOW) { buildRoadMarkings(); buildCity(); buildShops(); buildCars(); buildStreetlights(); buildRail(); buildStreetTrees(); buildTraffic(); if (!VILLAGE) { buildBackdrop(); buildColgateClock(); } else buildSnowPoles(); buildSnowfall(); } else { buildTufts(); buildMeadow(); buildTrees(); buildRocks(); buildPit(); }
+    if (SNOW) { buildRoadMarkings(); buildCity(); buildShops(); buildCars(); buildStreetlights(); buildRail(); buildStreetTrees(); buildTraffic(); if (!VILLAGE) { buildBackdrop(); buildColgateClock(); } else buildSnowPoles(); buildSnowfall(); }
+    else if (RURAL) { buildTufts(); buildMeadow(); buildRural(); }
+    else { buildTufts(); buildMeadow(); buildTrees(); buildRocks(); buildPit(); }
     buildHopper(); buildTrench(); buildLoader(); buildTruck(); buildExcavator();
     if (SNOW) { buildSaltTruck(); buildBlower(); }
     else { loader.mix = new Float32Array(MATS.length); exc.mix = new Float32Array(MATS.length); }
@@ -7158,7 +7847,8 @@ function boot(SCN, bootData, opts = {}) {
     // plow wings: the whole blade (model or not) is 25% wider; the plow's cutting edge is read through its matrix, so it cuts wider too
     if (UP('wings') && loader.plow) loader.plow.scale.x = 1.25;
     if (!restored) Object.assign(loader, { x: LOADER_HOME.x, z: LOADER_HOME.z, yaw: LOADER_HOME.yaw, tF: LOADER_HOME.yaw, tR: LOADER_HOME.yaw, a: LOADER_HOME.a });
-    if (!SNOW) {
+    if (RURAL) { $('gradeLbl').textContent = 'Job'; $('loadsLbl').textContent = 'Jobs done'; $('trenchLbl').textContent = 'Progress'; $('movedLbl').textContent = 'Earned'; $('machineTxt').textContent = 'Wheel loader · bucket'; }
+    else if (!SNOW) {
       $('gradeLbl').textContent = 'Order'; $('loadsLbl').textContent = 'Trucks served'; $('trenchLbl').textContent = 'In the truck'; $('movedLbl').textContent = 'Earned';
     }
     if (SNOW) {
@@ -7172,8 +7862,8 @@ function boot(SCN, bootData, opts = {}) {
     }
     // Menu: save, then back to the start screen
     document.getElementById('changeJob').addEventListener('click', () => { toast('Saving…', 3000); autosave(true).finally(() => location.reload()); });
-    { const tk = document.getElementById('touchStock'); if (tk) tk.hidden = SNOW; }
-    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) ts.hidden = SNOW; if (tb) tb.textContent = SNOW ? 'BLADE' : 'TOOL'; }
+    { const tk = document.getElementById('touchStock'); if (tk) { tk.hidden = SNOW; if (RURAL) tk.textContent = 'JOBS'; } }
+    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) ts.hidden = SNOW || RURAL; if (tb) tb.textContent = SNOW ? 'BLADE' : RURAL ? 'CONES' : 'TOOL'; }
     if (data && data.timeIdx !== undefined) timeIdx = data.timeIdx;
     applyTime(timeIdx);
     if (restored) {
@@ -7201,8 +7891,14 @@ function boot(SCN, bootData, opts = {}) {
       const row = document.createElement('div'); row.innerHTML = `<span>Day ${pit.day}</span><b id="pitClock">07:00</b>`; $grade.parentNode.parentNode.prepend(row);
       $pitClock = document.getElementById('pitClock'); $pitDay = row.firstChild;
       $endDay = document.createElement('button'); $endDay.type = 'button'; $endDay.className = 'endday'; $endDay.textContent = 'End day'; $endDay.hidden = true;
-      $endDay.addEventListener('click', () => showSummary()); $grade.closest('.hud').appendChild($endDay);
-      setupPitTools(); applyTime(timeIdx = 1);
+      $endDay.addEventListener('click', () => RURAL ? showRurEvening() : showSummary()); $grade.closest('.hud').appendChild($endDay);
+      if (PIT) { setupPitTools(); applyTime(timeIdx = 1); }
+    }
+    // Granbacka: daylight all day; carry on with the saved jobs, or post the first morning's
+    if (RURAL) {
+      applyTime(timeIdx = 0);
+      if (restored && data.rural) { rurLoad(data.rural); if (data.wx) Object.assign(weather, data.wx, { next: Infinity }); rurSeasonApplied = -1; applySeason(); }
+      else rurNewDay();
     }
     scene.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; });
     loader.y = heightAt(loader.x, loader.z);
@@ -7252,7 +7948,7 @@ function loadSettings() {
 function saveSettings(st) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); } catch (_) {} }
 
 // ---- progression, shared by all maps and kept on this device: money, garage upgrades, tips already shown ----
-// Money comes from the gravel pit's day takings and the snow shifts' pay; it buys upgrades in the garage.
+// Money comes from the gravel pit's day takings, the snow shifts' pay and Granbacka's road jobs; it buys upgrades in the garage.
 const PROFILE_KEY = 'backlot.profile';
 function loadProfile() {
   let p = {}; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') || {}; } catch (_) {}
@@ -7301,7 +7997,7 @@ const SaveStore = (() => {
 window.SaveStore = SaveStore;
 
 // ---- the start screen: pick a map, Continue its saved game or start a new one, settings and controls ----
-const MAP_NAMES = { dirt: 'Gravel pit', snow: 'Paulus Hook', village: 'Kvarnby' };
+const MAP_NAMES = { dirt: 'Gravel pit', snow: 'Paulus Hook', village: 'Kvarnby', rural: 'Granbacka' };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * 24 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 function showMenu() {
   const $ = id => document.getElementById(id);
@@ -7328,7 +8024,7 @@ function showMenu() {
     if (started) return; started = true;
     clearInterval(padPoll);
     const ld = $('loading'); ld.hidden = false;
-    ld.textContent = cont ? 'Loading your game…' : scn === 'snow' ? 'Plowing in the city…' : scn === 'village' ? 'Snowing on Kvarnby…' : 'Opening the pit…';
+    ld.textContent = cont ? 'Loading your game…' : scn === 'snow' ? 'Plowing in the city…' : scn === 'village' ? 'Snowing on Kvarnby…' : scn === 'rural' ? 'Driving out to Granbacka…' : 'Opening the pit…';
     const saved = cont ? SaveStore.get(scn).catch(() => null) : SaveStore.del(scn).catch(() => {}).then(() => null);
     Promise.all([saved, loadModels()]).then(([save]) => {
       menu.hidden = true; document.body.classList.remove('in-menu');

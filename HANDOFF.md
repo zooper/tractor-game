@@ -1,25 +1,26 @@
 # Backlot Loader: handoff
 
-Where the project stands and what comes next. Last updated after commit `d5e99df`.
+Where the project stands and what comes next. Last updated with the Granbacka map (issue #1).
 For how to play see [README.md](README.md); the coding rules for agents are in [AGENTS.md](AGENTS.md).
 
 ## What it is
 
 A low-poly 3D earthmoving and snow-plowing game in one web app, also packaged as an iOS app.
 
-- **One codebase.** All game code is in `index.html` (about 7,500 lines: HTML, CSS and one big
+- **One codebase.** All game code is in `index.html` (about 8,000 lines: HTML, CSS and one big
   `<script>`). three.js r160 and the fonts are vendored in `vendor/`. The vehicle models are
   in `assets/models/`. There is no build step for the web.
 - **iOS** (`ios/`) is a thin WKWebView shell that bundles those same files. Game code never goes into Swift.
 - **Repo:** `git@github.com:zooper/tractor-game.git`, branch `main`. Commits use the author
   Tomas Jonsson <jonsson@spotify.com>, which is configured in the repo on the dev server.
 
-## The three maps
+## The four maps
 
 | Map | Kind | Highlights |
 |---|---|---|
 | **Gravel pit** (Björkåsens grustag) | Business | Customers in tippers or a car and trailer order tonnes of a product or items. The loader and excavator do the work. Two plants: the **crusher** (bärlager, makadam 8–16) and the **screen** (sand, stenmjöl, makadam 16–32), both fed naturgrus dug from the pit face. Each morning you choose an open day or a production day; the evening is free, then End day. A stock card, a post-it of waiting customers, weather, and boulders from the face. |
 | **Paulus Hook** (Jersey City) | Snow | Real OpenStreetMap streets, buildings, shops and shoreline. Light rail, traffic with signals, Liberty Towers and the Colgate Clock modelled by hand. |
+| **Granbacka** | Road jobs | Gravel roads through field and forest, laid out in `RROADS` in `boot()`. The municipality posts pothole and rut jobs each morning (`rurNewDay`); set out cones at both ends (B), fill and back-drag level with gravel from the heap at the machine hall, take the cones in to get paid. Park in the machine hall to end the day. Seasons of five days; the day's weather is drawn for the season and decides what breaks (issue #1). |
 | **Kvarnby** | Snow | A made-up Swedish village laid out in `villageData()`, in the same shape as the OSM data. Houses with driveways (a plogvall across one triggers a complaint), a church with a clock, a mill pond, an ice rink, a level crossing with barriers, snow poles. |
 
 The snow maps share: plow, bucket and snow blower on the loader, a salt truck, a sidewalk blower,
@@ -39,7 +40,7 @@ and pay at 06:00), or **free plow** as a setting.
   shift length (pace), shifts or free plow, free-plow start time, tips.
 - **Profile** (`loadProfile`, localStorage, shared by all maps): the account in kr, garage
   upgrades (`UPGRADES`, read through `UP(id)` at boot), and which tips have been seen. Money
-  comes from shift pay and 30% of each pit day's takings.
+  comes from shift pay, 30% of each pit day's takings and Granbacka's road jobs.
 - **Tips** (`TIPS` in `boot`): one line at a time, worded for keys, touch or controller, each
   shown once.
 - **Mobile mode** (`MOBILE`): a coarser grid (400 / 360 instead of 560 / 520), cheaper
@@ -73,7 +74,8 @@ and pay at 06:00), or **free plow** as a setting.
 
 ## iOS app status
 
-Builds and runs on Tomas's iPhone (TapZilla). Signing is in `ios/project.yml`: team
+Builds and runs on Tomas's iPhone (TapZilla). The app uses the scene lifecycle (`SceneDelegate` in
+`AppDelegate.swift`): newer iOS versions end apps at launch that don't. Signing is in `ios/project.yml`: team
 `K6VJLG2HHY` (Tomas Jonsson, Individual), bundle ID `io.jonsson.backlotloader`, automatic signing.
 To build and install from the command line on the Mac:
 
@@ -90,6 +92,39 @@ App Store Connect app record for the bundle ID.
 
 Unverified on a device: IndexedDB saves on the `app://` scheme, controllers in WKWebView,
 haptics, audio, and performance compared with Safari.
+
+## Granbacka (rural roads)
+
+Built from issue #1. It runs on the gravel pit's dirt-and-materials terrain (`RURAL`; `PIT` is the
+pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
+
+- **Terrain:** `genRural()` builds the grid from `ruralSurface()`: rolling ground, crowned gravel
+  roads with shoulders and ditches, the levelled yard, fields, and forest where `woods()` > 0.
+  `orig` is the surface each road was built to, and `hMin` never lies above it.
+- **Defects and repairs:** a pothole or rut is a dip in `hMin` (`sinkCell`). Only loose gravel
+  (material 8, *Vägrus*) on top can be moved.
+- **Jobs and pay:** a job's progress is 1 − `defect()` / its starting defect, where `defect()`
+  counts gravel missing more than 3 cm below or lying more than 5 cm above `orig`. A job is done
+  at 90%. Pay goes to the account when the cones are back in, less 30% if more than 30% of the
+  work was done with the road open (`openWork`).
+- **Saves:** `rurSave()` / `rurLoad()` keep the day, the jobs and their cones; the grid keeps the
+  damage itself.
+- **Decisions made on the issue's open questions:**
+  - Five days a season.
+  - The day ends by parking the loader in the machine hall, standing still for 1.5 s, then
+    confirming in a panel. The panel only appears once the loader has left the hall since
+    morning, and after "Keep working" not again until it has left and come back.
+  - Season sets the job count and the mix of ruts and potholes: spring thaw is mostly ruts,
+    summer is quiet, autumn rain brings potholes, and winter has few jobs and none on snow days.
+  - Rain adds a job and makes the damage 30% deeper.
+- **Not done yet:**
+  - Hauling gravel by truck: the loader's bucket does it.
+  - The later ideas from the issue: driveways and stockpiles before winter, ditches and culverts,
+    a wheeled excavator, storm-felled trees, the boat harbour.
+- **Testing:** headless Chrome (Playwright, `channel: 'chrome'`) uses the Mac's GPU, so frame
+  rates are real. A full job was checked step by step (cones, a bucket from the heap, tip,
+  back-drag, cones in, pay), and so were the season changes, the end of the day and Continue. It
+  has not been play-tested by hand, so the balance (job sizes, pay, tolerances) is a first guess.
 
 ## Known limitations
 
@@ -108,6 +143,7 @@ haptics, audio, and performance compared with Safari.
 ## Next plans
 
 1. **Check the iOS app on the phone:** saves, controllers, haptics, audio and performance.
+   Play Granbacka on the phone: the bucket work and the back-drag levelling need a feel check.
 2. **Play-test and tune balance:** snowfall, shift pay, garage prices, the pit day length and
    customer rate, pile sizes and plant output rates.
 3. **Gravel pit depth:** let a plant's program be chosen, turn the boulder trade and big-bag
@@ -118,7 +154,9 @@ haptics, audio, and performance compared with Safari.
 5. **Feel:** joystick and camera tuning on a phone, and sound polish (scrape by snow depth).
 6. **App Store:** a real icon and screenshots, a privacy statement (no data leaves the device),
    TestFlight.
-7. **Later:** more maps, and splitting `index.html` into modules if it keeps growing (still
+7. **Granbacka next:** the issue's later ideas (driveways and gravel stockpiles before winter,
+   ditches and culverts, a wheeled excavator), maybe gravel by truck, and job events.
+8. **Later:** more maps, and splitting `index.html` into modules if it keeps growing (still
    with no build step, for the iOS bundle).
 
 ## Conventions
