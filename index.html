@@ -3590,7 +3590,7 @@ function boot(SCN, bootData, opts = {}) {
       vAdd(VM.steel, put(new T.CylinderGeometry(0.08, 0.11, 8, 8), 0, 4, 0), m4); vBox(VM.dark, 0.7, 0.4, 0.3, 0, 8, 0.2, m4, -0.5, 0, 0); vBox(VM.lamp, 0.6, 0.04, 0.24, 0, 7.82, 0.26, m4, -0.5, 0, 0);
       vill.props.push({ x, z, r: 0.3 });
     }
-    signMesh('ISBANAN', { sign: '#1f3550', ink: '#ffffff' }, 3, 0.7, new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(R.x + hw + 0.1, y0, R.z - hd + 3), 0, 1.6, 0);
+    signMesh('ISBANAN', { sign: '#1f3550', ink: '#ffffff' }, 3, 0.7, new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(R.x + hw + 0.1, y0, (gz1 + R.z + hd) / 2), 0, 1.6, 0); // on the boards south of the gate
   }
   // the level crossing on Stationsvägen: half barriers and twin red lights on each side, and the bell
   function buildCrossing() {
