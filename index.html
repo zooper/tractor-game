@@ -224,6 +224,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <button class="card" data-scn="dirt" role="radio"><b>Grustaget</b><span>Björkåsens grustag. Lasta kunderna, eller håll grinden stängd en dag och gräv, krossa och fyll på lagret.</span><em class="saved"></em></button>
           <button class="card snow" data-scn="snow" role="radio"><b>Paulus Hook</b><span>Snödag i Jersey City. Ploga de riktiga gatorna runt Liberty Towers.</span><em class="saved"></em></button>
           <button class="card snow" data-scn="village" role="radio"><b>Kvarnby</b><span>Snödag i ett svenskt samhälle. Ploga gatorna, inte uppfarterna.</span><em class="saved"></em></button>
+          <button class="card rural" data-scn="forest" role="radio"><b>Skogsskiftet</b><span>Skogsbruk med skördare och skotare. Fäll och kapa i trakterna, skota virket till avlägget.</span><em class="saved"></em></button>
           <button class="card rural" data-scn="rural" role="radio"><b>Granbacka</b><span>Grusvägar genom åker och skog. Laga potthål och jämna hjulspår åt kommunen, årstid för årstid.</span><em class="saved"></em></button>
         </div>
         <div class="actions">
@@ -272,6 +273,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>H</kbd> skicka iväg bilen · avsluta dagen när gården är tom (grustaget) · i maskinhallen (Granbacka)</div>
           <div><kbd>U</kbd> lagerkort (grustaget) · jobblista (Granbacka)</div>
           <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Lastbilen (X) tar mer grus åt gången: tippa skopan över flaket, kör ut och tippa lasset (I) eller slå på spridaren (B) och kör framåt över jobbet: den fyller svackorna upp till vägytan plus den tjocklek du valt (J / L). Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
+          <div class="wide">Skogsskiftet: skördaren (B) fäller och kapar närmaste träd inom kranens räckvidd, märkta träd först; skotaren (B) lyfter stockarna närmast kranen upp på lastet och lastar av dem i rätt hög på avlägget. J / L svänger kranen, I / K når ut. Bara virke från trakterna betalas, och mjuk mark tar körskador</div>
           <div class="wide">Grustaget: gräv naturgrus ur brytväggen med grävmaskinen och tippa det i krossen (bärlager, makadam 8–16) eller sorteringsverket (sand, stenmjöl, makadam 16–32)</div>
           <div><kbd>T</kbd> tid på dygnet · <kbd>M</kbd> ljud · <kbd>O</kbd> grafik</div>
           <div><kbd>N</kbd><kbd>N</kbd> börja om kartan</div>
@@ -570,7 +572,8 @@ function boot(SCN, bootData, opts = {}) {
   const VILLAGE = SCN === 'village', SNOW = SCN === 'snow' || VILLAGE;
   // Granbacka (rural roads) runs on the gravel pit's dirt-and-materials terrain, without the pit's business
   // (customers, plants, stockpiles, the tool rack): PIT is the gravel pit itself
-  const RURAL = SCN === 'rural', PIT = !SNOW && !RURAL;
+  // Skogsskiftet (forest) runs on the same terrain as Granbacka, with its own map, trees, logs and machines
+  const RURAL = SCN === 'rural', FOREST = SCN === 'forest', PIT = !SNOW && !RURAL && !FOREST;
   const VD = VILLAGE ? villageData() : null;
   const OSM = VILLAGE ? VD.map : OSM_PAULUS_HOOK, WATER = VILLAGE ? VD.water : OSM_WATER, SHOPS = VILLAGE ? VD.shops : OSM_SHOPS;
   // Phones and tablets get a lighter game: a coarser snow and dirt grid, fewer trees, flakes and lights, no
@@ -578,7 +581,7 @@ function boot(SCN, bootData, opts = {}) {
   const PERF_Q = new URLSearchParams(location.search).get('mobile');
   const MOBILE = PERF_Q !== null ? PERF_Q !== '0' : SET.perf === 'on' ? true : SET.perf === 'off' ? false : matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
   // a saved game keeps the grid it was played on, whatever the performance setting says now
-  const N = SAVE && SAVE.N ? SAVE.N : SNOW ? (MOBILE ? 400 : 560) : RURAL ? (MOBILE ? 720 : 1100) : (MOBILE ? 360 : 520), SIZE = SNOW ? 340 : RURAL ? 550 : 130, CS = SIZE / N, A = CS * CS, HALF = SIZE / 2, NV = (N + 1) * (N + 1), ROW = N + 1;
+  const N = SAVE && SAVE.N ? SAVE.N : SNOW ? (MOBILE ? 400 : 560) : RURAL ? (MOBILE ? 720 : 1100) : FOREST ? (MOBILE ? 540 : 800) : (MOBILE ? 360 : 520), SIZE = SNOW ? 340 : RURAL ? 550 : FOREST ? 400 : 130, CS = SIZE / N, A = CS * CS, HALF = SIZE / 2, NV = (N + 1) * (N + 1), ROW = N + 1;
   const TALUS = (SNOW ? 0.85 : 0.62) * CS;
   const OFF = 5000; // the old dirt-lot hopper and pipe trench are parked far off the map in both jobs
   const PILE = { x: -9, z: 2 };
@@ -591,7 +594,7 @@ function boot(SCN, bootData, opts = {}) {
   const LOOP_E = Math.atan2(30.9, 4.3); // heading east along the loop's eastern straight
   // Kvarnby: the machines start in the municipal depot yard in the south-east, facing west toward the gate
   // Granbacka: parked in the machine hall, facing out of the door
-  const LOADER_HOME = RURAL ? { x: 50, z: -31, yaw: 0, a: 0.05 } : VILLAGE ? { x: 105, z: 146, yaw: -Math.PI / 2, a: -0.63 } : SNOW ? { x: 58, z: 134.17, yaw: LOOP_E, a: -0.63 } : { x: -8, z: 28, yaw: Math.PI, a: 0.05 }; // gravel pit: on the open floor near the middle
+  const LOADER_HOME = FOREST ? { x: 58, z: 126, yaw: Math.PI, a: 0.05 } : RURAL ? { x: 50, z: -31, yaw: 0, a: 0.05 } : VILLAGE ? { x: 105, z: 146, yaw: -Math.PI / 2, a: -0.63 } : SNOW ? { x: 58, z: 134.17, yaw: LOOP_E, a: -0.63 } : { x: -8, z: 28, yaw: Math.PI, a: 0.05 }; // gravel pit: on the open floor near the middle
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -994,6 +997,7 @@ function boot(SCN, bootData, opts = {}) {
   function gen() {
     if (SNOW) return genSnow();
     if (RURAL) return genRural();
+    if (FOREST) return genForest();
     genPit();
   }
 
@@ -1829,7 +1833,7 @@ function boot(SCN, bootData, opts = {}) {
   ];
   const SEASON_DAYS = 5, MAX_JOBS = 10;
   const rur = { day: 1, jobs: [], nextId: 1, earned: 0, doneAll: 0, today: { done: 0, earned: 0, posted: [] }, choose: true, leftHall: false, promptOff: false, parkT: 0, jobT: 0, seasonSeen: -1 };
-  const seasonIx = (d = rur.day) => Math.floor((d - 1) / SEASON_DAYS) % 4;
+  const seasonIx = (d = rur.day) => FOREST ? 1 : Math.floor((d - 1) / SEASON_DAYS) % 4;
   const season = () => SEASONS[seasonIx()];
   const dayInSeason = () => (rur.day - 1) % SEASON_DAYS + 1;
   const pickW = list => { let t = list.reduce((a, [, w]) => a + w, 0) * Math.random(); for (const [v, w] of list) if ((t -= w) <= 0) return v; return list[0][0]; };
@@ -2478,6 +2482,538 @@ function boot(SCN, bootData, opts = {}) {
     buildRain(); buildSnowfall();
   }
 
+
+  // ---------------- Skogsskiftet: forestry ----------------
+  // A piece of production forest: spruce, pine and some birch on rolling ground with open mires, a forest road
+  // (skogsbilväg) in from the public road in the south, and a log landing (avlägg) beside it. The forest owner
+  // marks cutting areas (trakter): a thinning (gallring, only the marked trees) or a clear-cut (slutavverkning,
+  // everything in the area). The harvester (skördare) fells and bucks the trees into sawlogs (timmer) and
+  // pulpwood (massaved); the forwarder (skotare) carries the logs to the landing. A log is paid when it is
+  // stacked at the landing, if it came from a cutting area. The crane work is assisted: B reaches for the
+  // nearest tree or log bundle, J / L and I / K swing and reach the crane by hand. Soft ground takes ruts.
+  const FROAD = [[40, 214], [34, 170], [22, 130], [26, 96], [10, 50], [-14, 0], [-20, -60], [-6, -110]];
+  const FSEGS = []; for (let q = 0; q + 1 < FROAD.length; q++) FSEGS.push({ x0: FROAD[q][0], z0: FROAD[q][1], x1: FROAD[q + 1][0], z1: FROAD[q + 1][1], hw: 2.4 });
+  const LANDING = { x0: 30, x1: 62, z0: 104, z1: 130 }, TURN = { x: -6, z: -110, r: 9 };
+  const FPILES = [{ x: 46, z: 109, yaw: Math.PI / 2, kind: 0, n: 0 }, { x: 46, z: 124, yaw: Math.PI / 2, kind: 1, n: 0 }]; // sawlogs, pulpwood
+  const LOG_PRICE = [480, 260], LOG_NAME = ['timmer', 'massaved'];
+  const fGround = (x, z) => 2.8 * Math.sin(x * 0.016 + 0.4) * Math.cos(z * 0.013 - 0.2) + 1.3 * Math.sin((x + z) * 0.031 + 1.1) + 0.6 * Math.sin(z * 0.06 - x * 0.02);
+  const LANDING_Y = fGround((LANDING.x0 + LANDING.x1) / 2, (LANDING.z0 + LANDING.z1) / 2);
+  const mire = (x, z) => 0.5 + 0.3 * Math.sin(x * 0.037 + 2.1) * Math.cos(z * 0.029 + 0.7) + 0.2 * Math.sin(x * 0.09 - z * 0.07);
+  function forestSurface(x, z) {
+    let g = fGround(x, z);
+    const lx = Math.max(LANDING.x0 - x, x - LANDING.x1, 0), lz = Math.max(LANDING.z0 - z, z - LANDING.z1, 0), ld = Math.hypot(lx, lz);
+    if (ld < 12) g = lerp(LANDING_Y, g, smooth01(ld / 12));
+    let best = 1e9, dd = 0, bs = null;
+    for (const s of FSEGS) { const d = distSeg(x, z, s.x0, s.z0, s.x1, s.z1); if (d - s.hw < best) { best = d - s.hw; dd = d; bs = s; } }
+    const td = Math.hypot(x - TURN.x, z - TURN.z) - TURN.r; if (td < best) { best = td; dd = 0; bs = { hw: TURN.r }; }
+    if (ld === 0) { _rk = 3; return g + 0.08; }
+    if (best <= 0) { _rk = 1; return g + 0.12 + 0.04 * (1 - Math.min(1, (dd / bs.hw) ** 2)); }
+    const bump = 0.05 * Math.sin(x * 1.3 + z * 0.7) * Math.sin(z * 1.1 - x * 0.4) + 0.03 * Math.sin(x * 3.1 - z * 2.3);
+    let y;
+    if (best < 0.5) y = g + 0.12 - best * 0.16;
+    else if (best < 2.4) y = g + 0.04 - 0.35 * Math.sin(Math.PI * (best - 0.5) / 1.9);
+    else y = lerp(g + 0.04, g + bump, clamp((best - 2.4) / 1.6, 0, 1));
+    const wet = mire(x, z);
+    _rk = best > 3 && wet > 0.78 ? 0 : best > 3 ? 2 : 0;
+    if (_rk === 0 && wet > 0.78) y -= 0.25 * smooth01((wet - 0.78) / 0.12); // the mires lie a little lower
+    return y;
+  }
+  function genForest() {
+    h = new Float32Array(NV); dist = new Float32Array(NV); kind = new Uint8Array(NV); nz = new Float32Array(NV);
+    mat = new Uint8Array(NV); hMin = new Float32Array(NV);
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const k = idx(i, j), x = wx(i), z = wz(j), y = forestSurface(x, z);
+      h[k] = hMin[k] = y; kind[k] = _rk;
+      nz[k] = (Math.sin(x * 3.1 + z * 1.7) * 0.5 + Math.sin(x * 0.9 - z * 2.3) * 0.3 + Math.random() * 0.4 + 0.4) / 1.6;
+    }
+    orig = h.slice();
+  }
+
+  // ---- the trees: laid out the same way every time (seeded), so a save only needs to say which are felled ----
+  const ft = { n: 0, x: null, z: null, d: null, hgt: null, sp: null, alive: null, mark: null, inst: null };
+  let ftGrid = null; const FTG = 5;
+  const ftKey = (x, z) => Math.floor((x + 400) / FTG) * 1000 + Math.floor((z + 400) / FTG);
+  function layoutForest() {
+    let seed = 90127; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const X = [], Z = [], D = [], H = [], S = [];
+    const step = 4.2; // about 7000 trees: dense enough to read as forest, open enough to see the machines through
+    for (let x = -HALF + 2; x < HALF - 2; x += step) for (let z = -HALF + 2; z < HALF - 2; z += step) {
+      const px = x + (rnd() - 0.5) * step * 0.85, pz = z + (rnd() - 0.5) * step * 0.85, r0 = rnd(), r1 = rnd(), r2 = rnd();
+      if (forestKindAt(px, pz) !== 2 || r0 < 0.12) continue;
+      const age = 0.55 + 0.45 * Math.sin(px * 0.021 + 1.7) * Math.cos(pz * 0.018 - 0.5); // older and younger stands
+      const hgt = 9 + age * 17 + r1 * 4, d = 0.14 + age * 0.3 + r2 * 0.08;
+      const dry = fGround(px, pz) > 1.2;
+      const sp = r2 < 0.09 ? 2 : (dry ? r1 < 0.6 : r1 < 0.2) ? 1 : 0;
+      X.push(px); Z.push(pz); D.push(d); H.push(hgt); S.push(sp);
+    }
+    ft.n = X.length; ft.x = Float32Array.from(X); ft.z = Float32Array.from(Z); ft.d = Float32Array.from(D); ft.hgt = Float32Array.from(H); ft.sp = Uint8Array.from(S);
+    ft.alive = new Uint8Array(ft.n).fill(1); ft.mark = new Uint8Array(ft.n); ft.inst = new Int32Array(ft.n);
+    ftGrid = new Map(); for (let i = 0; i < ft.n; i++) { const k = ftKey(ft.x[i], ft.z[i]); let L = ftGrid.get(k); if (!L) ftGrid.set(k, L = []); L.push(i); }
+  }
+  // the ground kind from the generator itself, so the layout doesn't depend on the (possibly saved) grid
+  const forestKindAt = (x, z) => { forestSurface(x, z); return _rk; };
+  function treesNear(x, z, r, fn) {
+    const g0 = Math.floor((x - r + 400) / FTG), g1 = Math.floor((x + r + 400) / FTG), h0 = Math.floor((z - r + 400) / FTG), h1 = Math.floor((z + r + 400) / FTG);
+    for (let a = g0; a <= g1; a++) for (let b = h0; b <= h1; b++) { const L = ftGrid.get(a * 1000 + b); if (L) for (const i of L) if (ft.alive[i]) fn(i); }
+  }
+  function forestHit(px, pz, r) {
+    let hit = false;
+    treesNear(px, pz, r + 0.4, i => { if (!hit && (ft.x[i] - px) ** 2 + (ft.z[i] - pz) ** 2 < (ft.d[i] / 2 + 0.08 + r) ** 2) hit = true; });
+    return hit;
+  }
+  // instanced: per species a trunk and crown parts; a felled tree's instances are hidden
+  let ftMeshes = null, stumpMesh = null, ringMesh = null, stumps = 0;
+  const FT_PARTS = [
+    // spruce: trunk and three cones (for a 20 m tree; scaled by height)
+    () => { const t = new T.CylinderGeometry(0.12, 0.2, 6, 6); t.translate(0, 3, 0); const c = [[2.6, 7.5, 7.5], [1.9, 6.5, 12.2], [1.1, 5.5, 16.5]].map(([r, hh, y]) => { const g = new T.ConeGeometry(r, hh, 7); g.translate(0, y, 0); return g; }); return [t, ...c]; },
+    // pine: a long bare trunk and a flat crown high up
+    () => { const t = new T.CylinderGeometry(0.1, 0.19, 17, 6); t.translate(0, 8.5, 0); const c = new T.IcosahedronGeometry(2.4, 0); c.scale(1.2, 0.75, 1.2); c.translate(0, 17.5, 0); return [t, c]; },
+    // birch
+    () => { const t = new T.CylinderGeometry(0.08, 0.15, 13, 6); t.translate(0, 6.5, 0); const c = new T.IcosahedronGeometry(2.6, 0); c.scale(1, 1.6, 1); c.translate(0, 14, 0); return [t, c]; },
+  ];
+  const FT_MATS = () => [
+    [std({ color: 0x5b3f28, flatShading: true }), ...[0, 1, 2].map(() => std({ color: 0xffffff, flatShading: true }))],
+    [std({ color: 0x9a5a34, flatShading: true }), std({ color: 0xffffff, flatShading: true })],
+    [std({ color: 0xe9e6df, roughness: 0.8 }), std({ color: 0xffffff, roughness: 0.9, flatShading: true })],
+  ];
+  const _fm4 = new T.Matrix4(), _fq4 = new T.Quaternion(), _fs4 = new T.Vector3(), _fp4 = new T.Vector3(), _fup = new T.Vector3(0, 1, 0);
+  function treeMatrix(i) {
+    const s = ft.hgt[i] / 20, th = ft.d[i] / 0.3; // crowns scale with height, the trunk's thickness with its diameter
+    return _fm4.compose(_fp4.set(ft.x[i], edgeY(ft.x[i], ft.z[i]) - 0.1, ft.z[i]), _fq4.setFromAxisAngle(_fup, (i * 2.399) % 6.283), _fs4.set(s * Math.max(0.7, th), s, s * Math.max(0.7, th)));
+  }
+  // a felled tree's instances shrink to nothing where it stood (a zero matrix would move them to the origin and
+  // stretch the tile's culling sphere across the map)
+  const hiddenTree = i => _fm4.compose(_fp4.set(ft.x[i], edgeY(ft.x[i], ft.z[i]), ft.z[i]), _fq4.identity(), _fs4.set(1e-4, 1e-4, 1e-4));
+  function buildForestTrees() {
+    // in 100 m tiles, a set of instanced meshes per tile and species: a tile out of view (or out of the shadow's
+    // or a mirror's view) isn't drawn at all, which matters with ten thousand trees
+    const geos = FT_PARTS.map(f => f()), mats = FT_MATS(), TS = 100, TN = Math.ceil(SIZE / TS), counts = new Map();
+    ft.tile = new Int32Array(ft.n);
+    for (let i = 0; i < ft.n; i++) { const t = clamp(Math.floor((ft.x[i] + HALF) / TS), 0, TN - 1) * TN + clamp(Math.floor((ft.z[i] + HALF) / TS), 0, TN - 1), key = t * 3 + ft.sp[i]; ft.tile[i] = key; const n = counts.get(key) || 0; ft.inst[i] = n; counts.set(key, n + 1); }
+    ftMeshes = new Map();
+    for (const [key, n] of counts) { const sp = key % 3; ftMeshes.set(key, geos[sp].map((g, pi) => { const m = new T.InstancedMesh(g, mats[sp][pi], n); m.castShadow = true; m.receiveShadow = true; m.userData.cull = true; scene.add(m); return m; })); }
+    const c = new T.Color();
+    for (let i = 0; i < ft.n; i++) {
+      const M = ftMeshes.get(ft.tile[i]), m4 = ft.alive[i] ? treeMatrix(i) : hiddenTree(i);
+      for (let pi = 0; pi < M.length; pi++) {
+        M[pi].setMatrixAt(ft.inst[i], m4);
+        if (pi > 0) M[pi].setColorAt(ft.inst[i], ft.sp[i] === 0 ? c.setHSL(0.36 + ((i * 0.618) % 1) * 0.05, 0.42, 0.2 + ((i * 0.37) % 1) * 0.08, T.SRGBColorSpace) : ft.sp[i] === 1 ? c.setHSL(0.3, 0.38, 0.24 + ((i * 0.37) % 1) * 0.06, T.SRGBColorSpace) : c.setHSL(0.24, 0.45, 0.45 + ((i * 0.37) % 1) * 0.1, T.SRGBColorSpace));
+      }
+    }
+    // stumps where trees have been felled, and the paint ring round each tree marked for a thinning
+    for (const M of ftMeshes.values()) for (const m of M) m.computeBoundingSphere(); // from the instances, for culling
+    stumpMesh = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 8), std({ color: 0xd8c08a, roughness: 0.9 }), ft.n); stumpMesh.count = 0; stumpMesh.receiveShadow = true; scene.add(stumpMesh);
+    for (let i = 0; i < ft.n; i++) if (!ft.alive[i]) addStump(i);
+    const rg = new T.CylinderGeometry(1, 1, 0.16, 10, 1, true);
+    ringMesh = new T.InstancedMesh(rg, new T.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.6, side: T.DoubleSide }), ft.n); scene.add(ringMesh);
+    refreshRings();
+    // more forest beyond the edge of the map, just for looks
+    const ring = []; let seed = 551;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let t = 0; t < (MOBILE ? 600 : 1400); t++) { const a = rnd() * 6.283, r = HALF + 4 + rnd() * 110, x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r * 1.2; if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 3) continue; if (distSeg(x, z, 40, 214, 44, 400) < 6) continue; ring.push([x, z, 0.7 + rnd() * 0.5]); }
+    const outer = geos[0].map((g, pi) => { const m = new T.InstancedMesh(g, mats[0][pi], ring.length); scene.add(m); m.castShadow = pi === 0; return m; });
+    ring.forEach(([x, z, s], n) => { const m4 = _fm4.compose(_fp4.set(x, edgeY(x, z) - 0.1, z), _fq4.setFromAxisAngle(_fup, n), _fs4.set(s, s, s)); for (let pi = 0; pi < outer.length; pi++) { outer[pi].setMatrixAt(n, m4); if (pi) outer[pi].setColorAt(n, c.setHSL(0.36, 0.4, 0.22, T.SRGBColorSpace)); } });
+  }
+  // the trunk's radius as drawn, a little above the ground
+  const trunkR = i => [0.19, 0.18, 0.14][ft.sp[i]] * (ft.hgt[i] / 20) * Math.max(0.7, ft.d[i] / 0.3);
+  function addStump(i) {
+    const r = trunkR(i) + 0.02;
+    stumpMesh.setMatrixAt(stumps++, _fm4.compose(_fp4.set(ft.x[i], edgeY(ft.x[i], ft.z[i]) + 0.12, ft.z[i]), _fq4.identity(), _fs4.set(r, 0.3, r)));
+    stumpMesh.count = stumps; stumpMesh.instanceMatrix.needsUpdate = true;
+  }
+  function hideTree(i) {
+    const M = ftMeshes.get(ft.tile[i]), m4 = hiddenTree(i); for (const m of M) { m.setMatrixAt(ft.inst[i], m4); m.instanceMatrix.needsUpdate = true; }
+  }
+  function refreshRings() {
+    let n = 0;
+    for (let i = 0; i < ft.n; i++) if (ft.alive[i] && ft.mark[i] && fst.trakts.some(Tk => Tk.id === ft.mark[i] && Tk.type === 'gallring')) {
+      const r = trunkR(i) * 0.93 + 0.025;
+      ringMesh.setMatrixAt(n++, _fm4.compose(_fp4.set(ft.x[i], edgeY(ft.x[i], ft.z[i]) + 1.3, ft.z[i]), _fq4.identity(), _fs4.set(r, 1, r)));
+    }
+    ringMesh.count = n; ringMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---- logs: lying on the ground, in a crane's grip, on the forwarder's bunk, or stacked at the landing ----
+  const FLOGS = [], FLOG_MAX = 6000;
+  let flogMesh = null;
+  function buildLogMesh() {
+    const g = new T.CylinderGeometry(0.5, 0.5, 1, 9, 1); g.rotateX(Math.PI / 2);
+    const col = []; const p = g.attributes.position; // cut ends pale, bark brown-grey
+    for (let v = 0; v < p.count; v++) { const end = Math.abs(p.getZ(v)) > 0.49 && Math.hypot(p.getX(v), p.getY(v)) < 0.49; col.push(...(end ? [0.86, 0.74, 0.52] : [0.42, 0.33, 0.25]).map(lin)); }
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    flogMesh = new T.InstancedMesh(g, std({ vertexColors: true, roughness: 0.9 }), FLOG_MAX); flogMesh.count = 0; flogMesh.castShadow = true; flogMesh.receiveShadow = true; scene.add(flogMesh);
+  }
+  const logVol = L => Math.PI / 4 * L.dia * L.dia * L.len;
+  function setLogMatrix(L, m4) { flogMesh.setMatrixAt(L.i, m4); }
+  function placeGroundLog(L) { setLogMatrix(L, _fm4.compose(_fp4.set(L.x, heightAt(L.x, L.z) + L.dia / 2 + (L.y || 0), L.z), _fq4.setFromAxisAngle(_fup, L.yaw), _fs4.set(L.dia, L.dia, L.len))); }
+  function newLog(x, z, yaw, len, dia, kind0, trakt) {
+    if (FLOGS.length >= FLOG_MAX) return null;
+    const L = { i: FLOGS.length, x, z, y: 0, yaw, len, dia, kind: kind0, trakt, state: 0 };
+    FLOGS.push(L); flogMesh.count = FLOGS.length; placeGroundLog(L); flogMesh.instanceMatrix.needsUpdate = true; return L;
+  }
+  // a stem bucked into logs: sawlogs while it is thick enough, then pulpwood to a 6 cm top
+  function buckStem(i, fallYaw, trakt) {
+    const H0 = ft.hgt[i], d0 = ft.d[i], dAt = x => d0 * Math.pow(Math.max(0, 1 - x / H0), 0.85);
+    const ux = Math.sin(fallYaw), uz = Math.cos(fallYaw), out = [];
+    let x = 0.4, side = 0;
+    while (x < H0 - 2) {
+      const timber = dAt(x + 4.9) >= 0.15 && x + 4.9 < H0;
+      const len = timber ? 4.9 : 3.0; if (dAt(x + len) < 0.06 || x + len > H0) break;
+      const dia = dAt(x + len / 2);
+      // the head feeds the stem through and drops each log beside the last, so they land in a heap by the stump
+      const lx = ft.x[i] + ux * (x * 0.35 + len / 2) + uz * (side % 2 ? 0.35 : -0.35) * (1 + Math.floor(side / 2) * 0.6), lz = ft.z[i] + uz * (x * 0.35 + len / 2) - ux * (side % 2 ? 0.35 : -0.35) * (1 + Math.floor(side / 2) * 0.6);
+      const L = newLog(lx, lz, fallYaw + (Math.random() - 0.5) * 0.15, len, dia, timber ? 0 : 1, trakt); if (L) out.push(L);
+      x += len; side++;
+    }
+    return out;
+  }
+
+  // ---- cutting areas (trakter) ----
+  const fst = { trakts: [], nextId: 1, earned: 0, delivered: [0, 0], felled: 0, toldOutside: false, checkT: 0 };
+  const TRAKT_NAMES = ['Myrbacken', 'Granåsen', 'Tallmon', 'Björkkärret', 'Stenbacken', 'Mossängen', 'Kullen', 'Rävberget', 'Lillskogen', 'Hultet'];
+  const inTrakt = (Tk, x, z) => { const dx = x - Tk.x, dz = z - Tk.z, c = Math.cos(Tk.yaw), s = Math.sin(Tk.yaw), a = dx * c - dz * s, b = dx * s + dz * c; return Math.abs(a) <= Tk.w / 2 && Math.abs(b) <= Tk.d / 2; };
+  const traktOf = (x, z) => fst.trakts.find(Tk => inTrakt(Tk, x, z));
+  function postTrakt(type) {
+    let seed = (fst.nextId * 7919 + 13) % 2147483647; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let t = 0; t < 200; t++) {
+      const w = type === 'gallring' ? 70 : 50, d = type === 'gallring' ? 44 : 36;
+      const x = (rnd() - 0.5) * (2 * HALF - 70), z = (rnd() - 0.5) * (2 * HALF - 70);
+      let near = 1e9; for (const s of FSEGS) near = Math.min(near, distSeg(x, z, s.x0, s.z0, s.x1, s.z1));
+      if (near < d / 2 + 8 || near > 70) continue;
+      if (x > LANDING.x0 - 40 && x < LANDING.x1 + 40 && z > LANDING.z0 - 40 && z < LANDING.z1 + 40) continue;
+      if (fst.trakts.some(o => Math.hypot(o.x - x, o.z - z) < (o.w + w) / 2 + 10)) continue;
+      const Tk = { id: fst.nextId, type, x, z, w, d, yaw: rnd() * Math.PI, name: TRAKT_NAMES[(fst.nextId - 1) % TRAKT_NAMES.length] };
+      // which trees: in a clear-cut all of them, in a thinning about a third of the bigger ones
+      let n = 0;
+      for (let i = 0; i < ft.n; i++) if (ft.alive[i] && !ft.mark[i] && inTrakt(Tk, ft.x[i], ft.z[i]) && ft.d[i] >= 0.12 && (type === 'slutavverkning' || ((i * 2654435761) >>> 0) % 100 < 34)) { ft.mark[i] = Tk.id; n++; }
+      if (n < 12) { for (let i = 0; i < ft.n; i++) if (ft.mark[i] === Tk.id) ft.mark[i] = 0; continue; }
+      Tk.total = n; fst.nextId++; fst.trakts.push(Tk);
+      return Tk;
+    }
+    fst.nextId++; return null;
+  }
+  const traktLeft = Tk => { let n = 0; for (let i = 0; i < ft.n; i++) if (ft.alive[i] && ft.mark[i] === Tk.id) n++; return n; };
+  const traktLogs = Tk => FLOGS.filter(L => L.trakt === Tk.id && L.state !== 3);
+  function updateTrakts(dt) {
+    fst.checkT -= dt; if (fst.checkT > 0) return; fst.checkT = 1;
+    for (const Tk of fst.trakts.slice()) {
+      Tk.left = traktLeft(Tk); Tk.inWood = traktLogs(Tk).reduce((a, L) => a + logVol(L), 0);
+      if (Tk.left === 0 && Tk.inWood < 0.01) {
+        const bonus = Tk.type === 'gallring' ? 1500 : 2500;
+        addMoney(bonus); fst.earned += bonus;
+        toast(`${traktName(Tk)} klar · +${kr(bonus)} i slutbonus`, 4200); haptic('heavy'); horn(0.3);
+        if (Tk.tag) Tk.tag.remove();
+        fst.trakts.splice(fst.trakts.indexOf(Tk), 1);
+        postTrakt(Math.random() < 0.5 ? 'gallring' : 'slutavverkning'); refreshRings();
+        toast(`Ny trakt på kartan: ${traktName(fst.trakts[fst.trakts.length - 1])}`, 3200);
+      }
+    }
+    for (const Tk of fst.trakts) if (!Tk.tag) Tk.tag = makeTag();
+  }
+  const traktName = Tk => `${Tk.type === 'gallring' ? 'Gallring' : 'Slutavverkning'} · ${Tk.name}`;
+
+  // ---- the machines: a crane on each, the harvester's felling head and the forwarder's grapple and bunk ----
+  // A crane: a column that slews, a boom and a stick, solved for where the head should be (reach out from the
+  // column, height above the ground). The head hangs from the stick's tip.
+  function makeCrane(parent, bx, by, bz, paint0) {
+    const steel = std({ color: 0x2b2d30, roughness: 0.5, metalness: 0.4 });
+    const col = new T.Group(); col.position.set(bx, by, bz); parent.add(col);
+    box(0.5, 0.9, 0.5, paint0, 0, 0.45, 0, col);
+    const boom = new T.Group(); boom.position.set(0, 0.95, 0); col.add(boom);
+    box(0.32, 0.38, 4.6, paint0, 0, 0, 2.3, boom);
+    const stick = new T.Group(); stick.position.set(0, 0, 4.6); boom.add(stick);
+    box(0.26, 0.3, 4.3, paint0, 0, 0, 2.15, stick);
+    const ram = hydRam(0.08, 0.05, 1.6, steel, scene); // set in world space each frame
+    const tip = new T.Group(); tip.position.set(0, 0, 4.3); stick.add(tip);
+    return { col, boom, stick, tip, ram, L1: 4.6, L2: 4.3, by: by + 0.95, bz, slew: 0, reach: 4, hy: 0.5, tSlew: 0, tReach: 4, tHy: 0.5 };
+  }
+  // pose the crane for its slew, reach (horizontal, from the column) and head height (relative to the column top)
+  function poseCrane(C) {
+    const r = clamp(C.reach, 2.2, C.L1 + C.L2 - 0.4), dy = C.hy, d = clamp(Math.hypot(r, dy), 1.5, C.L1 + C.L2 - 0.2);
+    const a = Math.atan2(dy, r), b = Math.acos(clamp((C.L1 * C.L1 + d * d - C.L2 * C.L2) / (2 * C.L1 * d), -1, 1));
+    const a1 = a + b, inner = Math.acos(clamp((C.L1 * C.L1 + C.L2 * C.L2 - d * d) / (2 * C.L1 * C.L2), -1, 1));
+    C.col.rotation.y = C.slew; C.boom.rotation.x = -a1; C.stick.rotation.x = Math.PI - inner;
+  }
+  const craneHeadWorld = (C, out) => { C.tip.updateMatrixWorld(true); return out.setFromMatrixPosition(C.tip.matrixWorld); };
+  // the crane's target from a world point: slew, reach and height relative to the machine
+  function aimCrane(Mc, C, wx0, wy0, wz0) {
+    const dx = wx0 - Mc.x, dz = wz0 - Mc.z, c = Math.cos(Mc.yaw), s = Math.sin(Mc.yaw), lx = dx * c - dz * s - (C.bx || 0), lz = dx * s + dz * c - C.bz;
+    C.tSlew = Math.atan2(lx, lz); C.tReach = Math.hypot(lx, lz); C.tHy = wy0 - (Mc.y + C.by);
+  }
+  function stepCrane(C, dt, rate = 1) {
+    let ds = Math.atan2(Math.sin(C.tSlew - C.slew), Math.cos(C.tSlew - C.slew));
+    C.slew += clamp(ds, -1.6 * rate * dt, 1.6 * rate * dt); C.reach += clamp(C.tReach - C.reach, -5 * rate * dt, 5 * rate * dt); C.hy += clamp(C.tHy - C.hy, -4 * rate * dt, 4 * rate * dt);
+    poseCrane(C);
+    return Math.abs(ds) < 0.03 && Math.abs(C.tReach - C.reach) < 0.08 && Math.abs(C.tHy - C.hy) < 0.08;
+  }
+  function buildForestMachine(kind0) {
+    const harv = kind0 === 'harv', g = new T.Group(); g.rotation.order = 'YXZ';
+    const paint0 = paint(harv ? 0xd9a520 : 0x3f6b3a), paintD = paint(harv ? 0xa87d16 : 0x2f5230, { wear: 1 }), frame = paint(0x262523, { wear: 1, extra: { metalness: 0.3 } });
+    const glassM = mats.glass, dark = std({ color: 0x1d1f22, roughness: 0.8 });
+    // frames: front and rear, joined at the middle; the cab on the front frame
+    rbox(2.5, 1.0, 3.2, 0.12, paint0, 0, 1.3, harv ? 1.4 : 2.2, g);
+    rbox(2.5, harv ? 1.5 : 0.7, harv ? 3.0 : 4.8, 0.12, harv ? paint0 : frame, 0, harv ? 1.55 : 1.15, harv ? -2.0 : -2.6, g);
+    box(0.6, 0.6, 1.2, frame, 0, 1.1, harv ? -0.3 : -0.1, g);
+    const cab = { cx: 0, half: 0.95, zF: harv ? 2.6 : 3.4, zB: harv ? 0.9 : 1.7, floor: 1.8, roof: 3.3 };
+    const shell = new T.Group(); g.add(shell);
+    rbox(1.95, 0.32, cab.zF - cab.zB, 0.06, paint0, 0, cab.floor, (cab.zF + cab.zB) / 2, shell);
+    rbox(2.05, 0.12, cab.zF - cab.zB + 0.15, 0.04, paintD, 0, cab.roof, (cab.zF + cab.zB) / 2, shell);
+    for (const [sx, sz] of [[-0.95, cab.zF], [0.95, cab.zF], [-0.95, cab.zB], [0.95, cab.zB]]) box(0.08, cab.roof - cab.floor, 0.08, dark, sx, (cab.roof + cab.floor) / 2, sz, shell);
+    box(0.5, 0.5, 0.5, dark, 0, cab.floor + 0.4, (cab.zF + cab.zB) / 2 - 0.2, shell);
+    const glass = [shell, box(1.86, cab.roof - cab.floor - 0.2, 0.02, glassM, 0, (cab.roof + cab.floor) / 2, cab.zF, g), box(1.86, cab.roof - cab.floor - 0.2, 0.02, glassM, 0, (cab.roof + cab.floor) / 2, cab.zB, g)];
+    for (const sx of [-0.96, 0.96]) glass.push(box(0.02, cab.roof - cab.floor - 0.2, cab.zF - cab.zB - 0.1, glassM, sx, (cab.roof + cab.floor) / 2, (cab.zF + cab.zB) / 2, g));
+    const operator = operatorFigure(g, 0, cab.floor + 0.5, (cab.zF + cab.zB) / 2 - 0.1);
+    box(0.2, 1.2, 0.2, chromeMat, 0.9, 2.6, harv ? -2.8 : 1.2, g);
+    addBeacon(g, 0, cab.roof + 0.1, (cab.zF + cab.zB) / 2, 0.6);
+    addHeadlight(g, 0, cab.roof - 0.1, cab.zF + 0.1, 20);
+    // wheels: bogies front and back on the forwarder, a bogie at the back on the harvester
+    const rim = paint(0x2e2f31, { wear: 1, extra: { metalness: 0.5 } }), wheels = [];
+    const zs = harv ? [2.2, 1.0, -2.6] : [3.0, 1.8, -2.2, -3.6];
+    for (const z of zs) for (const x of [-1.15, 1.15]) wheels.push(bigWheel(0.68, 0.6, rim, g, x, 0.68, z));
+    // the crane: in front of the harvester's cab, behind the forwarder's
+    const C = makeCrane(g, harv ? -0.8 : 0, harv ? 1.8 : 1.65, harv ? 3.0 : 1.05, paint0);
+    C.bx = harv ? -0.8 : 0;
+    let head = null, grip = null, bunk = null;
+    if (harv) {
+      // the felling head: a frame with feed rollers, delimbing knives and a saw bar
+      head = new T.Group(); C.tip.add(head); head.position.set(0, -0.55, 0);
+      box(0.9, 1.1, 0.55, paint0, 0, 0, 0, head); for (const sx of [-0.4, 0.4]) cyl(0.22, 0.4, dark, head, 'y', 10).position.set(sx, 0, 0.32);
+      box(0.08, 0.06, 0.9, chromeMat, 0, -0.55, 0.3, head);
+    } else {
+      // the grapple, and the bunk with its stakes behind the cab
+      grip = new T.Group(); C.tip.add(grip); grip.position.set(0, -0.45, 0);
+      box(0.36, 0.3, 0.36, paint0, 0, 0.25, 0, grip);
+      for (const sx of [-1, 1]) { const claw = box(0.08, 0.7, 0.5, frame, sx * 0.3, -0.15, 0, grip); claw.rotation.z = sx * 0.25; }
+      bunk = new T.Group(); bunk.position.set(0, 1.55, -2.6); g.add(bunk);
+      box(2.6, 0.12, 4.4, frame, 0, 0, 0, bunk);
+      for (const z of [-2.0, -0.7, 0.7, 2.0]) for (const sx of [-1.25, 1.25]) box(0.12, 1.8, 0.12, paint0, sx, 0.9, z, bunk);
+      box(2.6, 1.6, 0.1, frame, 0, 0.8, 2.2, bunk);                               // the load gate behind the crane
+    }
+    const interior = buildInterior(g, { eye: [0, cab.floor + 0.85, (cab.zF + cab.zB) / 2 + 0.05], cab, wheel: true, wheelR: 0.17, truck: true, stick: [0.45, cab.floor + 0.5, (cab.zF + cab.zB) / 2 + 0.1], stick2: [-0.45, cab.floor + 0.5, (cab.zF + cab.zB) / 2 + 0.1] });
+    scene.add(g);
+    return { kind: kind0, g, wheels, crane: C, head, grip, bunk, cab: interior, operator, glass, eye: [0, cab.floor + 0.85, (cab.zF + cab.zB) / 2 + 0.05],
+      x: 0, z: 0, y: 0, yaw: 0, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spots: [], task: null, load: [], wb: harv ? 4.2 : 5.4 };
+  }
+  let harv = null, fwd = null;
+  const fmPts = (Mc, x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); return [[x + s * 2.6, z + c * 2.6], [x, z], [x - s * 2.8, z - c * 2.8]]; };
+  // driving: steered like the trucks (fine for the speeds here); soft ground takes ruts, deeper with a load
+  function driveForest(Mc, key, inp, dt, act) {
+    const thr = act ? inp.fwd - inp.back : 0, busy = !!Mc.task;
+    if (thr && !busy) Mc.v += thr * (Mc.v * thr >= 0 ? 1.6 : 5) * dt; else Mc.v *= Math.max(0, 1 - dt * (busy ? 6 : 2));
+    Mc.v = capSpeed(Mc.v, -2.5, gearTop(key), dt);
+    if (Math.abs(Mc.v) < 0.03 && !thr) Mc.v = 0;
+    Mc.steer += ((act && !busy ? inp.left - inp.right : 0) * 0.6 - Mc.steer) * Math.min(1, dt * 3);
+    if (Mc.v !== 0) {
+      const ny = Mc.yaw + Mc.v * Math.tan(Mc.steer) / Mc.wb * dt, nx = Mc.x + Math.sin(ny) * Mc.v * dt, nz = Mc.z + Math.cos(ny) * Mc.v * dt;
+      const hitAt = (x, z, y) => fmPts(Mc, x, z, y).some(([a, b]) => obstacleHit(a, b, 1.25 * jamR(key), key));
+      const hit = hitAt(nx, nz, ny) && !hitAt(Mc.x, Mc.z, Mc.yaw); if (act) jamTick(key, hit, !!thr, dt);
+      if (hit) { thump(0.08); Mc.v *= -0.2; } else { Mc.x = nx; Mc.z = nz; Mc.yaw = ny; Mc.spin += Mc.v * dt / 0.68; }
+    }
+    const c = Math.cos(Mc.yaw), s = Math.sin(Mc.yaw);
+    const hc = [[-1.15, 2.2], [1.15, 2.2], [-1.15, -2.6], [1.15, -2.6]].map(([lx, lz]) => supportAt(Mc.x + c * lx + s * lz, Mc.z - s * lx + c * lz));
+    const k = Math.min(1, dt * 8);
+    Mc.y = lerp(Mc.y, (hc[0] + hc[1] + hc[2] + hc[3]) / 4, k);
+    Mc.pitch = lerp(Mc.pitch, Math.atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, 4.8), k);
+    Mc.roll = lerp(Mc.roll, Math.atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.3), k);
+    Mc.g.position.set(Mc.x, Mc.y, Mc.z); Mc.g.rotation.set(-Mc.pitch, Mc.yaw, Mc.roll);
+    for (const w of Mc.wheels) w.rotation.x = Mc.spin;
+    Mc.g.updateMatrixWorld(true);
+    Mc.spots = [[Mc.x - c * 1.15 - s * 2.6, Mc.z + s * 1.15 - c * 2.6, Mc.yaw], [Mc.x + c * 1.15 - s * 2.6, Mc.z - s * 1.15 - c * 2.6, Mc.yaw]];
+    // ruts: the wheels press into the soft forest floor and the mires (not the road or the landing)
+    if (Math.abs(Mc.v) > 0.2) {
+      const load = Mc.load ? Mc.load.reduce((a, L) => a + logVol(L), 0) : 0, inc = (0.0025 + load * 0.0004) * Math.abs(Mc.v) * dt * 8;
+      for (const [lx, lz] of [[-1.15, 2.2], [1.15, 2.2], [-1.15, -2.6], [1.15, -2.6]]) {
+        const px = Mc.x + c * lx + s * lz, pz = Mc.z - s * lx + c * lz, ci = Math.round((px + HALF) / CS), cj = Math.round((pz + HALF) / CS);
+        if (ci < 2 || cj < 2 || ci > N - 2 || cj > N - 2) continue;
+        for (const [o, f] of [[0, 1], [1, 0.6], [-1, 0.6], [ROW, 0.6], [-ROW, 0.6]]) {
+          const kk = cj * ROW + ci + o; if (kind[kk] !== 2 && kind[kk] !== 0) continue;
+          const cap = kind[kk] === 0 ? 0.4 : 0.28, y = Math.max(orig[kk] - cap, Math.min(h[kk], orig[kk] - Math.min(cap, (orig[kk] - h[kk]) + inc * f)));
+          if (y < h[kk]) { h[kk] = y; if (y < hMin[kk]) hMin[kk] = y; dist[kk] = 1; dirtyRow(kk); }
+        }
+      }
+    }
+    return Math.abs(thr);
+  }
+  // the harvester: B reaches for the nearest tree (marked ones first), fells it away from the machine and bucks it
+  function harvAction() {
+    const Mc = harv; if (Mc.task) return;
+    const C = Mc.crane, s = Math.sin(Mc.yaw), c = Math.cos(Mc.yaw), bx = Mc.x + s * C.bz + c * (C.bx || 0), bz = Mc.z + c * C.bz - s * (C.bx || 0);
+    let best = -1, bs = 1e9;
+    treesNear(bx, bz, 10, i => {
+      const dx = ft.x[i] - bx, dz = ft.z[i] - bz, r = Math.hypot(dx, dz); if (r < 2.4 || r > C.L1 + C.L2 - 0.6) return;
+      const ang = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - Mc.yaw), Math.cos(Math.atan2(dx, dz) - Mc.yaw))); if (ang > 1.9) return;
+      const Tk = fst.trakts.find(o => o.id === ft.mark[i]), score = r + ang * 2 - (Tk ? 6 : 0);
+      if (score < bs) { bs = score; best = i; }
+    });
+    if (best < 0) { toast('Inget träd inom kranens räckvidd', 1600); return; }
+    const Tk = traktOf(ft.x[best], ft.z[best]);
+    if (Tk && Tk.type === 'gallring' && ft.mark[best] !== Tk.id) toast('Omärkt träd i gallringen: bara om det är för stickvägen', 2600);
+    else if (!Tk && !fst.toldOutside) { fst.toldOutside = true; toast('Utanför traktgränsen: stockarna betalas inte', 2800); }
+    aimCrane(Mc, C, ft.x[best], edgeY(ft.x[best], ft.z[best]) + 0.7, ft.z[best]);
+    Mc.task = { phase: 'reach', tree: best, t: 0 };
+  }
+  function updateHarvTask(dt) {
+    const Mc = harv, T0 = Mc.task, C = Mc.crane;
+    if (!T0) { stepCrane(C, dt, 0.6); return; }
+    T0.t += dt;
+    if (T0.phase === 'reach') { if (stepCrane(C, dt, 1.4) || T0.t > 2.5) { T0.phase = 'fell'; T0.t = 0; startFall(T0); sfxSaw(); } }
+    else if (T0.phase === 'fell') {
+      const f = Math.min(1, T0.t / 1.4), e = f * f; T0.fall.rotation.set(0, 0, 0); T0.fall.rotateOnAxis(T0.axis, e * Math.PI / 2 * 0.97);
+      if (f >= 1) { scene.remove(T0.fall); thump(0.14); haptic('medium'); T0.phase = 'buck'; T0.t = 0; }
+    } else if (T0.phase === 'buck') {
+      if (T0.t > 0.6) {
+        const i = T0.tree, Tk = fst.trakts.find(o => o.id === ft.mark[i]) || traktOf(ft.x[i], ft.z[i]);
+        // a tree from inside a cutting area pays (strip-road trees in a thinning too); one from outside doesn't
+        const logs = buckStem(i, T0.yaw, Tk ? Tk.id : 0);
+        const t = logs.filter(L => L.kind === 0).length, m = logs.length - t, v = logs.reduce((a, L) => a + logVol(L), 0);
+        fst.felled++;
+        toast(`${t ? `${t} timmer` : ''}${t && m ? ' · ' : ''}${m ? `${m} massaved` : ''} · ${v.toFixed(2)} m³`, 1600);
+        Mc.task = null; C.tReach = 4.5; C.tHy = 0.4;
+      }
+    }
+  }
+  function startFall(T0) {
+    const i = T0.tree, sp = ft.sp[i], g = new T.Group(), parts = FT_PARTS[sp](), mats0 = ftMeshes.get(ft.tile[i]);
+    for (let pi = 0; pi < parts.length; pi++) { const m = new T.Mesh(parts[pi], mats0[pi].material); if (pi) m.material = mats0[pi].material.clone(), m.material.color.setHex(sp === 2 ? 0x8fb35a : 0x2f5a2e); m.castShadow = true; g.add(m); }
+    treeMatrix(i).decompose(g.position, g.quaternion, g.scale); g.quaternion.identity();
+    const pivot = new T.Group(); pivot.position.copy(g.position); g.position.set(0, 0, 0); pivot.add(g); scene.add(pivot);
+    // away from the machine
+    const yaw = Math.atan2(ft.x[i] - harv.x, ft.z[i] - harv.z); T0.yaw = yaw;
+    T0.axis = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)); T0.fall = pivot;
+    ft.alive[i] = 0; hideTree(i); addStump(i); refreshRings();
+  }
+  // the forwarder: B picks up a bundle of logs within reach and lays it on the bunk; at the landing it unloads
+  const FWD_CAP = 14;
+  const fwdLoadVol = () => fwd.load.reduce((a, L) => a + logVol(L), 0);
+  const atLanding = Mc => Mc.x > LANDING.x0 - 6 && Mc.x < LANDING.x1 + 6 && Mc.z > LANDING.z0 - 6 && Mc.z < LANDING.z1 + 6;
+  function fwdAction() {
+    const Mc = fwd; if (Mc.task) return;
+    const C = Mc.crane, s = Math.sin(Mc.yaw), c = Math.cos(Mc.yaw), bx = Mc.x + s * C.bz + c * (C.bx || 0), bz = Mc.z + c * C.bz - s * (C.bx || 0);
+    if (Mc.load.length && atLanding(Mc)) {
+      // unload one kind at a time onto its pile
+      const k0 = Mc.load[Mc.load.length - 1].kind, P = FPILES[k0], bundle = Mc.load.filter(L => L.kind === k0).slice(-8);
+      const px = P.x + Math.cos(P.yaw) * 0, pz = P.z;
+      if (Math.hypot(px - bx, pz - bz) > C.L1 + C.L2 - 0.3) { toast(`Kör närmare ${k0 ? 'massavedshögen' : 'timmerhögen'} på avlägget`, 2000); return; }
+      aimCrane(Mc, C, Mc.x - s * 2.6, Mc.y + 2.6, Mc.z - c * 2.6);
+      Mc.task = { phase: 'toBunk', bundle, unload: true, pile: P, t: 0 };
+      return;
+    }
+    if (fwdLoadVol() >= FWD_CAP) { toast('Lasset är fullt: kör till avlägget', 2000); return; }
+    let best = null, bd = 1e9;
+    for (const L of FLOGS) if (L.state === 0) { const d = Math.hypot(L.x - bx, L.z - bz); if (d > 2.2 && d < C.L1 + C.L2 - 0.5 && d < bd) { bd = d; best = L; } }
+    if (!best) { toast(Mc.load.length ? 'Inga stockar inom räckvidd' : 'Inga stockar inom räckvidd: kör fram till ett hygge med stockar', 2000); return; }
+    let vol = 0; const bundle = [];
+    for (const L of FLOGS.filter(L => L.state === 0 && Math.hypot(L.x - best.x, L.z - best.z) < 2.2).sort((a, b) => (a.kind === best.kind ? 0 : 1) - (b.kind === best.kind ? 0 : 1))) {
+      if (bundle.length >= 8 || vol + logVol(L) > 1.6 || fwdLoadVol() + vol + logVol(L) > FWD_CAP) break; bundle.push(L); vol += logVol(L);
+    }
+    aimCrane(Mc, C, best.x, heightAt(best.x, best.z) + 0.6, best.z);
+    Mc.task = { phase: 'reach', bundle, t: 0 };
+  }
+  function bunkMatrix(Mc, n, L) {
+    // logs lie along the bunk in rows of six, layer on layer
+    const row = n % 6, layer = Math.floor(n / 6);
+    _fp4.set((row - 2.5) * 0.38, 0.25 + layer * 0.34 + L.dia / 2, 0).applyMatrix4(Mc.bunk.matrixWorld);
+    _fq4.setFromRotationMatrix(Mc.bunk.matrixWorld);
+    return _fm4.compose(_fp4, _fq4, _fs4.set(L.dia, L.dia, L.len));
+  }
+  function pileMatrix(P, n, L) {
+    const per = 14, row = n % per, layer = Math.floor(n / per), c = Math.cos(P.yaw), s = Math.sin(P.yaw), off = (row - per / 2 + 0.5) * 0.4;
+    const x = P.x + c * off, z = P.z - s * off;
+    return _fm4.compose(_fp4.set(x, heightAt(P.x, P.z) + 0.2 + layer * 0.36 + L.dia / 2, z), _fq4.setFromAxisAngle(_fup, P.yaw), _fs4.set(L.dia, L.dia, L.len));
+  }
+  function updateFwdTask(dt) {
+    const Mc = fwd, T0 = Mc.task, C = Mc.crane;
+    // whatever is on the bunk rides with it; a bundle in the grapple hangs from it
+    Mc.load.forEach((L, n) => setLogMatrix(L, bunkMatrix(Mc, n, L)));
+    if (T0 && T0.held) { craneHeadWorld(C, _v); T0.held.forEach((L, n) => setLogMatrix(L, _fm4.compose(_fp4.set(_v.x + (n % 4 - 1.5) * 0.25, _v.y - 0.6 - Math.floor(n / 4) * 0.3, _v.z), _fq4.setFromAxisAngle(_fup, Mc.yaw + C.slew), _fs4.set(L.dia, L.dia, L.len)))); }
+    if (Mc.load.length || (T0 && T0.held)) flogMesh.instanceMatrix.needsUpdate = true;
+    if (!T0) { stepCrane(C, dt, 0.6); return; }
+    T0.t += dt;
+    if (T0.phase === 'reach') {
+      if (stepCrane(C, dt, 1.4) || T0.t > 2.5) { T0.held = T0.bundle; for (const L of T0.held) L.state = 1; thump(0.08); T0.phase = 'lift'; T0.t = 0; aimCrane(Mc, C, Mc.x - Math.sin(Mc.yaw) * 2.6, Mc.y + 3.6, Mc.z - Math.cos(Mc.yaw) * 2.6); }
+    } else if (T0.phase === 'lift') {
+      if (stepCrane(C, dt, 1.2) || T0.t > 2.5) { for (const L of T0.held) { L.state = 2; Mc.load.push(L); } T0.held = null; thump(0.1); Mc.task = null; C.tReach = 3; C.tHy = 0.8; }
+    } else if (T0.phase === 'toBunk') {
+      if (stepCrane(C, dt, 1.4) || T0.t > 2.2) {
+        T0.held = T0.bundle; Mc.load = Mc.load.filter(L => !T0.held.includes(L)); for (const L of T0.held) L.state = 1;
+        T0.phase = 'toPile'; T0.t = 0; aimCrane(Mc, C, T0.pile.x, heightAt(T0.pile.x, T0.pile.z) + 1.4 + T0.pile.n / 14 * 0.36, T0.pile.z);
+      }
+    } else if (T0.phase === 'toPile') {
+      if (stepCrane(C, dt, 1.2) || T0.t > 2.5) {
+        let pay = 0, vol = 0;
+        for (const L of T0.held) { L.state = 3; setLogMatrix(L, pileMatrix(T0.pile, T0.pile.n++, L)); vol += logVol(L); fst.delivered[L.kind] += logVol(L); if (L.trakt) pay += logVol(L) * LOG_PRICE[L.kind]; }
+        pay = Math.round(pay / 10) * 10; if (pay > 0) { addMoney(pay); fst.earned += pay; }
+        flogMesh.instanceMatrix.needsUpdate = true; thump(0.12);
+        toast(`${vol.toFixed(2)} m³ ${LOG_NAME[T0.pile.kind]} på avlägget${pay ? ` · +${kr(pay)}` : ' · utanför trakt, ingen betalning'}`, 2200);
+        T0.held = null; Mc.task = null; C.tReach = 3; C.tHy = 0.8;
+      }
+    }
+  }
+  function sfxSaw() { try { clang(0.4); } catch (_) {} }
+  // both machines each frame; the one you drive gets the input, and its crane can be swung and reached by hand
+  function updateForestMachine(Mc, key, inp, dt, act) {
+    const thr = driveForest(Mc, key, inp, dt, act), C = Mc.crane;
+    if (act && !Mc.task) { C.tSlew += (inp.curl - inp.dump) * 1.2 * dt; C.tReach = clamp(C.tReach + (inp.up - inp.down) * 4 * dt, 2.2, C.L1 + C.L2 - 0.4); C.tHy = clamp(C.tHy + (inp.stickOut - inp.stickIn) * 2 * dt, -2.5, 2.5); }
+    if (key === 'harv') updateHarvTask(dt); else updateFwdTask(dt);
+    // the column's hydraulic ram, from the frame to the boom
+    C.boom.updateMatrixWorld(true); C.ram.set(_ga.set(C.bx || 0, 1.0, C.bz - 0.6).applyMatrix4(Mc.g.matrixWorld), _gb.set(0, -0.1, 1.4).applyMatrix4(C.boom.matrixWorld));
+    return thr;
+  }
+  // landing piles, sign, and the turning place's reflector posts
+  function buildLanding() {
+    const wood = std({ color: 0x6b5a45 }), y = heightAt(46, 104);
+    const s0 = new T.Group(); s0.position.set(LANDING.x0 - 2, heightAt(LANDING.x0 - 2, 102), 102); s0.rotation.y = -Math.PI / 2; scene.add(s0);
+    for (const ox of [-1.3, 1.3]) box(0.12, 2.8, 0.12, wood, ox, 1.4, 0, s0);
+    const tex = pitSign([['AVLÄGG', 90, 0.38], ['Timmer · Massaved', 46, 0.76]], 3.0, 1.1, '#2f4a3a', '#f3efe4');
+    const b0 = new T.Mesh(new T.BoxGeometry(3.0, 1.1, 0.08), [wood, wood, wood, wood, std({ map: tex }), wood]); b0.position.set(0, 2.3, 0.06); s0.add(b0);
+    for (const P of FPILES) { const g0 = box(6, 0.16, 5.6, wood, P.x, heightAt(P.x, P.z) + 0.08, P.z); g0.castShadow = false; for (const sx of [-2.4, 2.4]) box(0.24, 0.24, 5.6, wood, P.x + sx, heightAt(P.x, P.z) + 0.2, P.z); }
+    void y;
+  }
+  // the land past the map edge, the public road in the south
+  function buildForestSkirt() {
+    const grid = (ext, stp, hole) => {
+      const n = Math.round(2 * ext / stp), pos = [], col = [], ix = [];
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = -ext + i * stp, z = -ext + j * stp; pos.push(x, edgeY(x, z) - 0.03 - Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - HALF) * 0.004, z); const v = lin(0.32 + 0.05 * Math.sin(x * 0.37) * Math.cos(z * 0.29)); col.push(v, v * 1.12, v * 0.7); }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x0 = -ext + i * stp, z0 = -ext + j * stp; if (x0 >= -hole - 1e-6 && x0 + stp <= hole + 1e-6 && z0 >= -hole - 1e-6 && z0 + stp <= hole + 1e-6) continue; const a = j * (n + 1) + i; ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals();
+      const m = new T.Mesh(g, std({ vertexColors: true, roughness: 0.95 })); m.receiveShadow = true; scene.add(m);
+    };
+    grid(HALF + 35, 1, HALF); grid(400, 10, HALF + 35);
+    const rg = new T.PlaneGeometry(800, 7); rg.rotateX(-Math.PI / 2); const r = new T.Mesh(rg, std({ color: 0x3a3c3e, roughness: 0.9 })); r.position.set(0, edgeY(40, HALF) + 0.06, HALF + 26); r.receiveShadow = true; scene.add(r);
+    const fr = new T.PlaneGeometry(5, 30); fr.rotateX(-Math.PI / 2); const f = new T.Mesh(fr, std({ color: 0x9a8a72, roughness: 0.95 })); f.position.set(41, edgeY(40, HALF) + 0.05, HALF + 12); scene.add(f);
+  }
+  const FHOME = { harv: { x: 52, z: 117, yaw: -Math.PI / 2 }, fwd: { x: 40, z: 112, yaw: Math.PI } };
+  function buildForest() {
+    layoutForest();
+    buildLogMesh();
+    buildForestTrees(); buildLanding(); buildForestSkirt();
+    harv = buildForestMachine('harv'); fwd = buildForestMachine('fwd');
+    for (const [Mc, k] of [[harv, 'harv'], [fwd, 'fwd']]) { Object.assign(Mc, FHOME[k]); Mc.y = heightAt(Mc.x, Mc.z); poseCrane(Mc.crane); }
+    buildRain(); buildSnowfall();
+    tuftMat.color.setRGB(0.5, 0.88, 0.38);
+  }
+  function fstSave() {
+    const logs = FLOGS.map(L => [+L.x.toFixed(2), +L.z.toFixed(2), +L.yaw.toFixed(3), L.len, +L.dia.toFixed(3), L.kind, L.trakt, L.state === 1 ? 0 : L.state]);
+    return { felled: Array.from(ft.alive).map(a => a ? 0 : 1).join(''), marks: Array.from(ft.mark).reduce((o, m, i) => { if (m) o.push(i, m); return o; }, []), logs, bunk: fwd.load.map(L => L.i),
+      piles: FPILES.map(P => P.n), trakts: fst.trakts.map(Tk => ({ ...Tk, tag: undefined })), nextId: fst.nextId, earned: fst.earned, delivered: fst.delivered, felledN: fst.felled,
+      harv: { x: harv.x, z: harv.z, yaw: harv.yaw }, fwd: { x: fwd.x, z: fwd.z, yaw: fwd.yaw } };
+  }
+  function fstLoad(d) {
+    if (d.felled) for (let i = 0; i < ft.n && i < d.felled.length; i++) ft.alive[i] = d.felled[i] === '1' ? 0 : 1;
+    ft.mark.fill(0); for (let q = 0; q + 1 < (d.marks || []).length; q += 2) ft.mark[d.marks[q]] = d.marks[q + 1];
+    Object.assign(fst, { trakts: d.trakts || [], nextId: d.nextId || 1, earned: d.earned || 0, delivered: d.delivered || [0, 0], felled: d.felledN || 0 });
+    for (const [Mc, k] of [[harv, 'harv'], [fwd, 'fwd']]) if (d[k]) { Object.assign(Mc, d[k]); Mc.y = heightAt(Mc.x, Mc.z); }
+    FPILES.forEach(P => { P.n = 0; });
+    for (const [x, z, yaw, len, dia, kind0, trakt, state] of d.logs || []) { const L = newLog(x, z, yaw, len, dia, kind0, trakt); if (!L) break; L.state = state; if (state === 3) setLogMatrix(L, pileMatrix(FPILES[kind0], FPILES[kind0].n++, L)); }
+    fwd.load = (d.bunk || []).map(i => FLOGS[i]).filter(Boolean); for (const L of fwd.load) L.state = 2;
+    flogMesh.instanceMatrix.needsUpdate = true;
+    // rebuild what shows: felled trees hidden with stumps, the paint rings
+    stumps = 0; for (let i = 0; i < ft.n; i++) if (!ft.alive[i]) { hideTree(i); addStump(i); }
+    refreshRings();
+  }
+  function forestStart() { if (!fst.trakts.length) { postTrakt('slutavverkning'); postTrakt('gallring'); refreshRings(); } }
+  function updateForest(dt) { updateTrakts(dt); }
+
   function buildCarTrailer() {
     const g = new T.Group(); scene.add(g);
     const car = makeCar(0x8a9aa6, Math.random() < 0.5, false); car.position.z = 1.7; g.add(car);
@@ -2795,7 +3331,7 @@ function boot(SCN, bootData, opts = {}) {
     { name: 'Natt', hs: 0x5e6c94, hg: 0x2a241c, hi: 0.26, sc: 0xa4b4ff, si: 0.14, fog: 0x1f2533, fn: 40, ff: 180, exp: 1.1, top: 0x0a0f1d, hor: 0x2a3348, lamp: 0, glow: 0, head: 0.85, bea: 1 },
   ];
   // Granbacka's air is greener and clearer than the dusty pit's, and reaches across the whole map
-  if (RURAL) Object.assign(TIMES[0], { hg: 0x5d6b45, fog: 0xd3dbd5, fn: 80, ff: 320, top: 0x86afd4, hor: 0xe4ece9 });
+  if (RURAL || FOREST) Object.assign(TIMES[0], { hg: 0x5d6b45, fog: 0xd3dbd5, fn: 80, ff: 320, top: 0x86afd4, hor: 0xe4ece9 });
   let timeIdx = SNOW ? clamp(+SET.time || 0, 0, 2) : 0, lampScale = 1, skylineMat = null, skyGeo = null, lampGlowMat = null, lampConeMat = null;
   const headlights = []; let beaconScale = 1;
   function paintSky(topHex, horHex, geo = skyGeo, radius = 450) {
@@ -2890,8 +3426,8 @@ function boot(SCN, bootData, opts = {}) {
   // outer meadow + road continuation
   {
     const g = new T.PlaneGeometry(700, 700); g.rotateX(-Math.PI / 2);
-    const m = new T.Mesh(g, std({ color: RURAL ? 0x5f7a3e : 0xd0ab62 }));
-    m.position.y = RURAL ? -9 : -1.5; m.receiveShadow = true; scene.add(m); // well under the land round the pit (Granbacka's hollows dip lower), so the two never flicker
+    const m = new T.Mesh(g, std({ color: RURAL || FOREST ? 0x4f6a36 : 0xd0ab62 }));
+    m.position.y = RURAL || FOREST ? -9 : -1.5; m.receiveShadow = true; scene.add(m); // well under the land round the pit (Granbacka's hollows dip lower), so the two never flicker
     if (false) for (const sx of [-1, 1]) {
       const rg = new T.PlaneGeometry(320, 3.6); rg.rotateX(-Math.PI / 2);
       const r = new T.Mesh(rg, std({ color: 0x9d8d74 }));
@@ -2986,8 +3522,8 @@ function boot(SCN, bootData, opts = {}) {
           if (depth > 0.06) { r = lerp(r, 0.9, 0.45); g = lerp(g, 0.3, 0.45); b = lerp(b, 0.25, 0.45); }
           else { r = lerp(r, 0.35, 0.45); g = lerp(g, 0.75, 0.45); b = lerp(b, 0.35, 0.45); }
         }
-      } else if (RURAL) {
-        // Granbacka: gravel roads, grass and forest floor in the season's colours, loose gravel on top, and the
+      } else if (RURAL || FOREST) {
+        // Granbacka (and Skogsskiftet): gravel roads, grass and forest floor in the season's colours, loose gravel on top, and the
         // dips below the built surface (potholes, ruts) dark and muddy, holding water after rain
         const kd = kind[k], sp = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5, si = seasonIx(), S = SEASONS[si];
         if (kd === 4) { r = 0.3 + 0.04 * n; g = 0.3 + 0.03 * n; b = 0.24; }
@@ -3018,7 +3554,7 @@ function boot(SCN, bootData, opts = {}) {
           r = lerp(r, Mt.col[0] * gr, t); g = lerp(g, Mt.col[1] * gr, t); b = lerp(b, Mt.col[2] * gr, t);
         }
         const low = orig[k] - h[k];
-        if (kd === 1 && low > 0.03) {
+        if ((kd === 1 || (FOREST && (kd === 2 || kd === 0))) && low > 0.03) {
           const t = clamp((low - 0.03) / 0.08, 0, 1);
           r = lerp(r, 0.38, 0.6 * t); g = lerp(g, 0.32, 0.6 * t); b = lerp(b, 0.25, 0.6 * t);
           if (weather.wet > 0.3 && low > 0.06 && si !== 3) { const w = clamp((weather.wet - 0.3) * 2, 0, 1) * clamp((low - 0.06) / 0.05, 0, 1); r = lerp(r, 0.32, w); g = lerp(g, 0.38, w); b = lerp(b, 0.42, w); }
@@ -3101,7 +3637,7 @@ function boot(SCN, bootData, opts = {}) {
   let tufts, tuftHead, tuftNext, tuftDirty = false;
   const ZERO = new T.Matrix4().makeScale(0, 0, 0);
   function buildTufts() {
-    const COUNT = RURAL ? (MOBILE ? 14000 : 45000) : MOBILE ? 3500 : 9000;
+    const COUNT = RURAL ? (MOBILE ? 14000 : 45000) : FOREST ? (MOBILE ? 5000 : 14000) : MOBILE ? 3500 : 9000;
     tufts = new T.InstancedMesh(tuftGeometry(7, 0.55), tuftMat, COUNT);
     tufts.receiveShadow = true;
     tuftHead = new Int32Array(NV).fill(-1); tuftNext = new Int32Array(COUNT).fill(-1);
@@ -4344,7 +4880,7 @@ function boot(SCN, bootData, opts = {}) {
   const _fm = new T.Matrix4(), _fq = new T.Quaternion(), _fs = new T.Vector3(1, 1, 1), _fp = new T.Vector3();
   function updateInterior(dt) {
     const inCab = camMode === 'cab';
-    for (const [m, key] of [[loader, 'loader'], [exc, 'exc'], [saltTruck, 'salt'], [lorry, 'lorry']]) {
+    for (const [m, key] of [[loader, 'loader'], [exc, 'exc'], [saltTruck, 'salt'], [lorry, 'lorry'], [harv, 'harv'], [fwd, 'fwd']]) {
       if (!m || !m.cab) continue;
       const on = inCab && active === key;
       m.cab.g.visible = on;
@@ -4363,7 +4899,7 @@ function boot(SCN, bootData, opts = {}) {
     if (cab.spreadLamp && active === 'lorry') cab.spreadLamp.material.color.setHex(lorry.sprLamp.material.color.getHex());
     else if (cab.spreadLamp && saltTruck) cab.spreadLamp.material.color.setHex(!saltTruck.on ? 0x3a3a3a : saltTruck.v > 0.8 && saltTruck.tank > 0 ? 0x5bd16c : 0xffb347);
     // seen from the seat (looking at the wheel's back face), turning left must read as counter-clockwise
-    if (cab.wheel) cab.wheel.userData.spin.rotation.z = -(active === 'loader' ? loader.phi * 3.2 : (active === 'lorry' ? lorry.steer : saltTruck ? saltTruck.steer : 0) * 7);
+    if (cab.wheel) cab.wheel.userData.spin.rotation.z = -(active === 'loader' ? loader.phi * 3.2 : (FM() ? FM().steer : active === 'lorry' ? lorry.steer : saltTruck ? saltTruck.steer : 0) * 7);
     if (cab.stick) { cab.stick.rotation.x = lerp(cab.stick.rotation.x, ((i.down - i.up) || (i.fwd - i.back) * (active === 'salt' || active === 'lorry' ? 1 : 0)) * 0.35, 0.3); cab.stick.rotation.z = lerp(cab.stick.rotation.z, (i.curl - i.dump) * 0.35, 0.3); }
     if (cab.stick2) { cab.stick2.rotation.x = lerp(cab.stick2.rotation.x, (i.stickIn - i.stickOut) * 0.35, 0.3); cab.stick2.rotation.z = lerp(cab.stick2.rotation.z, (i.swingL - i.swingR) * 0.35, 0.3); }
     // in the snow the wiper sweeps and clears the flakes that have settled on the glass
@@ -4883,7 +5419,7 @@ function boot(SCN, bootData, opts = {}) {
     }
     return c;
   }
-  const EXC_HOME = RURAL ? { x: 58.5, z: -36, yaw: Math.PI } : !SNOW ? { x: -32, z: -40, yaw: Math.PI } : (() => { const a = TLEN / 2, side = TRENCH.half + 3.6; return { x: TRENCH.x0 + TDX * a + TDZ * side, z: TRENCH.z0 + TDZ * a - TDX * side, yaw: Math.atan2(-TDZ, TDX) }; })();
+  const EXC_HOME = FOREST ? { x: 34, z: 127, yaw: Math.PI / 2 } : RURAL ? { x: 58.5, z: -36, yaw: Math.PI } : !SNOW ? { x: -32, z: -40, yaw: Math.PI } : (() => { const a = TLEN / 2, side = TRENCH.half + 3.6; return { x: TRENCH.x0 + TDX * a + TDZ * side, z: TRENCH.z0 + TDZ * a - TDX * side, yaw: Math.atan2(-TDZ, TDX) }; })();
   let exc;
   function buildExcavator() {
     const g = new T.Group(); g.rotation.order = 'YXZ';
@@ -6595,6 +7131,8 @@ function boot(SCN, bootData, opts = {}) {
     if (self !== 'exc' && exc) for (const [a, b] of excPts(exc.x, exc.z, exc.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.6) ** 2) return true;
     if (!SNOW && pitHit(px, pz, r)) return true;
     if (RURAL && ruralHit(px, pz, r)) return true;
+    if (FOREST && forestHit(px, pz, r)) return true;
+    if (harv) for (const [Mc, key] of [[harv, 'harv'], [fwd, 'fwd']]) if (self !== key) for (const [a, b] of fmPts(Mc, Mc.x, Mc.z, Mc.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.3) ** 2) return true;
     const lim = HALF - 3;
     return Math.abs(px) > lim || Math.abs(pz) > lim;
   }
@@ -6837,18 +7375,19 @@ function boot(SCN, bootData, opts = {}) {
   // ---------------- camera ----------------
   let active = 'loader';
   // gears: each machine keeps its own; gear 3 is the original top speed, 4 is a bit quicker
-  const GEARS = { loader: [1.8, 3.2, 5.5, 7.5], exc: [0.6, 1.1, 1.8, 2.4], salt: [3.5, 6.5, 10, 14], blower: [1.0, 1.8, 2.8, 4.2], lorry: [3.5, 6.5, 10, 14] };
+  const GEARS = { loader: [1.8, 3.2, 5.5, 7.5], exc: [0.6, 1.1, 1.8, 2.4], salt: [3.5, 6.5, 10, 14], blower: [1.0, 1.8, 2.8, 4.2], lorry: [3.5, 6.5, 10, 14], harv: [1.2, 2.4, 3.8, 5.5], fwd: [1.5, 3, 4.8, 7] };
   if (UP('turbo')) for (const m of ['loader', 'salt', 'blower', 'lorry']) GEARS[m] = GEARS[m].map(v => v * 1.2); // the engine tune
-  const gearOf = { loader: 3, exc: 3, salt: 3, blower: 2, lorry: 3 };
+  const gearOf = { loader: 3, exc: 3, salt: 3, blower: 2, lorry: 3, harv: 2, fwd: 2 };
   const gearTop = m => GEARS[m][gearOf[m] - 1];
   // over the gear's top speed (after a downshift) the engine brakes you down instead of snapping
   const capSpeed = (v, lo, hi, dt) => v > hi ? Math.max(hi, v - 4 * dt) : v < lo ? Math.min(lo, v + 4 * dt) : v;
-  const M = () => active === 'loader' ? loader : active === 'salt' ? saltTruck : active === 'lorry' ? lorry : active === 'blower' ? blower : exc;
+  const M = () => active === 'loader' ? loader : active === 'salt' ? saltTruck : active === 'lorry' ? lorry : active === 'blower' ? blower : active === 'harv' ? harv : active === 'fwd' ? fwd : exc;
+  const FM = () => active === 'harv' ? harv : active === 'fwd' ? fwd : null; // a forest machine, when that is what you drive
   let camMode = 'chase', camOff = 0.5, camPitch = 0.62, camDist = 15, lookYaw = 0, lookPitch = 0;
   let camYaw = null;
   function updateCamera(dt) {
     const isL = active === 'loader', isS = active === 'salt' || active === 'lorry', isB = active === 'blower', P = M(), TK = active === 'lorry' ? lorry : saltTruck; // the lorry's cab is the salt truck's
-    const followYaw = isL ? loader.tR + loader.phi * 0.5 : isS ? TK.yaw : isB ? blower.yaw : exc.yaw + exc.sw;
+    const FMc = FM(), followYaw = FMc ? FMc.yaw : isL ? loader.tR + loader.phi * 0.5 : isS ? TK.yaw : isB ? blower.yaw : exc.yaw + exc.sw;
     if (camMode === 'chase') {
       const want = followYaw + Math.PI + camOff;
       if (camYaw === null) camYaw = want;
@@ -6864,9 +7403,10 @@ function boot(SCN, bootData, opts = {}) {
       if (isL) _v.set(0 + lean, 2.75, -0.45 + fwd).applyMatrix4(loader.g.matrixWorld);
       else if (isS) _v.set(0.5 + lean, 2.55, 2.45 + fwd).applyMatrix4(TK.g.matrixWorld);
       else if (isB) _v.set(0 + lean, 2.0, 0.1 + fwd).applyMatrix4(blower.g.matrixWorld);
+      else if (FMc) _v.set(FMc.eye[0] + lean, FMc.eye[1], FMc.eye[2] + fwd).applyMatrix4(FMc.g.matrixWorld);
       else _v.set(0.68 + lean, 1.95, 0.3 + fwd).applyMatrix4(exc.house.matrixWorld);
       camera.position.copy(_v);
-      const y = followYaw + lookYaw + lookKey, p = (isL ? -0.22 : isS ? -0.12 : isB ? -0.32 : -0.3) + lookPitch;
+      const y = followYaw + lookYaw + lookKey, p = (FMc ? -0.18 : isL ? -0.22 : isS ? -0.12 : isB ? -0.32 : -0.3) + lookPitch;
       camera.lookAt(_v.x + Math.sin(y) * Math.cos(p), _v.y + Math.sin(p), _v.z + Math.cos(y) * Math.cos(p));
     }
     sun.position.set(P.x + 16, 26, P.z + 10); sun.target.position.set(P.x, 0, P.z);
@@ -6889,9 +7429,9 @@ function boot(SCN, bootData, opts = {}) {
     const r = screen.getBoundingClientRect(), mw = Math.round(Math.min(260, r.width * 0.24)), mh = Math.round(mw / 1.6), top = 50, pad = 14;
     const isL = active === 'loader', isS = active === 'salt' || active === 'lorry', TK = active === 'lorry' ? lorry : saltTruck;
     // mirror mounts on each side of the cab, in the cab's own frame; [mount x, look-at x]
-    const isB = active === 'blower', frame = isL ? loader.g.matrixWorld : isS ? TK.g.matrixWorld : isB ? blower.g.matrixWorld : exc.house.matrixWorld;
-    const mounts = isL ? [[1.05, 3.0], [-1.05, -3.0]] : isS ? [[1.5, 3.4], [-1.5, -3.4]] : isB ? [[0.7, 3.0], [-0.7, -3.0]] : [[1.3, 3.2], [-0.45, -2.6]];
-    const my = isL ? 2.75 : isS ? 2.5 : isB ? 1.95 : 2.15, mz = isL ? -0.05 : isS ? 3.3 : isB ? 0.6 : 0.75;
+    const isB = active === 'blower', FMc = FM(), frame = FMc ? FMc.g.matrixWorld : isL ? loader.g.matrixWorld : isS ? TK.g.matrixWorld : isB ? blower.g.matrixWorld : exc.house.matrixWorld;
+    const mounts = FMc ? [[1.05, 3.0], [-1.05, -3.0]] : isL ? [[1.05, 3.0], [-1.05, -3.0]] : isS ? [[1.5, 3.4], [-1.5, -3.4]] : isB ? [[0.7, 3.0], [-0.7, -3.0]] : [[1.3, 3.2], [-0.45, -2.6]];
+    const my = FMc ? FMc.eye[1] : isL ? 2.75 : isS ? 2.5 : isB ? 1.95 : 2.15, mz = FMc ? FMc.eye[2] + 0.6 : isL ? -0.05 : isS ? 3.3 : isB ? 0.6 : 0.75;
     renderer.shadowMap.autoUpdate = false;
     mounts.forEach(([mx, lx], i) => {
       _mp.set(mx, my, mz).applyMatrix4(frame); _ml.set(lx, my - 0.9, mz - 14).applyMatrix4(frame);
@@ -7079,6 +7619,14 @@ function boot(SCN, bootData, opts = {}) {
     { id: 'rack', when: () => RURAL && active === 'loader' && Math.hypot(loader.x - RRACK.x, loader.z - RRACK.z) < 14,
       text: { key: 'Vid redskapsstället byter B redskap: ställ ner skopan, kör rakt fram till stora skopan eller plogbladet och tryck B igen', touch: 'Vid redskapsstället byter KONER-knappen redskap: ställ ner skopan, kör rakt fram till ett annat redskap och tryck igen', pad: 'Vid redskapsstället byter A redskap: ställ ner skopan, kör rakt fram till ett annat redskap och tryck A igen' },
       done: () => loader.toolKey !== 'bucket' },
+    { id: 'fell', when: () => FOREST && active === 'harv',
+      text: { key: 'Kör fram till trakten. B fäller och kapar närmaste träd inom kranens räckvidd; J / L svänger och I / K når ut med kranen', touch: 'Kör fram till trakten. FÄLL fäller och kapar närmaste träd inom kranens räckvidd', pad: 'Kör fram till trakten. A fäller och kapar närmaste träd inom kranens räckvidd' },
+      done: () => fst.felled > 0 },
+    { id: 'forward', when: () => FOREST && FLOGS.some(L => L.state === 0) && active !== 'fwd',
+      text: { key: 'X byter till skotaren, som hämtar stockarna till avlägget', touch: 'BYT tar dig till skotaren, som hämtar stockarna till avlägget', pad: 'Y byter till skotaren, som hämtar stockarna till avlägget' }, done: () => active === 'fwd' },
+    { id: 'grip', when: () => FOREST && active === 'fwd',
+      text: { key: 'B lyfter stockarna närmast kranen upp på lastet. På avlägget lastar B av dem i rätt hög', touch: 'GRIP lyfter stockarna närmast kranen upp på lastet. På avlägget lastar GRIP av dem', pad: 'A lyfter stockarna närmast kranen upp på lastet. På avlägget lastar A av dem' },
+      done: () => fst.delivered[0] + fst.delivered[1] > 0 },
     { id: 'hall', when: () => RURAL && rur.today.done > 0, text: { all: 'Klar för dagen? Parkera lastaren i maskinhallen' }, done: b => time - b.t > 9 },
     { id: 'customer', when: () => PIT && !pit.choose, text: { all: 'Varje kund väntar vid högen de vill ha: leta efter den gröna ringen på kartan' }, done: b => time - b.t > 8 },
     { id: 'stock', when: () => PIT && !pit.choose, text: { all: 'Fyll på lagret: gräv naturgrus i brytväggen med grävmaskinen och tippa det i krossen (söder) eller sorteringsverket (väster)' }, done: b => time - b.t > 9 },
@@ -7129,6 +7677,10 @@ function boot(SCN, bootData, opts = {}) {
       const B = blower, deg = Math.round(B.chuteA * 57.3); $fillLbl.textContent = 'Snöslunga';
       $fillTxt.textContent = `${B.on ? 'PÅ' : 'AV'} · utkast ${Math.abs(deg) < 20 ? 'framåt' : Math.abs(deg) > 160 ? 'bakåt' : `${Math.abs(deg)}° ${deg > 0 ? 'vänster' : 'höger'}`}`;
       $fillBar.style.width = (clamp(B.buf / 0.7, 0, 1) * 100).toFixed(0) + '%';
+    } else if (FM()) {
+      const Mc = FM(), T0 = Mc.task;
+      if (active === 'harv') { $fillLbl.textContent = 'Skördaraggregat'; $fillTxt.textContent = !T0 ? `kran ${Mc.crane.reach.toFixed(1)} m` : T0.phase === 'reach' ? 'griper' : T0.phase === 'fell' ? 'fäller' : 'kvistar och kapar'; $fillBar.style.width = (clamp(Mc.crane.reach / 9.5, 0, 1) * 100).toFixed(0) + '%'; }
+      else { const v = fwdLoadVol(); $fillLbl.textContent = 'Lasset'; $fillTxt.textContent = `${v.toFixed(1)} / ${FWD_CAP} m³ · ${Mc.load.length} stockar`; $fillBar.style.width = (v / FWD_CAP * 100).toFixed(0) + '%'; }
     } else if (active === 'lorry') {
       const Lo = lorry, f = lorryFill(), tip = Math.round(-Lo.bed.rotation.x * 57.3);
       $fillLbl.textContent = 'Flaket';
@@ -7159,6 +7711,16 @@ function boot(SCN, bootData, opts = {}) {
       }
       $trench.textContent = riverVol.toFixed(1) + ' m³';
       $moved.textContent = offStreets.toFixed(1) + ' m³';
+      return;
+    }
+    if (FOREST) {
+      const P0 = M(), Tk = fst.trakts.slice().sort((a, b) => Math.hypot(a.x - P0.x, a.z - P0.z) - Math.hypot(b.x - P0.x, b.z - P0.z))[0];
+      $grade.textContent = Tk ? traktName(Tk) : '—';
+      $trench.textContent = Tk ? `${Tk.total - (Tk.left ?? Tk.total)} / ${Tk.total} träd · ${(Tk.inWood || 0).toFixed(1)} m³ i skogen` : '—';
+      $loads.textContent = `${fst.delivered[0].toFixed(1)} m³ timmer · ${fst.delivered[1].toFixed(1)} m³ massa`;
+      $moved.textContent = kr(fst.earned);
+      if ($pitDay) $pitDay.textContent = 'Skogsskiftet'; if ($pitClock) $pitClock.textContent = `${fst.felled} fällda · ${WX[weather.kind].n}`;
+      forestCard();
       return;
     }
     if (RURAL) {
@@ -7216,6 +7778,14 @@ function boot(SCN, bootData, opts = {}) {
     const max = matchMedia('(max-height: 460px)').matches ? 2 : 5, more = list.length - max;
     $jobs.innerHTML = '<b>Jobb</b>' + list.slice(0, max).map(J => `<div><span>${esc(jobName(J))}</span><em>${kr(J.pay)} · ${Math.round(J.prog * 100)}% · ${jobNext(J)}</em><i>${Math.round(Math.hypot(J.x - loader.x, J.z - loader.z))} m</i></div>`).join('')
       + (more > 0 ? `<div><em>+${more} till på kartan</em></div>` : '');
+  }
+  // Skogsskiftet's list of cutting areas, nearest first: trees left, wood still in the forest
+  let $trakts = null;
+  function forestCard() {
+    if (!$trakts) { $trakts = document.createElement('div'); $trakts.className = 'postit'; screen.querySelector('.hud').appendChild($trakts); }
+    $trakts.hidden = !stockOpen || bigMapOpen || !fst.trakts.length; if ($trakts.hidden) return;
+    const P0 = M(), list = fst.trakts.slice().sort((a, b) => Math.hypot(a.x - P0.x, a.z - P0.z) - Math.hypot(b.x - P0.x, b.z - P0.z));
+    $trakts.innerHTML = '<b>Trakter</b>' + list.map(Tk => `<div><span>${esc(traktName(Tk))}</span><em>${Tk.left ?? Tk.total} träd kvar · ${(Tk.inWood || 0).toFixed(1)} m³ i skogen</em><i>${Math.round(Math.hypot(Tk.x - P0.x, Tk.z - P0.z))} m</i></div>`).join('');
   }
   // A post-it on the screen listing the customers of the day in the order they reached their pile (those still
   // on their way at the bottom), with what they ordered and how far along the load is.
@@ -7290,6 +7860,13 @@ function boot(SCN, bootData, opts = {}) {
       $ptag.hidden = !pv;
       if (pv) $ptag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`;
     }
+    if (FOREST) for (const Tk of fst.trakts) {
+      if (!Tk.tag) continue;
+      _v.set(Tk.x, heightAt(Tk.x, Tk.z) + 8, Tk.z).project(camera);
+      const vv = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && Math.hypot(Tk.x - camera.position.x, Tk.z - camera.position.z) < 160;
+      Tk.tag.hidden = !vv;
+      if (vv) { Tk.tag.style.transform = `translate(${((_v.x + 1) / 2 * r.width).toFixed(0)}px, ${((1 - _v.y) / 2 * r.height).toFixed(0)}px) translate(-50%, -100%)`; const txt = `${traktName(Tk).toUpperCase()} · ${Tk.left ?? Tk.total} TRÄD KVAR`; if (Tk.tag.textContent !== txt) Tk.tag.textContent = txt; }
+    }
     if (RURAL) for (const J of rur.jobs) {
       // each job's tag hangs over the middle of its stretch
       _v.set(J.x, heightAt(J.x, J.z) + 3.2, J.z).project(camera);
@@ -7357,7 +7934,7 @@ function boot(SCN, bootData, opts = {}) {
       if (mark[k] === 7) return d > 0.05 ? [222, 232, 240] : [150, 196, 226];
       return d > 0.06 ? [230, 235, 240] : [155, 159, 152];
     }
-    if (RURAL) {
+    if (RURAL || FOREST) {
       const kd = kind[k], dep = h[k] - hMin[k], si = seasonIx();
       if (mat[k] && dep > 0.03) return [176, 162, 140];
       if (kd === 1) return orig[k] - h[k] > 0.03 ? [96, 76, 58] : [188, 168, 134];
@@ -7438,7 +8015,7 @@ function boot(SCN, bootData, opts = {}) {
   function drawMapScene(ctx, size, big) {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(mapBase, 0, 0, size, size);
-    const s = size / 340 * (SNOW ? 1 : RURAL ? 1.6 : 3.2); // icon scale
+    const s = size / 340 * (SNOW ? 1 : RURAL || FOREST ? 1.6 : 3.2); // icon scale
     const path = (P, close) => { ctx.beginPath(); for (let q = 0; q < P.length; q += 2) { const [px, py] = toMap(P[q], P[q + 1], size); if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py); } if (close) ctx.closePath(); };
     const label = (txt, x, z, px, col, weight = 600, halo = 'rgba(20,24,28,.85)') => {
       const [lx, ly] = toMap(x, z, size); ctx.font = `${weight} ${px}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -7505,6 +8082,20 @@ function boot(SCN, bootData, opts = {}) {
       if (saltTruck) drawMarker(ctx, saltTruck.x, saltTruck.z, saltTruck.yaw, size, active === 'salt' ? '#ff8a2a' : '#e8692c', s, active === 'salt' ? 'arrow' : 'box');
       if (blower) drawMarker(ctx, blower.x, blower.z, blower.yaw, size, active === 'blower' ? '#ff8a2a' : '#f0a24a', s * 0.7, active === 'blower' ? 'arrow' : 'box');
       for (const sg of signals) { const [px, py] = toMap(sg.node.x, sg.node.z, size), st0 = sigState(sg, 0); ctx.fillStyle = st0 === 'green' ? '#2ad16a' : st0 === 'yellow' ? '#ffb000' : '#ff3b2a'; ctx.beginPath(); ctx.arc(px, py, Math.max(1.5, 0.9 * s), 0, 6.3); ctx.fill(); }
+    } else if (FOREST) {
+      // cutting areas outlined, the landing and its piles, logs lying in the forest, the two machines
+      for (const Tk of fst.trakts) {
+        const c = Math.cos(Tk.yaw), sn = Math.sin(Tk.yaw), pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const lx = a * Tk.w / 2, lz = b * Tk.d / 2; return toMap(Tk.x + lx * c + lz * sn, Tk.z - lx * sn + lz * c, size); });
+        ctx.beginPath(); pts.forEach(([px, py], q) => q ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.closePath();
+        ctx.fillStyle = Tk.type === 'gallring' ? 'rgba(255,170,60,.18)' : 'rgba(255,90,40,.22)'; ctx.fill(); ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = Math.max(1.5, 0.5 * s); ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+        if (big) label(`${traktName(Tk)} · ${Tk.left ?? Tk.total} träd kvar`, Tk.x, Tk.z - Tk.d / 2 - 5, Math.max(11, size / 64), '#ffd2a8', 700);
+      }
+      { const [px, py] = toMap(LANDING.x0, LANDING.z0, size), [qx, qy] = toMap(LANDING.x1, LANDING.z1, size); ctx.strokeStyle = '#e9e6dc'; ctx.lineWidth = Math.max(1, 0.4 * s); ctx.strokeRect(px, py, qx - px, qy - py); }
+      ctx.fillStyle = '#c9a26a'; for (const L of FLOGS) if (L.state === 0) { const [px, py] = toMap(L.x, L.z, size); ctx.fillRect(px - 1, py - 1, 2, 2); }
+      for (const P of FPILES) { const [px, py] = toMap(P.x, P.z, size); ctx.fillStyle = P.kind ? '#d9c08a' : '#a8743c'; ctx.fillRect(px - 2.5 * s, py - 1.8 * s, 5 * s, 3.6 * s); }
+      if (big) { label('Avlägget', (LANDING.x0 + LANDING.x1) / 2, LANDING.z0 - 5, Math.max(12, size / 58), '#f3efe4', 700); label('Skogsbilväg', 6, 40, Math.max(11, size / 66), '#fff4dc', 600); }
+      drawMarker(ctx, harv.x, harv.z, harv.yaw, size, active === 'harv' ? '#ff8a2a' : '#d9a520', s, active === 'harv' ? 'arrow' : 'box');
+      drawMarker(ctx, fwd.x, fwd.z, fwd.yaw, size, active === 'fwd' ? '#ff8a2a' : '#3f6b3a', s, active === 'fwd' ? 'arrow' : 'long');
     } else if (RURAL) {
       // the jobs: a pulsing ring, the cone spots, and on the big map their names, pay and progress
       for (const J of rur.jobs) {
@@ -7561,7 +8152,7 @@ function boot(SCN, bootData, opts = {}) {
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(nx, ny - 20 * u); ctx.lineTo(nx + 10 * u, ny + 10 * u); ctx.lineTo(nx, ny + 4 * u); ctx.lineTo(nx - 10 * u, ny + 10 * u); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.font = `700 ${18 * u}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeText('N', nx, ny + 26 * u); ctx.fillText('N', nx, ny + 26 * u);
-      const m = SNOW || RURAL ? 50 : 10, bw = m / SIZE * size, bx = 24 * u, by = size - 28 * u;
+      const m = SNOW || RURAL || FOREST ? 50 : 10, bw = m / SIZE * size, bx = 24 * u, by = size - 28 * u;
       ctx.fillStyle = 'rgba(20,24,28,.7)'; ctx.fillRect(bx - 8 * u, by - 22 * u, bw + 16 * u, 34 * u);
       ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, 4 * u); ctx.fillRect(bx, by - 5 * u, 2 * u, 9 * u); ctx.fillRect(bx + bw - 2 * u, by - 5 * u, 2 * u, 9 * u);
       ctx.font = `600 ${15 * u}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'left'; ctx.fillText(`${m} m`, bx, by - 11 * u);
@@ -7575,7 +8166,7 @@ function boot(SCN, bootData, opts = {}) {
     // minimap: about 110 m around the active machine, north up
     if ($mini && !bigMapOpen) {
       const ctx = $mini.getContext('2d'), W = $mini.width, P = M();
-      const full = W * SIZE / (SNOW || RURAL ? 110 : 75);
+      const full = W * SIZE / (SNOW || RURAL || FOREST ? 110 : 75);
       if (sceneCanvas.width !== Math.round(full)) sceneCanvas.width = sceneCanvas.height = Math.round(full);
       if (mapFrame % (3 * every) === 1) {
         drawMapScene(sceneCtx, sceneCanvas.width, false);
@@ -7592,6 +8183,8 @@ function boot(SCN, bootData, opts = {}) {
     ? [[sw('#d9e2ea'), 'att ploga'], [sw('#4d5560'), 'plogat'], [sw('#343c46'), 'saltat'], [sw('#ff8a2a'), 'du'], [sw('#e8692c'), 'saltbil'], [sw('#dedbd2'), 'tippbil'], [sw('#46d36a'), 'öppen uppfart'], [sw('#ff3b2a'), 'plogvall'], [sw('#96c4e2'), 'isbana'], [sw('#7a5a3c'), 'järnväg']]
     : SNOW
     ? [[sw('#d9e2ea'), 'att ploga'], [sw('#4d5560'), 'plogat'], [sw('#343c46'), 'saltat'], [sw('#ff8a2a'), 'du'], [sw('#e8692c'), 'saltbil'], [sw('#dedbd2'), 'tippbil'], [sw('#9b2f2a'), 'parkerad bil'], [sw('#9b7fc4'), 'spårvagn'], [sw('#2f6fd0'), 'enkelriktat'], [sw('#e0b55a'), 'Goldman Sachs']]
+    : FOREST
+    ? [[sw('#ff8a2a'), 'du'], [sw('#d9a520'), 'skördare'], [sw('#3f6b3a'), 'skotare'], [sw('#ff7a1a'), 'trakt'], [sw('#c9a26a'), 'stockar i skogen'], [sw('#a8743c'), 'timmer på avlägget'], [sw('#d9c08a'), 'massaved på avlägget'], [sw('#604c3a'), 'körskador']]
     : RURAL
     ? [[sw('#ff8a2a'), 'du'], [sw('#d8b55c'), 'grävmaskin'], [sw('#ff7a1a'), 'jobb'], [sw('#ff5a1c'), 'koner ute'], [sw('#7dff6a'), 'jämnt: ta in konerna'], [sw('#604c3a'), 'potthål eller hjulspår'], [sw('#b0a28c'), 'löst grus'], [sw('#56645c'), 'maskinhallen'], [sw('#2f5b8f'), 'lastbil'], [sw('#b9bec4'), 'bil'], [sw('#42607a'), 'tjärn']]
     : [[sw('#ff8a2a'), 'du'], [sw('#d8b55c'), 'annan maskin'], [sw('#dedbd2'), 'lastbil'], [sw('#e2b21c'), 'våg'], ...MATS.slice(1, 8).map(M => [sw(`rgb(${M.col.map(v => Math.round(v * 255)).join(',')})`), M.short])]
@@ -7825,11 +8418,11 @@ function boot(SCN, bootData, opts = {}) {
     // engine speed: idle ~750 rpm, revs up with throttle, hydraulics and pushing
     const pushRate = (S.push + S.scoop) / dt;
     const raising = st.boom > 0 ? 1 : 0, lowering = st.boom < 0 ? 1 : 0, otherHyd = st.hyd && !st.boom ? 1 : 0;
-    const liftLoad = Math.min(1, (L.load || 0) / (active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP));
+    const liftLoad = typeof L.load === 'number' ? Math.min(1, (L.load || 0) / (active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP)) : 0; // the forwarder's load is a list of logs
     const demand = Math.max(st.thr * 0.8, raising * (0.88 + 0.12 * liftLoad), otherHyd * 0.65, lowering * 0.12, st.stall * 0.95, Math.min(1, pushRate * 0.5), Math.abs(L.v) / gearTop(active) * 0.55);
     const age = now - AU.t0;
     let rpmT = 750 + demand * 1300;
-    if (active === 'salt' || active === 'blower' || active === 'lorry') {
+    if (active === 'salt' || active === 'blower' || active === 'lorry' || FM()) {
       // a road truck: rpm climbs with speed toward the top of the selected gear
       const sp = Math.abs(L.v), frac = Math.min(1, sp / gearTop(active));
       rpmT = sp < 0.3 ? 700 + st.thr * 250 : 900 + frac * 1100 + st.thr * 150;
@@ -7838,7 +8431,7 @@ function boot(SCN, bootData, opts = {}) {
     if (age < 1.2) rpmT = 180 + Math.sin(age * 40) * 40 + age * 120;      // starter cranking
     else if (age < 2.0) rpmT = 1050;                                       // catches and flares
     AU.rpm += (rpmT - AU.rpm) * Math.min(1, dt * (rpmT > AU.rpm ? 2.4 : 1.3));
-    if (active !== 'salt' && active !== 'blower' && active !== 'lorry') AU.load += (Math.max(demand, age < 2 ? 0.7 : 0) - AU.load) * Math.min(1, dt * 4);
+    if (active !== 'salt' && active !== 'blower' && active !== 'lorry' && !FM()) AU.load += (Math.max(demand, age < 2 ? 0.7 : 0) - AU.load) * Math.min(1, dt * 4);
     const loaderDist = camera.position.distanceTo(L.g.position);
     const inCab = camMode === 'cab';
     AU.loaderBus.gain.setTargetAtTime(inCab ? 1.15 : clamp(10 / loaderDist, 0.22, 1.1), now, 0.1);
@@ -7916,6 +8509,8 @@ function boot(SCN, bootData, opts = {}) {
     if (code === 'Escape' && bigMapOpen) toggleBigMap(false);
     if (code === 'KeyT') { if (!SNOW) pit.manualLight = true; else shift.manualLight = true; timeIdx = (timeIdx + 1) % TIMES.length; applyTime(timeIdx); toast(TIMES[timeIdx].name, 1100); }
     if (code === 'KeyC') { camMode = camMode === 'chase' ? 'cab' : 'chase'; lookYaw = lookPitch = 0; camYaw = null; }
+    if (code === 'KeyB' && active === 'harv') harvAction();
+    if (code === 'KeyB' && active === 'fwd') fwdAction();
     if (code === 'KeyB' && active === 'lorry') { lorry.spread = !lorry.spread; toast(lorry.spread ? `Spridaren på · fyller till ${Math.round(lorry.layer * 100)} cm över vägen` : 'Spridaren av', 1500); }
     if (code === 'KeyB' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spridaren på' : 'Spridaren av', 1100); }
     if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Snöslungan på' : 'Snöslungan av', 1100); }
@@ -7935,10 +8530,10 @@ function boot(SCN, bootData, opts = {}) {
       return;
     }
     if (code === 'KeyX') {
-      active = active === 'loader' ? (lorry ? 'lorry' : 'exc') : active === 'lorry' ? 'exc' : 'loader'; camYaw = null; lookYaw = lookPitch = 0;
+      active = FOREST ? (active === 'harv' ? 'fwd' : active === 'fwd' ? 'loader' : 'harv') : active === 'loader' ? (lorry ? 'lorry' : 'exc') : active === 'lorry' ? 'exc' : 'loader'; camYaw = null; lookYaw = lookPitch = 0;
       prevTeeth.set(0, -0.05, 1.25).applyMatrix4(exc.bucketG.matrixWorld);
       prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld);
-      const nm = active === 'loader' ? 'Hjullastare' : active === 'lorry' ? 'Lastbil med spridare' : 'Grävmaskin';
+      const nm = active === 'loader' ? 'Hjullastare' : active === 'lorry' ? 'Lastbil med spridare' : active === 'harv' ? 'Skördare' : active === 'fwd' ? 'Skotare' : 'Grävmaskin';
       document.getElementById('machineTxt').textContent = nm; toast(nm, 1200);
     }
     if (code === 'KeyG') { gradeView = !gradeView; dj0 = 0; dj1 = N; toast(gradeView ? (SNOW ? 'Visar det som är kvar att ploga' : RURAL ? 'Rött = för lågt, blått = för högt, grönt = jämnt' : 'Grönt = det bilen vill ha, rött = blandat material') : 'Normal vy', 2200); }
@@ -7949,7 +8544,7 @@ function boot(SCN, bootData, opts = {}) {
       if (!V || V.state !== 'parked') toast('Ingen väntar än', 1600);
       else { V.sendOff = true; horn(0.25); }
     }
-    if (code === 'KeyU' && !SNOW) { stockOpen = !stockOpen; try { localStorage.setItem('backlot.stock', stockOpen ? '1' : '0'); } catch (_) {} if (RURAL) rurJobsCard(); else stockCard(true); }
+    if (code === 'KeyU' && !SNOW) { stockOpen = !stockOpen; try { localStorage.setItem('backlot.stock', stockOpen ? '1' : '0'); } catch (_) {} if (RURAL) rurJobsCard(); else if (FOREST) forestCard(); else stockCard(true); }
     if (code === 'KeyM') { muted = !muted; SET.sound = muted ? 'off' : 'on'; saveSettings(SET); toast(muted ? 'Ljudet av' : 'Ljudet på', 1000); }
     if (code === 'KeyN') {
       const now = performance.now();
@@ -8002,7 +8597,8 @@ function boot(SCN, bootData, opts = {}) {
     if ($stickMode) $stickMode.hidden = !exc0;
     $stickLL.textContent = exc0 && digMode ? 'Sväng · sticka' : exc0 ? 'Band' : 'Kör';
     if (RURAL && $touchB) $touchB.textContent = active === 'lorry' ? 'SPRIDARE' : Math.hypot(loader.x - RRACK.x, loader.z - (RRACK.z - 4)) < 9 ? 'REDSKAP' : 'KONER';
-    $stickRL.textContent = active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
+    if (FOREST && $touchB) $touchB.textContent = FM() ? (active === 'harv' ? 'FÄLL' : 'GRIP') : 'B';
+    $stickRL.textContent = FM() ? 'Kran' : active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
   }
   const K = c => keys.has(c) ? 1 : 0;
   const input = () => {
@@ -8114,7 +8710,17 @@ function boot(SCN, bootData, opts = {}) {
     if (saltTruck) { Object.assign(saltTruck, { x: SALT_HOME.x, z: SALT_HOME.z, yaw: SALT_HOME.yaw, v: 0, tank: 1 }); saltMap.fill(0); salted.clear(); }
     const sp = trenchPipeSpots(); Object.assign(trench, { state: 'dig', t: 0, from: sp.from, to: sp.to, pct: 0 }); trench.g.position.copy(sp.from);
     if (RURAL) { document.getElementById('dayChoice')?.remove(); clearRuralTraffic(); rurReset(); seedRuralTraffic(); }
-    camYaw = null; toast(SNOW ? 'Nysnö' : RURAL ? 'Nya vägar' : 'Ny arbetsplats', 1400);
+    if (FOREST) {
+      for (const Tk of fst.trakts) if (Tk.tag) Tk.tag.remove();
+      FLOGS.length = 0; flogMesh.count = 0; FPILES.forEach(P => { P.n = 0; }); harv.task = fwd.task = null; fwd.load = [];
+      ft.alive.fill(1); ft.mark.fill(0); stumps = 0; stumpMesh.count = 0;
+      for (let i = 0; i < ft.n; i++) { const m4 = treeMatrix(i); for (const m of ftMeshes.get(ft.tile[i])) m.setMatrixAt(ft.inst[i], m4); }
+      for (const M0 of ftMeshes.values()) for (const m of M0) m.instanceMatrix.needsUpdate = true;
+      Object.assign(fst, { trakts: [], nextId: 1, earned: 0, delivered: [0, 0], felled: 0, toldOutside: false });
+      for (const [Mc, k] of [[harv, 'harv'], [fwd, 'fwd']]) { Object.assign(Mc, FHOME[k], { v: 0 }); Mc.y = heightAt(Mc.x, Mc.z); }
+      forestStart();
+    }
+    camYaw = null; toast(SNOW ? 'Nysnö' : RURAL ? 'Nya vägar' : FOREST ? 'Ny skog' : 'Ny arbetsplats', 1400);
   }
 
   // ---------------- loop ----------------
@@ -8124,7 +8730,7 @@ function boot(SCN, bootData, opts = {}) {
   smokeMesh.count = 0; scene.add(smokeMesh);
   function updateSmoke(dt, thr) {
     smokeAcc += dt * (2 + thr * 10);
-    while (smokeAcc > 1 && smoke.length < 60) { smokeAcc -= 1; if (active === 'loader') _v.set(0.55, 2.9, -1.75).applyMatrix4(loader.g.matrixWorld); else if (active === 'salt') _v.set(1.05, 3.5, 1.65).applyMatrix4(saltTruck.g.matrixWorld); else if (active === 'lorry') _v.set(1.32, 3.55, 1.65).applyMatrix4(lorry.g.matrixWorld); else if (active === 'blower') _v.set(0.45, 1.6, -1.25).applyMatrix4(blower.g.matrixWorld); else _v.set(-0.9, 1.9, -1.1).applyMatrix4(exc.house.matrixWorld); smoke.push({ x: _v.x, y: _v.y, z: _v.z, life: 1.6, s: 0.6 }); }
+    while (smokeAcc > 1 && smoke.length < 60) { smokeAcc -= 1; if (active === 'loader') _v.set(0.55, 2.9, -1.75).applyMatrix4(loader.g.matrixWorld); else if (active === 'salt') _v.set(1.05, 3.5, 1.65).applyMatrix4(saltTruck.g.matrixWorld); else if (active === 'lorry') _v.set(1.32, 3.55, 1.65).applyMatrix4(lorry.g.matrixWorld); else if (FM()) _v.set(0.9, 3.3, active === 'harv' ? -2.8 : 1.2).applyMatrix4(FM().g.matrixWorld); else if (active === 'blower') _v.set(0.45, 1.6, -1.25).applyMatrix4(blower.g.matrixWorld); else _v.set(-0.9, 1.9, -1.1).applyMatrix4(exc.house.matrixWorld); smoke.push({ x: _v.x, y: _v.y, z: _v.z, life: 1.6, s: 0.6 }); }
     const m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(); let c = 0;
     for (let i = smoke.length - 1; i >= 0; i--) { const S = smoke[i]; S.life -= dt; S.y += dt * 1.2; S.x += dt * 0.4; S.s += dt * 1.3; if (S.life <= 0) smoke.splice(i, 1); }
     for (const S of smoke) { m.compose(p.set(S.x, S.y, S.z), q, s.setScalar(S.s * Math.min(1, S.life))); smokeMesh.setMatrixAt(c++, m); }
@@ -8147,6 +8753,12 @@ function boot(SCN, bootData, opts = {}) {
       if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld); }
       updateExcavator(NOINPUT, dt, false);
       updateSaltTruck(NOINPUT, dt, false); updateBlower(NOINPUT, dt, false); updateLorry(NOINPUT, dt, false);
+      if (harv) { updateForestMachine(harv, 'harv', NOINPUT, dt, false); updateForestMachine(fwd, 'fwd', NOINPUT, dt, false); }
+    } else if (FM()) {
+      var boomPrev = loader.a;
+      thr = updateForestMachine(FM(), active, inp, dt, true);
+      const other = active === 'harv' ? fwd : harv; updateForestMachine(other, active === 'harv' ? 'fwd' : 'harv', NOINPUT, dt, false);
+      updateLoader(NOINPUT, dt); updateExcavator(NOINPUT, dt, false);
     } else if (active === 'lorry') {
       var boomPrev = loader.a;
       thr = updateLorry(inp, dt, true);
@@ -8166,13 +8778,15 @@ function boot(SCN, bootData, opts = {}) {
       blocked = excDig(dt, hydOn, E.bR - prev[3], E.sR - prev[2]); faceBoulders();
       if (blocked) { [E.sw, E.bA, E.sR, E.bR] = prev; setExcPose(); prevTeeth.set(0, -0.05, 1.25).applyMatrix4(E.bucketG.matrixWorld); }
       updateLoader(NOINPUT, dt); updateLorry(NOINPUT, dt, false);
+      if (harv) { updateForestMachine(harv, 'harv', NOINPUT, dt, false); updateForestMachine(fwd, 'fwd', NOINPUT, dt, false); }
     }
     updateTracks(loader.spots);
     if (loader.tool === 'bucket') scrapeTracks(loader.bucket, 1.25, -0.2, 1.35, -0.59);
     else if (loader.tool === 'plow') scrapeTracks(loader.plow, 1.72, PLOW_Z - 0.6, PLOW_Z + 0.4, -0.35);
-    if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3); else if (active === 'lorry' && lorry) updateTracks(lorry.spots, 4, 0.3); else updateTracks(exc.spots, 4, 0.31);
+    if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3); else if (active === 'lorry' && lorry) updateTracks(lorry.spots, 4, 0.3); else if (FOREST) updateTracks((FM() || harv).spots, 4, 0.45); else updateTracks(exc.spots, 4, 0.31);
     if (SNOW) { updateSalt(dt); updateTrain(dt); updateTraffic(dt); updateWindows(dt); updateClock(); updateShift(dt); if (VILLAGE) { updateVillage(dt); updateVillageClock(); } }
     else if (RURAL) { updateRural(dt); updateRuralTraffic(dt); updateWeather(dt); }
+    else if (FOREST) { updateForest(dt); updateWeather(dt); }
     else { updateCrusher(dt); updateDay(dt); updateWeather(dt); }
     updateCoach(dt);
     updateParticles(dt);
@@ -8187,9 +8801,9 @@ function boot(SCN, bootData, opts = {}) {
     } else { const P = M(), a = relaxBox(P.x, P.z, Math.round((MOBILE ? 12 : 16) / CS)); relaxOnce(true, ...a); relaxOnce(true, ...a); }
     updateTruck(dt);
     updateSmoke(dt, thr);
-    const P = M(), boomNow = active === 'loader' ? loader.a : active === 'salt' || active === 'blower' || active === 'lorry' ? boomPrev : exc.bA;
+    const P = M(), boomNow = active === 'loader' ? loader.a : active === 'salt' || active === 'blower' || active === 'lorry' || FM() ? boomPrev : exc.bA;
     const boom = boomNow > boomPrev + 1e-5 ? 1 : boomNow < boomPrev - 1e-5 ? -1 : 0;
-    const truckMode = active === 'salt' || active === 'blower' || active === 'lorry'; // no hydraulics to strain
+    const truckMode = active === 'salt' || active === 'blower' || active === 'lorry' || !!FM(); // no hydraulics to strain
     updAudio(dt, { thr, boom: truckMode ? 0 : boom, boomPress: !truckMode && (inp.up || inp.down) ? 1 : 0, hyd: !truckMode && hydOn && !blocked ? 1 : 0, stall: !truckMode && hydPress && (!hydOn || blocked) ? 1 : 0, reverse: P.v < -0.05 || (inp.back && !inp.fwd && P.v <= 0.05), dir });
   }
   // ?fps puts a frame-rate readout in the corner (handy for checking a phone)
@@ -8228,6 +8842,7 @@ function boot(SCN, bootData, opts = {}) {
   // everything but the big grids: machines, counters, the job's own progress
   const stateCore = () => ({
     scn: SCN, riverVol, timeIdx, moved, celebrated, gears: { ...gearOf },
+    ...(FOREST ? { forest: fstSave(), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } } : {}),
     ...(RURAL ? { ruralLayout: RURAL_LAYOUT, rural: rurSave(), lmix: Array.from(loader.mix), emix: Array.from(exc.mix), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } } : {}),
     ...(!PIT ? {} : { pitLayout: 2, pit: { ...pit, dayStats: pit.dayStats && { ...pit.dayStats } }, lmix: Array.from(loader.mix), emix: Array.from(exc.mix), plants: PLANTS.map(pl => ({ load: pl.load, mix: Array.from(pl.mix) })), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } }),
     loader: { x: loader.x, z: loader.z, y: loader.y, yaw: loader.yaw, tF: loader.tF, tR: loader.tR, phi: loader.phi, a: loader.a, b: loader.b, load: loader.load, ...(SNOW ? { tool: loader.tool, plowAng: loader.plowAng } : {}) },
@@ -8250,7 +8865,7 @@ function boot(SCN, bootData, opts = {}) {
   function makeSave() {
     // Granbacka's map is generated the same way every time, so its save leaves out the built surface, the ground
     // kinds and the noise (regen) and keeps only what play changes
-    if (RURAL) return { ...stateCore(), v: 3, N, savedAt: Date.now(), regen: true, h: h.slice(), dist: toBytes(dist), mat: mat.slice(), hMin: hMin.slice() };
+    if (RURAL || FOREST) return { ...stateCore(), v: 3, N, savedAt: Date.now(), regen: true, h: h.slice(), dist: toBytes(dist), mat: mat.slice(), hMin: hMin.slice() };
     return { ...stateCore(), v: 3, N, savedAt: Date.now(), h: h.slice(), orig: orig.slice(), dist: toBytes(dist), kind: kind.slice(), nz: toBytes(nz), ...(SNOW ? {} : { mat: mat.slice(), hMin: hMin.slice() }) };
   }
   // Granbacka: the built surface, ground kinds and noise, worked out again from the map (see makeSave)
@@ -8258,12 +8873,13 @@ function boot(SCN, bootData, opts = {}) {
     kind = new Uint8Array(NV); orig = new Float32Array(NV); nz = new Float32Array(NV);
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const k = idx(i, j), x = wx(i), z = wz(j);
-      orig[k] = ruralSurface(x, z); kind[k] = _rk;
+      orig[k] = FOREST ? forestSurface(x, z) : ruralSurface(x, z); kind[k] = _rk;
       nz[k] = (Math.sin(x * 3.1 + z * 1.7) * 0.5 + Math.sin(x * 0.9 - z * 2.3) * 0.3 + Math.random() * 0.4 + 0.4) / 1.6;
     }
   }
   // the line under the map's card on the start screen
   function saveSummary() {
+    if (FOREST) return `${fst.trakts.length} trakter · ${(fst.delivered[0] + fst.delivered[1]).toFixed(1)} m³ på avlägget · ${kr(fst.earned)}`;
     if (RURAL) return `Dag ${rur.day} · ${season().n} · ${rur.jobs.length} öppna jobb`;
     if (!SNOW) return `Dag ${pit.day} · ${pit.earned.toLocaleString('sv-SE')} kr`;
     const g = streetsCleared(); return (SHIFT_ON ? `Pass ${shift.n}, ${shiftClock()} · ` : '') + `${g < 10 ? g.toFixed(1) : Math.round(g)}% plogat`;
@@ -8273,7 +8889,7 @@ function boot(SCN, bootData, opts = {}) {
   let lastSaveMoved = -1, lastSaveT = 0, saving = null, saveFailed = false;
   function autosave(force) {
     if (saving || saveFailed) return saving || Promise.resolve();
-    const P = M(), sig = moved + P.x + P.z + loader.x + loader.z + truck.loads + (SNOW ? (SHIFT_ON ? shift.clock : 0) : RURAL ? rur.day * 1e4 + rur.earned + rur.jobs.length + (rur.choose ? 0.5 : 0) + rur.jobs.reduce((a, J) => a + J.prog + J.cones.filter(c => c.out).length, 0) : pit.earned + pit.clock);
+    const P = M(), sig = moved + P.x + P.z + loader.x + loader.z + truck.loads + (SNOW ? (SHIFT_ON ? shift.clock : 0) : FOREST ? fst.earned + fst.felled * 7 + FLOGS.length + harv.x + fwd.x + fwd.load.length : RURAL ? rur.day * 1e4 + rur.earned + rur.jobs.length + (rur.choose ? 0.5 : 0) + rur.jobs.reduce((a, J) => a + J.prog + J.cones.filter(c => c.out).length, 0) : pit.earned + pit.clock);
     if (!force && sig === lastSaveMoved) return Promise.resolve();
     lastSaveMoved = sig; lastSaveT = time;
     const data = makeSave();
@@ -8460,6 +9076,7 @@ function boot(SCN, bootData, opts = {}) {
     x.fillText((M0.v || 0) < -0.05 ? 'B' : 'F', W - 26, 230);
     let line = '', frac = null;
     if (active === 'loader' && loader.tool === 'plow') { const deg = Math.round(loader.plowAng * 57.3); line = `PLOG ${loader.plowRest || loader.a <= -0.6 ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : `${Math.abs(deg)}° ${deg > 0 ? 'VÄNSTER' : 'HÖGER'}`}`; }
+    else if (FM()) { line = active === 'harv' ? `KRAN ${FM().crane.reach.toFixed(1)} M · ${fst.felled} FÄLLDA` : `LAST ${fwdLoadVol().toFixed(1)} / ${FWD_CAP} M³`; frac = active === 'fwd' ? fwdLoadVol() / FWD_CAP : null; }
     else if (active === 'lorry') { line = `FLAK ${lorry.load.toFixed(1)} M³ · SPRIDARE ${lorry.spread ? `+${Math.round(lorry.layer * 100)} CM` : 'AV'}`; frac = lorryFill(); }
     else if (active === 'salt' && saltTruck) { line = `SPRIDARE ${saltTruck.on ? 'PÅ' : 'AV'} · ${saltTruck.width.toFixed(0)} M`; frac = saltTruck.tank; }
     else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `SKOPA ${(M0.load || 0).toFixed(2)} M³`; }
@@ -8475,7 +9092,7 @@ function boot(SCN, bootData, opts = {}) {
       nd.val += (clamp(want, 0, 1) - nd.val) * Math.min(1, dt * 6);
       nd.node.quaternion.copy(nd.rest).multiply(_nq.setFromAxisAngle(nd.axis, -nd.val * nd.sweep));
     }
-    if (cab.screen && time >= cab.screen.next) { cab.screen.next = time + 0.25; drawCabScreen(cab.screen, active === 'loader' ? 'Hjullastare' : active === 'lorry' ? 'Lastbil' : active === 'salt' ? 'Saltbil' : active === 'blower' ? 'Snöslunga' : 'Grävmaskin'); }
+    if (cab.screen && time >= cab.screen.next) { cab.screen.next = time + 0.25; drawCabScreen(cab.screen, active === 'loader' ? 'Hjullastare' : active === 'harv' ? 'Skördare' : active === 'fwd' ? 'Skotare' : active === 'lorry' ? 'Lastbil' : active === 'salt' ? 'Saltbil' : active === 'blower' ? 'Snöslunga' : 'Grävmaskin'); }
   }
   const _nq = new T.Quaternion();
   // a car model becomes one merged geometry per material, so the parked cars can be instanced
@@ -8574,6 +9191,7 @@ function boot(SCN, bootData, opts = {}) {
         if (PIT && data.pitLayout !== 2) throw new Error('a save from before the screening plant');
         if (!SNOW) { mat = data.mat; hMin = data.hMin; Object.assign(pit, data.pit || {}); }
         if (RURAL && !data.rural) throw new Error('not a Granbacka save');
+        if (FOREST && !data.forest) throw new Error('not a Skogsskiftet save');
         restored = h.length === NV && orig.length === NV; moved = data.moved || 0; celebrated = !!data.celebrated;
         if (restored && SNOW) { buildSnowGround(); hMin = gnd.slice(); riverVol = data.riverVol || 0; }
       } catch (e) { console.warn('Saved game could not be read; starting fresh', e); restored = false; if (PIT) setTimeout(() => toast('Grustaget har byggts om med ett sorteringsverk, så det här är en nystart', 4200), 900); }
@@ -8592,6 +9210,7 @@ function boot(SCN, bootData, opts = {}) {
     buildTerrain();
     if (SNOW) { buildRoadMarkings(); buildCity(); buildShops(); buildCars(); buildStreetlights(); buildRail(); buildStreetTrees(); buildTraffic(); if (!VILLAGE) { buildBackdrop(); buildColgateClock(); } else buildSnowPoles(); buildSnowfall(); }
     else if (RURAL) { buildTufts(); buildMeadow(); buildRural(); }
+    else if (FOREST) { buildTufts(); buildMeadow(); buildForest(); }
     else { buildTufts(); buildMeadow(); buildTrees(); buildRocks(); buildPit(); }
     buildHopper(); buildTrench(); buildLoader(); buildTruck(); buildExcavator();
     if (SNOW) { buildSaltTruck(); buildBlower(); }
@@ -8602,7 +9221,8 @@ function boot(SCN, bootData, opts = {}) {
     // plow wings: the whole blade (model or not) is 25% wider; the plow's cutting edge is read through its matrix, so it cuts wider too
     if (UP('wings') && loader.plow) loader.plow.scale.x = 1.25;
     if (!restored) Object.assign(loader, { x: LOADER_HOME.x, z: LOADER_HOME.z, yaw: LOADER_HOME.yaw, tF: LOADER_HOME.yaw, tR: LOADER_HOME.yaw, a: LOADER_HOME.a });
-    if (RURAL) { $('gradeLbl').textContent = 'Jobb'; $('loadsLbl').textContent = 'Klara jobb'; $('trenchLbl').textContent = 'Framsteg'; $('movedLbl').textContent = 'Intjänat'; $('machineTxt').textContent = 'Hjullastare · skopa'; }
+    if (FOREST) { $('gradeLbl').textContent = 'Trakt'; $('loadsLbl').textContent = 'På avlägget'; $('trenchLbl').textContent = 'Fällt'; $('movedLbl').textContent = 'Intjänat'; $('machineTxt').textContent = 'Skördare'; active = 'harv'; }
+    else if (RURAL) { $('gradeLbl').textContent = 'Jobb'; $('loadsLbl').textContent = 'Klara jobb'; $('trenchLbl').textContent = 'Framsteg'; $('movedLbl').textContent = 'Intjänat'; $('machineTxt').textContent = 'Hjullastare · skopa'; }
     else if (!SNOW) {
       $('gradeLbl').textContent = 'Order'; $('loadsLbl').textContent = 'Kunder'; $('trenchLbl').textContent = 'På flaket'; $('movedLbl').textContent = 'Intjänat';
     }
@@ -8617,8 +9237,8 @@ function boot(SCN, bootData, opts = {}) {
     }
     // Menu: save, then back to the start screen
     document.getElementById('changeJob').addEventListener('click', () => { toast('Sparar…', 3000); autosave(true).finally(() => location.reload()); });
-    { const tk = document.getElementById('touchStock'); if (tk) { tk.hidden = SNOW; if (RURAL) tk.textContent = 'JOBB'; } }
-    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) ts.hidden = SNOW || RURAL; if (tb) tb.textContent = SNOW ? 'BLAD' : RURAL ? 'KONER' : 'REDSKAP'; }
+    { const tk = document.getElementById('touchStock'); if (tk) { tk.hidden = SNOW; if (RURAL) tk.textContent = 'JOBB'; if (FOREST) tk.textContent = 'TRAKTER'; } }
+    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) ts.hidden = SNOW || RURAL || FOREST; if (tb) tb.textContent = SNOW ? 'BLAD' : RURAL ? 'KONER' : FOREST ? 'FÄLL' : 'REDSKAP'; }
     if (data && data.timeIdx !== undefined) timeIdx = data.timeIdx;
     applyTime(timeIdx);
     if (restored) {
@@ -8650,6 +9270,12 @@ function boot(SCN, bootData, opts = {}) {
       $endDay.addEventListener('click', () => RURAL ? showRurEvening() : showSummary()); $grade.closest('.hud').appendChild($endDay);
       if (PIT) { setupPitTools(); applyTime(timeIdx = 1); }
       if (RURAL) { setupPitTools(); buildRuralRack(); }
+    }
+    // Skogsskiftet: daylight, a grey day; the saved forest, or the first two cutting areas
+    if (FOREST) {
+      applyTime(timeIdx = 0); Object.assign(weather, { kind: 'cloudy', cloud: 0.55, rain: 0, snow: 0, wet: 0.2, next: Infinity });
+      if (restored && data.forest) { fstLoad(data.forest); if (data.wx) Object.assign(weather, data.wx, { next: Infinity }); }
+      forestStart();
     }
     // Granbacka: daylight all day; carry on with the saved jobs, or post the first morning's
     if (RURAL) {
@@ -8756,7 +9382,7 @@ const SaveStore = (() => {
 window.SaveStore = SaveStore;
 
 // ---- the start screen: pick a map, Continue its saved game or start a new one, settings and controls ----
-const MAP_NAMES = { dirt: 'Grustaget', snow: 'Paulus Hook', village: 'Kvarnby', rural: 'Granbacka' };
+const MAP_NAMES = { dirt: 'Grustaget', snow: 'Paulus Hook', village: 'Kvarnby', rural: 'Granbacka', forest: 'Skogsskiftet' };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'nyss' : m < 60 ? `för ${m} min sedan` : m < 60 * 24 ? `för ${Math.round(m / 60)} h sedan` : `för ${Math.round(m / 1440)} d sedan`; };
 function showMenu() {
   const $ = id => document.getElementById(id);
@@ -8783,7 +9409,7 @@ function showMenu() {
     if (started) return; started = true;
     clearInterval(padPoll);
     const ld = $('loading'); ld.hidden = false;
-    ld.textContent = cont ? 'Laddar ditt spel…' : scn === 'snow' ? 'Plogar i staden…' : scn === 'village' ? 'Det snöar i Kvarnby…' : scn === 'rural' ? 'Kör ut till Granbacka…' : 'Öppnar grustaget…';
+    ld.textContent = cont ? 'Laddar ditt spel…' : scn === 'snow' ? 'Plogar i staden…' : scn === 'village' ? 'Det snöar i Kvarnby…' : scn === 'rural' ? 'Kör ut till Granbacka…' : scn === 'forest' ? 'Kör ut i skogen…' : 'Öppnar grustaget…';
     const saved = cont ? SaveStore.get(scn).catch(() => null) : SaveStore.del(scn).catch(() => {}).then(() => null);
     Promise.all([saved, loadModels()]).then(([save]) => {
       menu.hidden = true; document.body.classList.remove('in-menu');

@@ -14,7 +14,7 @@ A low-poly 3D earthmoving and snow-plowing game in one web app, also packaged as
 - **Repo:** `git@github.com:zooper/tractor-game.git`, branch `main`. Commits use the author
   Tomas Jonsson <jonsson@spotify.com>, which is configured in the repo on the dev server.
 
-## The four maps
+## The five maps
 
 | Map | Kind | Highlights |
 |---|---|---|
@@ -92,6 +92,25 @@ App Store Connect app record for the bundle ID.
 
 Unverified on a device: IndexedDB saves on the `app://` scheme, controllers in WKWebView,
 haptics, audio, and performance compared with Safari.
+
+## Skogsskiftet (forestry)
+
+`FOREST`; a forest block after Granbacka's in `boot()`. The ground is generated like Granbacka's (`forestSurface`,
+`genForest`, the same terrain colours via `RURAL || FOREST`), and its save regenerates the ground the same way.
+
+- **Trees** (`ft`, `layoutForest`): laid out from a seeded generator, so a save only stores which are felled
+  (`felled` as a 0/1 string) and which are marked. Drawn as instanced meshes per species in 100 m tiles that
+  are frustum-culled (`userData.cull`), which keeps the cab view's mirrors and the shadows cheap with 7000 trees.
+  A felled tree's instances shrink to nothing in place (a zero matrix would stretch the tile's culling sphere).
+- **Logs** (`FLOGS`, one instanced mesh): state 0 on the ground, 1 in a grapple, 2 on the forwarder's bunk, 3 stacked
+  at the landing (`FPILES`). `buckStem` cuts a stem into timmer and massaved by a taper.
+- **Machines** (`harv`, `fwd`, keys `'harv'` / `'fwd'`, `FM()` is the one you drive): built by `buildForestMachine`,
+  driven by `driveForest` (which also presses ruts into soft ground), cranes by `makeCrane` / `poseCrane` (two-link
+  IK). B runs an assisted task (`harvAction` / `fwdAction`, stepped in `updateHarvTask` / `updateFwdTask`).
+- **Cutting areas** (`fst.trakts`): `postTrakt` marks trees in a rotated rectangle near the road; `updateTrakts`
+  finishes one when its trees are felled and its wood is at the landing, pays a bonus and marks a new one.
+- **Not done yet:** a timber truck collecting the landing piles, strip-road planning, penalties for ruts, seasons
+  and frozen ground, the crane by hand only (no assist), felling direction.
 
 ## Granbacka (rural roads)
 
