@@ -24,6 +24,8 @@ You can do one vehicle at a time. Any vehicle without a file, and any part a fil
 | Excavator | `assets/models/excavator.glb` | `assets/reference/excavator_reference.glb` |
 | Dump truck | `assets/models/dumptruck.glb` | `assets/reference/dumptruck_reference.glb` |
 | Salt truck | `assets/models/salttruck.glb` | `assets/reference/salttruck_reference.glb` |
+| Harvester (Skogsskiftet) | `assets/models/harvester.glb` | none yet; the pivots are in the table below |
+| Forwarder (Skogsskiftet) | `assets/models/forwarder.glb` | none yet; the pivots are in the table below |
 | Parked and traffic car | `assets/models/car_sedan.glb` | `assets/reference/car_sedan_reference.glb` |
 | Parked and traffic SUV | `assets/models/car_suv.glb` | `assets/reference/car_suv_reference.glb` |
 
@@ -93,6 +95,7 @@ blender --background --factory-startup --python tools/blender/<script>.py -- [--
 | `excavator.py` | `excavator.glb`, with the cockpit (two joysticks, monitor, gauges) |
 | `dumptruck.py` | `dumptruck.glb`, with a simple interior that shows through the glass (the truck drives itself) |
 | `salttruck.py` | `salttruck.glb`, with the cockpit (wheel, gear lever, dash gauges, screen) |
+| `forestry.py` | `harvester.glb` and `forwarder.glb` (`--only harvester` or `--only forwarder` for one); no cockpit yet, the game's own is used |
 | `cars.py` | `car_sedan.glb` and `car_suv.glb` (`--only sedan` or `--only suv` for one) |
 
 `--preview DIR` also renders a few PNG views with Cycles. The scripts share `common.py` (export and previews), `kit.py` (geometry in the game's coordinates, grime textures, booleans, tyres) and `cockpit.py` (dials, wheel, levers, seats). Delete a `.glb` to go back to the code-built vehicle.
@@ -155,6 +158,23 @@ The truck bed's inside should be roughly 2.3 m wide and 3.7 m long, with the flo
 | `wheel_1_left`, `wheel_1_right` | (±1.10, −3.60, 0.55) | front axle; these steer. Radius 0.55 m. |
 | `wheel_2_*`, `wheel_3_*` | (±1.12, 1.30 and 2.55, 0.55) | |
 | `mount_beacon` | on the cab roof | empty |
+
+## Harvester and forwarder: `harvester.glb`, `forwarder.glb`
+
+Both bend in the middle and carry a crane. Model the crane straight out ahead with the boom and stick level: that is
+the pose the game starts from. The measurements are `FMDEF` in `index.html`; `tools/blender/forestry.py` uses the same
+numbers. In Blender coordinates (x left, −Y forward, z up):
+
+| Part | Harvester pivot | Forwarder pivot | Notes |
+|---|---|---|---|
+| `frame_front` | (0, 0, 0) | (0, 0, 0) | front frame with the cab; the forwarder's engine is here too |
+| `frame_rear` | (0, 0.35, 0) | (0, 0.35, 0) | rear frame, turned about the vertical axis at the joint when steering |
+| `crane_column` | (0, −2.75, 1.75) | (0, −0.25, 2.45) | slews around the vertical axis |
+| `crane_boom` | 0.95 m above the column | 0.95 m above the column | tilts about x; 4.8 m (harvester) / 4.9 m (forwarder) to the stick pin |
+| `crane_stick` | at the end of the boom | at the end of the boom | 4.4 m / 4.6 m to the tip |
+| `head` / `grapple` | at the end of the stick | at the end of the stick | the felling head hangs below it; the grapple likewise |
+| `wheel_N_left/right` | x ±1.20, R 0.72 | x ±1.25, R 0.70 | axles at game z 2.35, 1.05, −2.45 (harvester) and 3.2, 1.9, −2.5, −3.8 (forwarder); the rear ones belong under `frame_rear` |
+| `mount_beacon` | on the cab roof | on the cab roof | empty |
 
 ## Cars: `car_sedan.glb` and `car_suv.glb`
 

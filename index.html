@@ -2715,17 +2715,17 @@ function boot(SCN, bootData, opts = {}) {
   // ---- the machines: a crane on each, the harvester's felling head and the forwarder's grapple and bunk ----
   // A crane: a column that slews, a boom and a stick, solved for where the head should be (reach out from the
   // column, height above the ground). The head hangs from the stick's tip.
-  function makeCrane(parent, bx, by, bz, paint0) {
+  function makeCrane(parent, bx, by, bz, paint0, L1 = 4.6, L2 = 4.3) {
     const steel = std({ color: 0x2b2d30, roughness: 0.5, metalness: 0.4 });
     const col = new T.Group(); col.position.set(bx, by, bz); parent.add(col);
     box(0.5, 0.9, 0.5, paint0, 0, 0.45, 0, col);
     const boom = new T.Group(); boom.position.set(0, 0.95, 0); col.add(boom);
-    box(0.32, 0.38, 4.6, paint0, 0, 0, 2.3, boom);
-    const stick = new T.Group(); stick.position.set(0, 0, 4.6); boom.add(stick);
-    box(0.26, 0.3, 4.3, paint0, 0, 0, 2.15, stick);
+    box(0.32, 0.38, L1, paint0, 0, 0, L1 / 2, boom);
+    const stick = new T.Group(); stick.position.set(0, 0, L1); boom.add(stick);
+    box(0.26, 0.3, L2, paint0, 0, 0, L2 / 2, stick);
     const ram = hydRam(0.08, 0.05, 1.6, steel, scene); // set in world space each frame
-    const tip = new T.Group(); tip.position.set(0, 0, 4.3); stick.add(tip);
-    return { col, boom, stick, tip, ram, L1: 4.6, L2: 4.3, by: by + 0.95, bz, slew: 0, reach: 4, hy: 0.5, tSlew: 0, tReach: 4, tHy: 0.5 };
+    const tip = new T.Group(); tip.position.set(0, 0, L2); stick.add(tip);
+    return { col, boom, stick, tip, ram, L1, L2, by: by + 0.95, bz, slew: 0, reach: 4, hy: 0.5, tSlew: 0, tReach: 4, tHy: 0.5 };
   }
   // pose the crane for its slew, reach (horizontal, from the column) and head height (relative to the column top)
   function poseCrane(C) {
@@ -2746,56 +2746,62 @@ function boot(SCN, bootData, opts = {}) {
     poseCrane(C);
     return Math.abs(ds) < 0.03 && Math.abs(C.tReach - C.reach) < 0.08 && Math.abs(C.tHy - C.hy) < 0.08;
   }
+  // The machines' shared measurements, in the game's coordinates (x left, y up, z forward, origin on the ground
+  // between the axles). tools/blender/harvester.py and forwarder.py build their models to the same numbers.
+  // Both bend in the middle: the rear frame turns about the joint (visually; they drive as one steered body).
+  const FMDEF = {
+    harv: { wheels: [[2.35, 0], [1.05, 0], [-2.45, 1]], wx: 1.2, wr: 0.72, ww: 0.62, joint: -0.35,
+      cab: { cx: 0, half: 0.95, zF: 1.85, zB: 0.15, floor: 1.75, roof: 3.4 }, eye: [0.05, 2.62, 1.05],
+      crane: [0, 1.75, 2.75], L1: 4.8, L2: 4.4, len: [3.4, 3.6], paint: 0xd9a520 },
+    fwd: { wheels: [[3.2, 0], [1.9, 0], [-2.5, 1], [-3.8, 1]], wx: 1.25, wr: 0.7, ww: 0.62, joint: -0.35,
+      cab: { cx: 0, half: 0.95, zF: 2.45, zB: 0.85, floor: 1.7, roof: 3.25 }, eye: [0.05, 2.55, 1.75],
+      crane: [0, 2.45, 0.25], L1: 4.9, L2: 4.6, bunk: [0, 1.5, -3.1], len: [4.6, 5.4], paint: 0x3f6b3a },
+  };
   function buildForestMachine(kind0) {
-    const harv = kind0 === 'harv', g = new T.Group(); g.rotation.order = 'YXZ';
-    const paint0 = paint(harv ? 0xd9a520 : 0x3f6b3a), paintD = paint(harv ? 0xa87d16 : 0x2f5230, { wear: 1 }), frame = paint(0x262523, { wear: 1, extra: { metalness: 0.3 } });
+    const isH = kind0 === 'harv', D0 = FMDEF[kind0], g = new T.Group(); g.rotation.order = 'YXZ';
+    const paint0 = paint(D0.paint), paintD = paint(isH ? 0xa87d16 : 0x2f5230, { wear: 1 }), frame = paint(0x262523, { wear: 1, extra: { metalness: 0.3 } });
     const glassM = mats.glass, dark = std({ color: 0x1d1f22, roughness: 0.8 });
-    // frames: front and rear, joined at the middle; the cab on the front frame
-    rbox(2.5, 1.0, 3.2, 0.12, paint0, 0, 1.3, harv ? 1.4 : 2.2, g);
-    rbox(2.5, harv ? 1.5 : 0.7, harv ? 3.0 : 4.8, 0.12, harv ? paint0 : frame, 0, harv ? 1.55 : 1.15, harv ? -2.0 : -2.6, g);
-    box(0.6, 0.6, 1.2, frame, 0, 1.1, harv ? -0.3 : -0.1, g);
-    const cab = { cx: 0, half: 0.95, zF: harv ? 2.6 : 3.4, zB: harv ? 0.9 : 1.7, floor: 1.8, roof: 3.3 };
+    // the rear frame turns about the joint; everything else hangs on the front frame (g)
+    const rear = new T.Group(); rear.position.set(0, 0, D0.joint); g.add(rear);
+    const cab = D0.cab, cz = (cab.zF + cab.zB) / 2;
+    // code-built bodies (a model replaces them): front chassis, rear engine or bunk frame, the cab
+    rbox(1.2, 0.6, (isH ? 3.2 : 3.9), 0.08, frame, 0, 1.1, isH ? 1.4 : 2.1, g);
+    if (isH) { rbox(2.3, 1.4, 3.1, 0.15, paint0, 0, 1.75, -1.75, rear); rbox(2.4, 0.3, 0.4, 0.06, frame, 0, 0.95, -3.25, rear); }
+    else { rbox(2.3, 1.2, 1.9, 0.15, paint0, 0, 1.75, 3.45, g); rbox(1.3, 1.1, 1.0, 0.1, paint0, 0, 1.95, 0.25, g); rbox(1.2, 0.5, 4.8, 0.06, frame, 0, 1.15, -2.7, rear); }
     const shell = new T.Group(); g.add(shell);
-    rbox(1.95, 0.32, cab.zF - cab.zB, 0.06, paint0, 0, cab.floor, (cab.zF + cab.zB) / 2, shell);
-    rbox(2.05, 0.12, cab.zF - cab.zB + 0.15, 0.04, paintD, 0, cab.roof, (cab.zF + cab.zB) / 2, shell);
+    rbox(1.95, 0.32, cab.zF - cab.zB, 0.06, paint0, 0, cab.floor, cz, shell);
+    rbox(2.05, 0.12, cab.zF - cab.zB + 0.15, 0.04, paintD, 0, cab.roof, cz, shell);
     for (const [sx, sz] of [[-0.95, cab.zF], [0.95, cab.zF], [-0.95, cab.zB], [0.95, cab.zB]]) box(0.08, cab.roof - cab.floor, 0.08, dark, sx, (cab.roof + cab.floor) / 2, sz, shell);
-    box(0.5, 0.5, 0.5, dark, 0, cab.floor + 0.4, (cab.zF + cab.zB) / 2 - 0.2, shell);
     const glass = [shell, box(1.86, cab.roof - cab.floor - 0.2, 0.02, glassM, 0, (cab.roof + cab.floor) / 2, cab.zF, g), box(1.86, cab.roof - cab.floor - 0.2, 0.02, glassM, 0, (cab.roof + cab.floor) / 2, cab.zB, g)];
-    for (const sx of [-0.96, 0.96]) glass.push(box(0.02, cab.roof - cab.floor - 0.2, cab.zF - cab.zB - 0.1, glassM, sx, (cab.roof + cab.floor) / 2, (cab.zF + cab.zB) / 2, g));
-    const operator = operatorFigure(g, 0, cab.floor + 0.5, (cab.zF + cab.zB) / 2 - 0.1);
-    box(0.2, 1.2, 0.2, chromeMat, 0.9, 2.6, harv ? -2.8 : 1.2, g);
-    addBeacon(g, 0, cab.roof + 0.1, (cab.zF + cab.zB) / 2, 0.6);
+    for (const sx of [-0.96, 0.96]) glass.push(box(0.02, cab.roof - cab.floor - 0.2, cab.zF - cab.zB - 0.1, glassM, sx, (cab.roof + cab.floor) / 2, cz, g));
+    const operator = operatorFigure(g, D0.eye[0], cab.floor + 0.45, cz - 0.1);
+    addBeacon(g, 0, cab.roof + 0.1, cz, 0.6);
     addHeadlight(g, 0, cab.roof - 0.1, cab.zF + 0.1, 20);
-    // wheels: bogies front and back on the forwarder, a bogie at the back on the harvester
+    // wheels: bogies; the rear ones ride on the rear frame
     const rim = paint(0x2e2f31, { wear: 1, extra: { metalness: 0.5 } }), wheels = [];
-    const zs = harv ? [2.2, 1.0, -2.6] : [3.0, 1.8, -2.2, -3.6];
-    for (const z of zs) for (const x of [-1.15, 1.15]) wheels.push(bigWheel(0.68, 0.6, rim, g, x, 0.68, z));
-    // the crane: in front of the harvester's cab, behind the forwarder's
-    const C = makeCrane(g, harv ? -0.8 : 0, harv ? 1.8 : 1.65, harv ? 3.0 : 1.05, paint0);
-    C.bx = harv ? -0.8 : 0;
+    for (const [z, onRear] of D0.wheels) for (const x of [-D0.wx, D0.wx]) wheels.push(bigWheel(D0.wr, D0.ww, rim, onRear ? rear : g, x, D0.wr, onRear ? z - D0.joint : z));
+    const C = makeCrane(g, D0.crane[0], D0.crane[1], D0.crane[2], paint0, D0.L1, D0.L2); C.bx = D0.crane[0];
     let head = null, grip = null, bunk = null;
-    if (harv) {
-      // the felling head: a frame with feed rollers, delimbing knives and a saw bar
-      head = new T.Group(); C.tip.add(head); head.position.set(0, -0.55, 0);
+    if (isH) {
+      head = new T.Group(); C.tip.add(head); head.position.set(0, -0.6, 0);
       box(0.9, 1.1, 0.55, paint0, 0, 0, 0, head); for (const sx of [-0.4, 0.4]) cyl(0.22, 0.4, dark, head, 'y', 10).position.set(sx, 0, 0.32);
       box(0.08, 0.06, 0.9, chromeMat, 0, -0.55, 0.3, head);
     } else {
-      // the grapple, and the bunk with its stakes behind the cab
       grip = new T.Group(); C.tip.add(grip); grip.position.set(0, -0.45, 0);
       box(0.36, 0.3, 0.36, paint0, 0, 0.25, 0, grip);
       for (const sx of [-1, 1]) { const claw = box(0.08, 0.7, 0.5, frame, sx * 0.3, -0.15, 0, grip); claw.rotation.z = sx * 0.25; }
-      bunk = new T.Group(); bunk.position.set(0, 1.55, -2.6); g.add(bunk);
+      bunk = new T.Group(); bunk.position.set(D0.bunk[0], D0.bunk[1], D0.bunk[2] - D0.joint); rear.add(bunk);
       box(2.6, 0.12, 4.4, frame, 0, 0, 0, bunk);
       for (const z of [-2.0, -0.7, 0.7, 2.0]) for (const sx of [-1.25, 1.25]) box(0.12, 1.8, 0.12, paint0, sx, 0.9, z, bunk);
-      box(2.6, 1.6, 0.1, frame, 0, 0.8, 2.2, bunk);                               // the load gate behind the crane
+      box(2.6, 1.6, 0.1, frame, 0, 0.8, 2.2, bunk);
     }
-    const interior = buildInterior(g, { eye: [0, cab.floor + 0.85, (cab.zF + cab.zB) / 2 + 0.05], cab, wheel: true, wheelR: 0.17, truck: true, stick: [0.45, cab.floor + 0.5, (cab.zF + cab.zB) / 2 + 0.1], stick2: [-0.45, cab.floor + 0.5, (cab.zF + cab.zB) / 2 + 0.1] });
+    const interior = buildInterior(g, { eye: D0.eye, cab, wheel: true, wheelR: 0.17, truck: true, stick: [0.45, cab.floor + 0.5, cz + 0.1], stick2: [-0.4, cab.floor + 0.5, cz + 0.1] });
     scene.add(g);
-    return { kind: kind0, g, wheels, crane: C, head, grip, bunk, cab: interior, operator, glass, eye: [0, cab.floor + 0.85, (cab.zF + cab.zB) / 2 + 0.05],
-      x: 0, z: 0, y: 0, yaw: 0, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spots: [], task: null, load: [], wb: harv ? 4.2 : 5.4 };
+    return { kind: kind0, g, rear, wheels, crane: C, head, grip, bunk, cab: interior, operator, glass, eye: D0.eye,
+      x: 0, z: 0, y: 0, yaw: 0, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spots: [], task: null, load: [], wb: isH ? 4.4 : 5.6, len: D0.len };
   }
   let harv = null, fwd = null;
-  const fmPts = (Mc, x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); return [[x + s * 2.6, z + c * 2.6], [x, z], [x - s * 2.8, z - c * 2.8]]; };
+  const fmPts = (Mc, x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw), [f, r] = Mc.len || [2.6, 2.8]; return [[x + s * f, z + c * f], [x + s * f * 0.4, z + c * f * 0.4], [x - s * r * 0.5, z - c * r * 0.5], [x - s * r, z - c * r]]; };
   // driving: steered like the trucks (fine for the speeds here); soft ground takes ruts, deeper with a load
   function driveForest(Mc, key, inp, dt, act) {
     const thr = act ? inp.fwd - inp.back : 0, busy = !!Mc.task;
@@ -2809,20 +2815,21 @@ function boot(SCN, bootData, opts = {}) {
       const hit = hitAt(nx, nz, ny) && !hitAt(Mc.x, Mc.z, Mc.yaw); if (act) jamTick(key, hit, !!thr, dt);
       if (hit) { thump(0.08); Mc.v *= -0.2; } else { Mc.x = nx; Mc.z = nz; Mc.yaw = ny; Mc.spin += Mc.v * dt / 0.68; }
     }
-    const c = Math.cos(Mc.yaw), s = Math.sin(Mc.yaw);
-    const hc = [[-1.15, 2.2], [1.15, 2.2], [-1.15, -2.6], [1.15, -2.6]].map(([lx, lz]) => supportAt(Mc.x + c * lx + s * lz, Mc.z - s * lx + c * lz));
+    const c = Math.cos(Mc.yaw), s = Math.sin(Mc.yaw), D0 = FMDEF[key], fz = D0.wheels[0][0], rz = D0.wheels[D0.wheels.length - 1][0], ax = D0.wx;
+    const hc = [[-ax, fz], [ax, fz], [-ax, rz], [ax, rz]].map(([lx, lz]) => supportAt(Mc.x + c * lx + s * lz, Mc.z - s * lx + c * lz));
     const k = Math.min(1, dt * 8);
     Mc.y = lerp(Mc.y, (hc[0] + hc[1] + hc[2] + hc[3]) / 4, k);
-    Mc.pitch = lerp(Mc.pitch, Math.atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, 4.8), k);
+    Mc.pitch = lerp(Mc.pitch, Math.atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, fz - rz), k);
     Mc.roll = lerp(Mc.roll, Math.atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.3), k);
     Mc.g.position.set(Mc.x, Mc.y, Mc.z); Mc.g.rotation.set(-Mc.pitch, Mc.yaw, Mc.roll);
     for (const w of Mc.wheels) w.rotation.x = Mc.spin;
+    if (Mc.rear) Mc.rear.rotation.y = lerp(Mc.rear.rotation.y, -Mc.steer * 0.9, Math.min(1, dt * 6)); // the frames bend at the joint
     Mc.g.updateMatrixWorld(true);
-    Mc.spots = [[Mc.x - c * 1.15 - s * 2.6, Mc.z + s * 1.15 - c * 2.6, Mc.yaw], [Mc.x + c * 1.15 - s * 2.6, Mc.z - s * 1.15 - c * 2.6, Mc.yaw]];
+    Mc.spots = [[Mc.x - c * ax + s * rz, Mc.z + s * ax + c * rz, Mc.yaw], [Mc.x + c * ax + s * rz, Mc.z - s * ax + c * rz, Mc.yaw]];
     // ruts: the wheels press into the soft forest floor and the mires (not the road or the landing)
     if (Math.abs(Mc.v) > 0.2) {
       const load = Mc.load ? Mc.load.reduce((a, L) => a + logVol(L), 0) : 0, inc = (0.0025 + load * 0.0004) * Math.abs(Mc.v) * dt * 8;
-      for (const [lx, lz] of [[-1.15, 2.2], [1.15, 2.2], [-1.15, -2.6], [1.15, -2.6]]) {
+      for (const [lx, lz] of D0.wheels.flatMap(([z]) => [[-ax, z], [ax, z]])) {
         const px = Mc.x + c * lx + s * lz, pz = Mc.z - s * lx + c * lz, ci = Math.round((px + HALF) / CS), cj = Math.round((pz + HALF) / CS);
         if (ci < 2 || cj < 2 || ci > N - 2 || cj > N - 2) continue;
         for (const [o, f] of [[0, 1], [1, 0.6], [-1, 0.6], [ROW, 0.6], [-ROW, 0.6]]) {
@@ -8920,6 +8927,9 @@ function boot(SCN, bootData, opts = {}) {
     if (exc) R.excavator = { v: exc, roots: [exc.g], parts: { undercarriage: exc.g, house: exc.house, boom: exc.boomG, stick: exc.stickG, bucket: exc.bucketG }, wheels: exc.sprockets.map(s => s.sp), prefix: 'sprocket', keep: [exc.fill, exc.dome],
       pose: { boom: [-0.55, 0, 0], stick: [1.7, 0, 0], bucket: [1.4, 0, 0] } };
     if (truck) R.dumptruck = { v: truck, roots: [truck.g], parts: { body: truck.g }, wheels: truck.wheels, keep: [truck.fill, truck.heap] };
+    // the forestry machines, modelled with the crane straight out (boom and stick level, pointing ahead)
+    if (harv) R.harvester = { v: harv, roots: [harv.g], parts: { frame_front: harv.g, frame_rear: harv.rear, crane_column: harv.crane.col, crane_boom: harv.crane.boom, crane_stick: harv.crane.stick, head: harv.crane.tip }, wheels: harv.wheels, keep: [] };
+    if (fwd) R.forwarder = { v: fwd, roots: [fwd.g], parts: { frame_front: fwd.g, frame_rear: fwd.rear, crane_column: fwd.crane.col, crane_boom: fwd.crane.boom, crane_stick: fwd.crane.stick, grapple: fwd.crane.tip }, wheels: fwd.wheels, keep: [] };
     if (saltTruck) R.salttruck = { v: saltTruck, roots: [saltTruck.g], parts: { body: saltTruck.g, spinner: saltTruck.spinner, salt: saltTruck.saltTop }, wheels: [...saltTruck.front.map(f => f.w), ...saltTruck.rear], keep: [] };
     return R;
   }
@@ -9139,7 +9149,7 @@ function boot(SCN, bootData, opts = {}) {
     return (carKits[ck] = kit);
   }
   function applyModels() {
-    const names = { loader: 'wheel loader', excavator: 'excavator', dumptruck: 'dump truck', salttruck: 'salt truck' }, summary = [];
+    const names = { loader: 'wheel loader', excavator: 'excavator', dumptruck: 'dump truck', salttruck: 'salt truck', harvester: 'harvester', forwarder: 'forwarder' }, summary = [];
     for (const key of Object.keys(names)) {
       if (!MODELS[key]) continue;
       const r = applyModel(key, MODELS[key]); if (!r) continue;
@@ -9302,7 +9312,7 @@ function boot(SCN, bootData, opts = {}) {
 // Optional vehicle models (docs/MODELS.md). Each file is looked for in assets/models/; a missing file just
 // means that vehicle keeps its code-built look. Browsers won't load files from a page opened as file://,
 // so models only load when the game is served (python3 -m http.server).
-const MODEL_FILES = ['loader', 'excavator', 'dumptruck', 'salttruck', 'car_sedan', 'car_suv'];
+const MODEL_FILES = ['loader', 'excavator', 'dumptruck', 'salttruck', 'harvester', 'forwarder', 'car_sedan', 'car_suv'];
 function loadModels() {
   window.__models = {};
   if (location.protocol === 'file:') { console.info('Models: page opened as a file, so assets/models/ is not read. Serve the folder to use them (python3 -m http.server).'); return Promise.resolve(); }
