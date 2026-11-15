@@ -4111,6 +4111,23 @@ function boot(SCN, bootData, opts = {}) {
       box(0.03, dashTop - floor - 0.06, zF - zB - 0.12, liner, cx + sx * (half - 0.02), (dashTop + floor) / 2, (zF + zB) / 2, g); // door panels
       box(0.12, 0.5, 0.45, seat, ex + sx * 0.3, ey - 0.78, ez - 0.08, g);                                  // seat bolsters
     }
+    if (o.truck) {
+      // a road truck's cab is closed all round (the outside of the cab is hidden from the seat, so the inside must
+      // stand on its own): a floor, a back wall with a small rear window, and two seats with backrests
+      box(W - 0.04, 0.04, zF - zB, dash, cx, floor + 0.02, (zF + zB) / 2, g);
+      const bwH = roof - floor, winB = dashTop + 0.12, winT = roof - 0.16, winW = 0.9;
+      box(W, winB - floor, 0.05, liner, cx, (winB + floor) / 2, zB + 0.03, g);
+      box(W, roof - winT, 0.05, liner, cx, (roof + winT) / 2, zB + 0.03, g);
+      for (const sx of [-1, 1]) box((W - winW) / 2, winT - winB, 0.05, liner, cx + sx * (winW / 2 + (W - winW) / 4), (winB + winT) / 2, zB + 0.03, g);
+      box(winW, winT - winB, 0.01, std({ color: 0x86a9b4, transparent: true, opacity: 0.35, roughness: 0.05 }), cx, (winB + winT) / 2, zB + 0.04, g);
+      for (const sxs of [ex, 2 * cx - ex]) {
+        box(0.52, 0.12, 0.5, seat, sxs, floor + 0.45, zB + 0.45, g);                                     // cushion
+        box(0.52, 0.6, 0.1, seat, sxs, floor + 0.85, zB + 0.17, g).rotation.x = -0.12;                   // backrest
+        box(0.3, 0.16, 0.08, seat, sxs, floor + 1.25, zB + 0.13, g);                                     // headrest
+        box(0.4, 0.4, 0.4, trim, sxs, floor + 0.2, zB + 0.45, g);                                         // seat base
+      }
+      void bwH;
+    }
     if (!o.truck) { const vis = box(Math.min(0.55, W * 0.4), 0.025, 0.22, trim, ex, roof - 0.11, zF - 0.17, g); vis.rotation.x = 0.25; } // sun visor (a truck's would hang right in the view)
     box(0.03, 0.24, 0.03, black, cx + half - 0.13, dashTop + 0.38, zF - 0.1, g);                           // grab handle
     box(0.03, 0.04, 0.15, steelL, cx + half - 0.05, dashTop - 0.16, (zF + zB) / 2 + 0.1, g);              // door handle
@@ -5542,7 +5559,7 @@ function boot(SCN, bootData, opts = {}) {
         const add = Math.min(need, budget / A);
         mixInto(k, add, m0); h[k] += add; disturb(k); budget -= add * A; used += add * A;
       }
-      if (used > 0) { drawMix(Lo, used); Lo.load = Math.max(0, Lo.load - used); }
+      if (used > 0) { drawMix(Lo, used); Lo.load = Math.max(0, Lo.load - used); coverTracks(Lo); }
       // a few falling grains to show it working
       for (let q = 0; q < 3 && parts.length < MAXP; q++) { _v.set((Math.random() - 0.5) * 2.3, 0.75, -4.1).applyMatrix4(Lo.g.matrixWorld); parts.push({ x: _v.x, y: _v.y, z: _v.z, vx: 0, vy: -1, vz: 0, vol: 0, r: Math.random() * 6, m: m0, quiet: true }); }
       Lo.roller.rotation.x += 14 * dt;
@@ -5559,6 +5576,19 @@ function boot(SCN, bootData, opts = {}) {
     Lo.g.updateMatrixWorld(true);
     Lo.spots = [[Lo.x - c * 1.12 - s * 2.1, Lo.z + s * 1.12 - c * 2.1, Lo.yaw], [Lo.x + c * 1.12 - s * 2.1, Lo.z - s * 1.12 - c * 2.1, Lo.yaw]];
     return Math.abs(thr);
+  }
+  // fresh gravel from the spreader covers the tyre tracks under it (those of the lorry's own rear wheels too)
+  function coverTracks(Lo) {
+    for (const tr of trails) {
+      if (!tr.count) continue;
+      let hit = false; const start = (tr.head - tr.count + TRACK_MAX) % TRACK_MAX;
+      for (let k = 0; k < tr.count; k++) {
+        const p = tr.pts[(start + k) % TRACK_MAX]; if (p.dead) continue;
+        const [lx, lz] = lorryLocal(p.x, p.z);
+        if (Math.abs(lx) < LORRY_W / 2 + 0.2 && lz < -4.0 && lz > -5.2) { p.dead = true; hit = true; }
+      }
+      if (hit) rebuildTrackIndex(tr);
+    }
   }
   // a falling clump that lands in the body while it is down is loaded
   function lorryCatch(P) {
