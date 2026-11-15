@@ -4111,7 +4111,7 @@ function boot(SCN, bootData, opts = {}) {
       box(0.03, dashTop - floor - 0.06, zF - zB - 0.12, liner, cx + sx * (half - 0.02), (dashTop + floor) / 2, (zF + zB) / 2, g); // door panels
       box(0.12, 0.5, 0.45, seat, ex + sx * 0.3, ey - 0.78, ez - 0.08, g);                                  // seat bolsters
     }
-    const vis = box(Math.min(0.55, W * 0.4), 0.025, 0.22, trim, ex, roof - 0.11, zF - 0.17, g); vis.rotation.x = 0.25; // sun visor
+    if (!o.truck) { const vis = box(Math.min(0.55, W * 0.4), 0.025, 0.22, trim, ex, roof - 0.11, zF - 0.17, g); vis.rotation.x = 0.25; } // sun visor (a truck's would hang right in the view)
     box(0.03, 0.24, 0.03, black, cx + half - 0.13, dashTop + 0.38, zF - 0.1, g);                           // grab handle
     box(0.03, 0.04, 0.15, steelL, cx + half - 0.05, dashTop - 0.16, (zF + zB) / 2 + 0.1, g);              // door handle
     // instrument cluster in front of the wheel, switches and a little display on the dash face
@@ -4138,9 +4138,10 @@ function boot(SCN, bootData, opts = {}) {
     }
     if (o.wheel) {
       // tilted so its face points up at the driver's eyes (about 35°), like a real loader wheel
-      const r = o.wheelR || 0.17, wz = ez + Math.min(0.42, room * 0.72);
+      const r = o.wheelR || 0.17, wz = ez + Math.min(o.truck ? 0.5 : 0.42, room * 0.72);
       const rimM = std({ color: 0x2b2b2d }), hubM = std({ color: 0x3c3f43 });
-      wheel = new T.Group(); wheel.position.set(ex, ey - 0.3, wz); wheel.rotation.x = 0.62; g.add(wheel);
+      // a road truck's wheel stands more upright and lower, so the road shows over it
+      wheel = new T.Group(); wheel.position.set(ex, ey - (o.truck ? 0.5 : 0.3), wz); wheel.rotation.x = o.truck ? 0.38 : 0.62; g.add(wheel);
       const spin = new T.Group(); wheel.add(spin); // the part that turns
       spin.add(new T.Mesh(new T.TorusGeometry(r, 0.016, 10, 36), rimM));
       for (let k = 0; k < 3; k++) {
@@ -5292,7 +5293,7 @@ function boot(SCN, bootData, opts = {}) {
     for (const z of [-1.3, -2.55]) for (const x of [-1.12, 1.12]) rear.push(bigWheel(0.55, 0.42, rim, g, x, 0.55, z, true));
     addBeacon(g, 0, 2.98, 2.6, 0.8);
     addHeadlight(g, 0, 1.5, 4.6, 18);
-    const cabS = buildInterior(g, { eye: [0.5, 2.55, 2.45], cab: { cx: 0, half: 1.2, zF: 3.5, zB: 1.72, floor: 1.25, roof: 2.85 }, wheel: true, wheelR: 0.23, shifter: [0.05, 1.95, 2.6], spreaderLamp: true });
+    const cabS = buildInterior(g, { eye: [0.5, 2.55, 2.45], cab: { cx: 0, half: 1.2, zF: 3.5, zB: 1.72, floor: 1.25, roof: 2.85 }, wheel: true, wheelR: 0.23, truck: true, shifter: [0.05, 1.95, 2.6], spreaderLamp: true });
     scene.add(g);
     saltTruck = { g, spinner, saltTop, front, rear, cab: cabS, operator: [], glass: glassS, x: SALT_HOME.x, z: SALT_HOME.z, y: 0, yaw: SALT_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spinA: 0, tank: 1, on: true, width: 6, load: 0, spots: [] };
     saltTruck.y = sampleAt(gnd, saltTruck.x, saltTruck.z);
@@ -5423,12 +5424,23 @@ function boot(SCN, bootData, opts = {}) {
     const blue = paint(0x2f5b8f), blueD = paint(0x264a75, { wear: 1 }), frame = paint(0x262523, { wear: 1, extra: { metalness: 0.3 } });
     const steel = paint(0x8f8b82, { wear: 1, extra: { metalness: 0.35 } }), yel = paint(0xd9a520, { wear: 1 });
     for (const x of [-0.5, 0.5]) rbox(0.2, 0.32, 7.6, 0.03, frame, x, 1.0, 0.25, g);
-    // the cab: the same box as the salt truck's, so the shared interior and camera fit it
-    rbox(2.42, 1.62, 1.82, 0.18, blue, 0, 2.05, 2.6, g);
-    const glassL = [box(2.06, 0.72, 0.02, tintGlass, 0, 2.45, 3.52, g)];
-    for (const x of [-1.215, 1.215]) glassL.push(box(0.02, 0.6, 1.2, tintGlass, x, 2.45, 2.6, g));
-    rbox(2.46, 0.12, 1.86, 0.05, blueD, 0, 2.9, 2.6, g);
-    box(2.4, 0.08, 0.22, std({ color: 0x1a1a1a, roughness: 0.5 }), 0, 2.9, 3.6, g);
+    // the cab: the same size as the salt truck's (x +-1.21, z 1.69..3.51, floor 1.25, roof 2.86), so the shared
+    // interior and camera fit it, but hollow: a body up to the window line, pillars, a back wall and a roof, with
+    // seats and a dashboard inside, so you see the driver through the glass
+    // (all of this is the outside of the cab: from the seat the shared interior takes over, so it is hidden there)
+    const shell = new T.Group(); g.add(shell);
+    rbox(2.42, 0.86, 1.82, 0.1, blue, 0, 1.67, 2.6, shell);
+    rbox(2.42, 0.1, 1.82, 0.04, blue, 0, 2.81, 2.6, shell);
+    box(2.42, 0.72, 0.08, blue, 0, 2.45, 1.73, shell);
+    for (const x of [-1.16, 1.16]) { box(0.1, 0.72, 0.1, blue, x, 2.45, 3.46, shell); box(0.08, 0.72, 0.28, blue, x * 1.02, 2.45, 1.86, shell); box(0.08, 0.72, 0.22, blue, x * 1.02, 2.45, 3.33, shell); }
+    const dark = std({ color: 0x1d1f22, roughness: 0.8 });
+    for (const x of [-0.5, 0.5]) { box(0.6, 0.5, 0.55, dark, x, 1.95, 2.05, shell); box(0.6, 0.7, 0.12, dark, x, 2.35, 1.82, shell); }
+    box(2.2, 0.32, 0.4, dark, 0, 2.0, 3.25, shell);
+    // clear glass like the loader's, so you can see into the cab
+    const glassL = [shell, box(2.06, 0.72, 0.02, mats.glass, 0, 2.45, 3.52, g)];
+    for (const x of [-1.215, 1.215]) glassL.push(box(0.02, 0.6, 1.2, mats.glass, x, 2.45, 2.6, g));
+    rbox(2.46, 0.12, 1.86, 0.05, blueD, 0, 2.9, 2.6, shell);
+    box(2.4, 0.08, 0.22, std({ color: 0x1a1a1a, roughness: 0.5 }), 0, 2.9, 3.6, shell);
     for (const sd of [-1, 1]) { tube([[sd * 1.15, 2.7, 3.3], [sd * 1.5, 2.72, 3.4], [sd * 1.52, 2.25, 3.4]], 0.016, ironMat, g); rbox(0.05, 0.42, 0.24, 0.02, std({ color: 0x111111, roughness: 0.4 }), sd * 1.53, 2.45, 3.4, g); }
     rbox(2.26, 0.98, 1.12, 0.2, blue, 0, 1.6, 3.98, g);
     box(1.4, 0.66, 0.02, grilleMat, 0, 1.6, 4.545, g);
@@ -5458,7 +5470,8 @@ function boot(SCN, bootData, opts = {}) {
     // the spreader under the tail: a hopper with a metering roller across the full width
     const spr = new T.Group(); spr.position.set(0, 0.95, -4.05); g.add(spr);
     rbox(2.5, 0.42, 0.55, 0.05, yel, 0, 0.1, 0, spr);
-    const roller = cyl(0.12, 2.3, ironMat, spr, 'x', 12); roller.position.set(0, -0.14, -0.05);
+    // the roller spins in its own group: the cylinder inside is turned on its side, so spinning it directly would tip it up
+    const roller = new T.Group(); roller.position.set(0, -0.14, -0.05); spr.add(roller); cyl(0.12, 2.3, ironMat, roller, 'x', 12);
     for (let k = 0; k < 6; k++) { const fl = box(2.3, 0.03, 0.2, ironMat, 0, 0, 0, roller); fl.rotation.x = k * Math.PI / 3; }
     const sprLamp = new T.Mesh(new T.SphereGeometry(0.07, 10, 8), new T.MeshBasicMaterial({ color: 0x3a3a3a })); sprLamp.position.set(1.2, 0.36, 0.1); spr.add(sprLamp);
     for (const x of [-0.8, 0.8]) rbox(0.22, 0.13, 0.05, 0.02, redLensMat, x, 1.3, -3.75, g);
@@ -5468,9 +5481,9 @@ function boot(SCN, bootData, opts = {}) {
     for (const z of [-1.5, -2.75]) for (const x of [-1.12, 1.12]) rear.push(bigWheel(0.55, 0.42, rim, g, x, 0.55, z, true));
     addBeacon(g, 0, 2.98, 2.6, 0.8);
     addHeadlight(g, 0, 1.5, 4.6, 18);
-    const cab = buildInterior(g, { eye: [0.5, 2.55, 2.45], cab: { cx: 0, half: 1.2, zF: 3.5, zB: 1.72, floor: 1.25, roof: 2.85 }, wheel: true, wheelR: 0.23, shifter: [0.05, 1.95, 2.6], spreaderLamp: true });
+    const cab = buildInterior(g, { eye: [0.5, 2.55, 2.45], cab: { cx: 0, half: 1.2, zF: 3.5, zB: 1.72, floor: 1.25, roof: 2.85 }, wheel: true, wheelR: 0.23, truck: true, shifter: [0.05, 1.95, 2.6], spreaderLamp: true });
     scene.add(g);
-    lorry = { g, bed, gate, fill, hoist, roller, sprLamp, front, rear, cab, operator: [], glass: glassL, x: LORRY_HOME.x, z: LORRY_HOME.z, y: 0, yaw: LORRY_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0,
+    lorry = { g, bed, gate, fill, hoist, roller, sprLamp, front, rear, cab, operator: operatorFigure(g, 0.5, 1.95, 2.45), glass: glassL, x: LORRY_HOME.x, z: LORRY_HOME.z, y: 0, yaw: LORRY_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0,
       tip: 0, load: 0, mix: new Float32Array(MATS.length), spread: false, layer: 0.06, lastHit: -9, spots: [], told: false };
     lorry.y = heightAt(lorry.x, lorry.z);
   }
