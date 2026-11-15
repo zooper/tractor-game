@@ -70,6 +70,8 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
   .gear { position: absolute; left: 14px; bottom: 34px; display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .gear span { min-width: 18px; text-align: center; padding: 1px 4px; border-radius: 3px; border: 1px solid rgba(255,255,255,.45); background: rgba(20,18,14,.45); }
   .gear span.on { background: var(--accent); color: #241a08; border-color: var(--accent); text-shadow: none; }
+  .screen .gauge { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); width: 150px; height: 90px; pointer-events: none; }
+  @media (max-height: 460px) { .screen .gauge { top: 44px; width: 120px; height: 72px; } }
   .tag.place { background: rgba(255,255,255,.85); color: #1e2a36; }
   .screen .minimap { position: absolute; cursor: default; right: 14px; bottom: 44px; width: 150px; height: 150px; border-radius: 8px; border: 2px solid rgba(255,255,255,.7); box-shadow: 0 2px 10px rgba(0,0,0,.5); }
   @media (max-width: 640px) { .screen .minimap { width: 110px; height: 110px; } }
@@ -6102,9 +6104,11 @@ function boot(SCN, bootData, opts = {}) {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const k = j * ROW + i, x = wx(i), z = wz(j);
         const yb = _p0.y - (_n.x * (x - _p0.x) + _n.z * (z - _p0.z)) / _n.y;
-        if (h[k] <= yb) continue;
+        if (h[k] <= yb - 0.3) continue;
         _l.set(x, yb, z).applyMatrix4(_inv);
-        if (Math.abs(_l.x) > 1.25 || _l.z < 0 || _l.z > 1.22) continue;
+        if (Math.abs(_l.x) > 1.25 || _l.z < -0.1 || _l.z > 1.22) continue;
+        if (tuftHead && tuftHead[k] !== -1) hideTufts(k); // grass under the bucket is flattened, not left poking up through it
+        if (h[k] <= yb || _l.z < 0) continue;
         const ex = h[k] - Math.max(yb, hMin[k]);
         if (ex <= 0) continue;
         cells.push([k, x, z, _l.x, ex]); pen = Math.max(pen, ex);
@@ -6122,7 +6126,9 @@ function boot(SCN, bootData, opts = {}) {
           const take = Math.min(excess, ((L.cap || BUCKET_CAP) - L.load) / A);
           h[k] -= take; L.load += take * A; if (L.mix) L.mix[mat[k]] += take * A; sfx.scoop += take * A; excess -= take; disturb(k);
         }
-        if (excess > 0.001 && (cutting || driving)) {
+        // a thin skin of loose stuff the bucket has settled into is shoved aside even standing still, so the
+        // ground never shows through the bucket's floor
+        if (excess > 0.001 && (cutting || driving || ex0 < 0.08)) {
           // full bucket or back-first: doze the extra ahead, or back-drag it behind the bucket when reversing
           h[k] -= excess; disturb(k);
           const em = mat ? mat[k] : undefined;
@@ -6799,6 +6805,44 @@ function boot(SCN, bootData, opts = {}) {
       const note = V.state === 'arriving' ? 'on the way' : V.state === 'tipping' ? 'tipping out' : '';
       return `<div><span>${esc(O.cust)}</span><em>${esc(orderShort(O))}${got ? ' · ' + got : ''}</em><i>${note}</i></div>`;
     }).join('');
+  }
+  // ---- the bucket gauge: in the cab the bucket is out of sight below the hood, so a small side view shows its
+  // tilt against the ground under it (level, tipped down, curled up) and how high its edge is ----
+  const BUCKET_SHELL = [[1.18, -0.57], [0.25, -0.57], [0.02, -0.5], [-0.09, -0.3], [-0.1, 0.0], [-0.05, 0.3], [0.05, 0.47], [0.36, 0.52]];
+  let $gauge = null, gaugeCtx = null;
+  const _ga = new T.Vector3(), _gb = new T.Vector3();
+  function bucketGauge() {
+    const show = active === 'loader' && camMode === 'cab' && loader.tool === 'bucket' && !bigMapOpen;
+    if (!$gauge) {
+      if (!show) return;
+      $gauge = document.createElement('canvas'); $gauge.className = 'gauge'; $gauge.width = 300; $gauge.height = 180; screen.querySelector('.hud').appendChild($gauge);
+      gaugeCtx = $gauge.getContext('2d');
+    }
+    $gauge.hidden = !show; if (!show) return;
+    const L = loader, mw = L.bucket.matrixWorld;
+    // the floor of the bucket, heel to cutting edge (its underside, 2 cm below the floor, for the heights),
+    // and the ground (the surface as it is) under those two points
+    _ga.set(0, -0.59, 0.25).applyMatrix4(mw); _gb.set(0, -0.59, 1.18).applyMatrix4(mw);
+    const run = Math.hypot(_gb.x - _ga.x, _gb.z - _ga.z) || 1e-3, gA = heightAt(_ga.x, _ga.z), gB = heightAt(_gb.x, _gb.z);
+    const ang = Math.atan2(_gb.y - _ga.y, run) - Math.atan2(gB - gA, run);      // + curled up, - tipped down, against the ground
+    const lip = _gb.y - gB, heel = _ga.y - gA, low = Math.min(lip, heel);
+    const x = gaugeCtx, W = 300, H = 180, S = 70, gy = 138;                     // 70 px a metre, the ground line at y 138
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = 'rgba(20,18,14,.72)'; x.beginPath(); if (x.roundRect) x.roundRect(0, 0, W, H, 12); else x.rect(0, 0, W, H); x.fill(); // roundRect: Safari 16 and up
+    x.fillStyle = '#6e5a42'; x.fillRect(16, gy, W - 32, 6); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(16, gy, W - 32, 1.5);
+    // the bucket in profile, its heel placed at its height over the ground (drawn at the top edge when it is higher)
+    const shown = Math.min(Math.max(heel, -0.15), 1.1), deg = ang * 180 / Math.PI, level = Math.abs(deg) < 2.5;
+    x.save(); x.translate(96, gy - shown * S); x.rotate(-ang);
+    x.beginPath(); BUCKET_SHELL.forEach(([z, y], i) => { const px = (z - 0.25) * S, py = -(y + 0.59) * S; if (i) x.lineTo(px, py); else x.moveTo(px, py); });
+    x.lineWidth = 7; x.lineJoin = 'round'; x.strokeStyle = level ? '#8fe07a' : '#e2b23a'; x.stroke();
+    x.fillStyle = '#c9c6bd'; x.beginPath(); x.moveTo((1.18 - 0.25) * S, -2); x.lineTo((1.34 - 0.25) * S, 1); x.lineTo((1.18 - 0.25) * S, 5); x.fill(); // a tooth
+    x.restore();
+    if (heel > 1.1) { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(30, 30); x.lineTo(40, 14); x.lineTo(50, 30); x.fill(); }
+    x.font = '700 30px "Barlow Condensed", sans-serif'; x.textAlign = 'right'; x.textBaseline = 'top';
+    x.fillStyle = level ? '#8fe07a' : '#ffe2a0';
+    x.fillText(level ? 'PLAN' : deg > 0 ? `↑ ${Math.round(deg)}°` : `↓ ${Math.round(-deg)}°`, W - 16, 12);
+    x.font = '600 24px "Barlow Condensed", sans-serif'; x.fillStyle = '#fff';
+    x.fillText(low < -0.04 ? `I MARKEN ${Math.round(-low * 100)} CM` : low < 0.04 ? 'MOT MARKEN' : `${Math.round(low * 100)} CM UPP`, W - 16, 48);
   }
   function placeTag() {
     const r = screen.getBoundingClientRect();
@@ -7725,6 +7769,7 @@ function boot(SCN, bootData, opts = {}) {
     renderMirrors();
     const t2 = performance.now(); simMs += t1 - t0; drawMs += t2 - t1;
     placeTag();
+    bucketGauge();
     updateMaps();
     if (++frame % 8 === 0) hud();
     if (frame % 20 === 0) refreshTracks();
