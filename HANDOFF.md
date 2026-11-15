@@ -98,8 +98,12 @@ haptics, audio, and performance compared with Safari.
 `FOREST`; a forest block after Granbacka's in `boot()`. The ground is generated like Granbacka's (`forestSurface`,
 `genForest`, the same terrain colours via `RURAL || FOREST`), and its save regenerates the ground the same way.
 
-- **Machines** (`buildForestMachine`, measurements in `FMDEF`): articulated, with `rear` as the rear frame
-  that turns with the steering. Collision points (`fmPts`), wheel contact and ruts follow the axles in `FMDEF`.
+- **Machines** (`buildForestMachine`, measurements in `FMDEF`): centre-articulated like the wheel loader
+  (`driveForest`: `yaw` is the front frame, `phi` the bend at the joint, `fmWorld` gives points on either frame;
+  it bends standing still). Collision points (`fmPts`), wheel contact and ruts follow both frames.
+- **Forwarder bunk:** `bunkPack` lays logs side by side across the stakes, row on row, by their real diameter;
+  full is when the stakes are (about 60 logs, 11 m³). B at the landing unloads only if a pile is nearer than any
+  log on the ground, so you can load right beside the landing.
   The looks come from `assets/models/harvester.glb` and `forwarder.glb`, built by `tools/blender/forestry.py`
   and attached through `rigs()`; the code-built boxes are only the fallback. No model cockpit yet.
 - **Trees** (`ft`, `layoutForest`): laid out from a seeded generator, so a save only stores which are felled

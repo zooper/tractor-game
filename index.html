@@ -2801,36 +2801,61 @@ function boot(SCN, bootData, opts = {}) {
       x: 0, z: 0, y: 0, yaw: 0, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spots: [], task: null, load: [], wb: isH ? 4.4 : 5.6, len: D0.len };
   }
   let harv = null, fwd = null;
-  const fmPts = (Mc, x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw), [f, r] = Mc.len || [2.6, 2.8]; return [[x + s * f, z + c * f], [x + s * f * 0.4, z + c * f * 0.4], [x - s * r * 0.5, z - c * r * 0.5], [x - s * r, z - c * r]]; };
-  // driving: steered like the trucks (fine for the speeds here); soft ground takes ruts, deeper with a load
+  // The frames: the front one's origin is (Mc.x, Mc.z) heading Mc.yaw; the rear one hangs on the joint, heading Mc.yaw - Mc.phi.
+  // fmGeo gives the joint's offset on the front frame and the bogie centres' distances from it (front Lf, rear Lr).
+  const fmGeo = key => { const D0 = FMDEF[key], W = D0.wheels, fr = W.filter(w => !w[1]).map(w => w[0]), rr = W.filter(w => w[1]).map(w => w[0]);
+    const fB = fr.reduce((a, z) => a + z, 0) / fr.length, rB = rr.reduce((a, z) => a + z, 0) / rr.length; return { j: D0.joint, fB, Lf: fB - D0.joint, Lr: D0.joint - rB }; };
+  // a point on either frame, in world x/z: (lx, lz) in the machine's own coordinates as built (z forward)
+  function fmWorld(Mc, key, lx, lz, onRear, x = Mc.x, z = Mc.z, tF = Mc.yaw, phi = Mc.phi || 0) {
+    const j = FMDEF[key].joint;
+    if (!onRear) { const c = Math.cos(tF), s = Math.sin(tF); return [x + c * lx + s * lz, z - s * lx + c * lz]; }
+    const tR = tF - phi, c = Math.cos(tR), s = Math.sin(tR), jx = x + Math.sin(tF) * j, jz = z + Math.cos(tF) * j, rz = lz - j;
+    return [jx + c * lx + s * rz, jz - s * lx + c * rz];
+  }
+  const fmPts = (Mc, x, z, tF, phi) => { const key = Mc.kind, [f, r] = Mc.len || [2.6, 2.8];
+    return [fmWorld(Mc, key, 0, f, false, x, z, tF, phi), fmWorld(Mc, key, 0, f * 0.4, false, x, z, tF, phi), fmWorld(Mc, key, 0, -r * 0.45, true, x, z, tF, phi), fmWorld(Mc, key, 0, -r, true, x, z, tF, phi)]; };
+  // driving: centre-articulated like the wheel loader (steering bends the machine at the joint, and it can bend
+  // standing still); soft ground takes ruts, deeper with a load; too steep a climb stops it
   function driveForest(Mc, key, inp, dt, act) {
-    const thr = act ? inp.fwd - inp.back : 0, busy = !!Mc.task;
+    const thr = act ? inp.fwd - inp.back : 0, busy = !!Mc.task, G0 = fmGeo(key);
     if (thr && !busy) Mc.v += thr * (Mc.v * thr >= 0 ? 1.6 : 5) * dt; else Mc.v *= Math.max(0, 1 - dt * (busy ? 6 : 2));
     Mc.v = capSpeed(Mc.v, -2.5, gearTop(key), dt);
     if (Math.abs(Mc.v) < 0.03 && !thr) Mc.v = 0;
-    Mc.steer += ((act && !busy ? inp.left - inp.right : 0) * 0.6 - Mc.steer) * Math.min(1, dt * 3);
-    if (Mc.v !== 0) {
-      const ny = Mc.yaw + Mc.v * Math.tan(Mc.steer) / Mc.wb * dt, nx = Mc.x + Math.sin(ny) * Mc.v * dt, nz = Mc.z + Math.cos(ny) * Mc.v * dt;
-      const hitAt = (x, z, y) => fmPts(Mc, x, z, y).some(([a, b]) => obstacleHit(a, b, 1.25 * jamR(key), key));
-      const hit = hitAt(nx, nz, ny) && !hitAt(Mc.x, Mc.z, Mc.yaw); if (act) jamTick(key, hit, !!thr, dt);
-      if (hit) { thump(0.08); Mc.v *= -0.2; } else { Mc.x = nx; Mc.z = nz; Mc.yaw = ny; Mc.spin += Mc.v * dt / 0.68; }
+    Mc.phi = Mc.phi || 0;
+    const phiT = act && !busy ? (inp.left - inp.right) * 0.7 : Mc.phi;
+    const phi = clamp(Mc.phi + clamp((phiT - Mc.phi) * 3, -0.6, 0.6) * dt, -0.7, 0.7);
+    if (Mc.v !== 0 || phi !== Mc.phi) {
+      // v is the front bogie's speed; tF turns by the bend and by driving bent (the loader's formula, unequal halves)
+      const tF = Mc.yaw + (Mc.v * dt * Math.sin(phi) + G0.Lr * (phi - Mc.phi)) / (G0.Lf * Math.cos(phi) + G0.Lr);
+      const fax = Mc.x + Math.sin(Mc.yaw) * G0.fB + Math.sin(tF) * Mc.v * dt, faz = Mc.z + Math.cos(Mc.yaw) * G0.fB + Math.cos(tF) * Mc.v * dt;
+      const nx = fax - Math.sin(tF) * G0.fB, nz = faz - Math.cos(tF) * G0.fB;
+      const hitAt = (x, z, y, p) => fmPts(Mc, x, z, y, p).some(([a, b]) => obstacleHit(a, b, 1.25 * jamR(key), key));
+      // climbing: the front bogie against the rear one
+      const hf = supportAt(...fmWorld(Mc, key, 0, G0.fB, false, nx, nz, tF, phi)), hr = supportAt(...fmWorld(Mc, key, 0, G0.j - G0.Lr, true, nx, nz, tF, phi));
+      const climb = (hf - hr) / (G0.Lf + G0.Lr), steep = (Mc.v > 0 && climb > 0.6) || (Mc.v < 0 && -climb > 0.6);
+      const hit = steep || (hitAt(nx, nz, tF, phi) && !hitAt(Mc.x, Mc.z, Mc.yaw, Mc.phi)); if (act) jamTick(key, hit, !!(thr || inp.left || inp.right), dt);
+      if (hit) { if (Mc.v !== 0) thump(0.08); Mc.v *= -0.2; }
+      else { Mc.x = nx; Mc.z = nz; Mc.yaw = tF; Mc.phi = phi; Mc.spin += Mc.v * dt / 0.7; }
     }
-    const c = Math.cos(Mc.yaw), s = Math.sin(Mc.yaw), D0 = FMDEF[key], fz = D0.wheels[0][0], rz = D0.wheels[D0.wheels.length - 1][0], ax = D0.wx;
-    const hc = [[-ax, fz], [ax, fz], [-ax, rz], [ax, rz]].map(([lx, lz]) => supportAt(Mc.x + c * lx + s * lz, Mc.z - s * lx + c * lz));
-    const k = Math.min(1, dt * 8);
-    Mc.y = lerp(Mc.y, (hc[0] + hc[1] + hc[2] + hc[3]) / 4, k);
-    Mc.pitch = lerp(Mc.pitch, Math.atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, fz - rz), k);
-    Mc.roll = lerp(Mc.roll, Math.atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.3), k);
+    Mc.steer = Mc.phi;
+    const D0 = FMDEF[key], ax = D0.wx, sp = (lz, onRear) => supportAt(...fmWorld(Mc, key, -ax, lz, onRear)) + supportAt(...fmWorld(Mc, key, ax, lz, onRear));
+    const hF = sp(G0.fB, false) / 2, hR = sp(G0.j - G0.Lr, true) / 2;
+    const fl = supportAt(...fmWorld(Mc, key, ax, G0.fB, false)), fr = supportAt(...fmWorld(Mc, key, -ax, G0.fB, false));
+    const k = Math.min(1, dt * 8), ty = hR + (hF - hR) * (G0.Lr - G0.j) / (G0.Lf + G0.Lr);   // the height under the front frame's origin
+    Mc.y = lerp(Mc.y, ty, k);
+    Mc.pitch = lerp(Mc.pitch, Math.atan2(hF - hR, G0.Lf + G0.Lr), k);
+    Mc.roll = lerp(Mc.roll, Math.atan2(fl - fr, 2 * ax), k);
     Mc.g.position.set(Mc.x, Mc.y, Mc.z); Mc.g.rotation.set(-Mc.pitch, Mc.yaw, Mc.roll);
     for (const w of Mc.wheels) w.rotation.x = Mc.spin;
-    if (Mc.rear) Mc.rear.rotation.y = lerp(Mc.rear.rotation.y, -Mc.steer * 0.9, Math.min(1, dt * 6)); // the frames bend at the joint
+    if (Mc.rear) Mc.rear.rotation.y = -Mc.phi;
     Mc.g.updateMatrixWorld(true);
-    Mc.spots = [[Mc.x - c * ax + s * rz, Mc.z + s * ax + c * rz, Mc.yaw], [Mc.x + c * ax + s * rz, Mc.z - s * ax + c * rz, Mc.yaw]];
+    const rz = D0.wheels[D0.wheels.length - 1][0], tR = Mc.yaw - Mc.phi;
+    Mc.spots = [[...fmWorld(Mc, key, ax, rz, true), tR], [...fmWorld(Mc, key, -ax, rz, true), tR]];
     // ruts: the wheels press into the soft forest floor and the mires (not the road or the landing)
     if (Math.abs(Mc.v) > 0.2) {
       const load = Mc.load ? Mc.load.reduce((a, L) => a + logVol(L), 0) : 0, inc = (0.0025 + load * 0.0004) * Math.abs(Mc.v) * dt * 8;
-      for (const [lx, lz] of D0.wheels.flatMap(([z]) => [[-ax, z], [ax, z]])) {
-        const px = Mc.x + c * lx + s * lz, pz = Mc.z - s * lx + c * lz, ci = Math.round((px + HALF) / CS), cj = Math.round((pz + HALF) / CS);
+      for (const [lx, lz, onRear] of D0.wheels.flatMap(([z, r]) => [[-ax, z, r], [ax, z, r]])) {
+        const [px, pz] = fmWorld(Mc, key, lx, lz, onRear), ci = Math.round((px + HALF) / CS), cj = Math.round((pz + HALF) / CS);
         if (ci < 2 || cj < 2 || ci > N - 2 || cj > N - 2) continue;
         for (const [o, f] of [[0, 1], [1, 0.6], [-1, 0.6], [ROW, 0.6], [-ROW, 0.6]]) {
           const kk = cj * ROW + ci + o; if (kind[kk] !== 2 && kind[kk] !== 0) continue;
@@ -2890,36 +2915,57 @@ function boot(SCN, bootData, opts = {}) {
     ft.alive[i] = 0; hideTree(i); addStump(i); refreshRings();
   }
   // the forwarder: B picks up a bundle of logs within reach and lays it on the bunk; at the landing it unloads
-  const FWD_CAP = 14;
+  // the bunk is packed like a real load: logs side by side across the stakes, row on row, until the stakes are full
+  const BUNK_W = 2.3, BUNK_H = 1.95;
+  function bunkPack(list) {
+    const pos = []; let x = 0, y = 0, rowH = 0;
+    for (const L of list) {
+      if (x + L.dia > BUNK_W) { y += rowH * 0.9; x = 0; rowH = 0; }   // the next row settles a little into the one below
+      pos.push([x + L.dia / 2 - BUNK_W / 2, y + L.dia / 2]); x += L.dia; rowH = Math.max(rowH, L.dia);
+    }
+    return { pos, top: y + rowH };
+  }
+  const bunkFits = list => bunkPack(list).top <= BUNK_H;
+  const bunkFill = () => Math.min(1, bunkPack(fwd.load).top / BUNK_H);
   const fwdLoadVol = () => fwd.load.reduce((a, L) => a + logVol(L), 0);
   const atLanding = Mc => Mc.x > LANDING.x0 - 6 && Mc.x < LANDING.x1 + 6 && Mc.z > LANDING.z0 - 6 && Mc.z < LANDING.z1 + 6;
+  // above the middle of the bunk (it rides on the rear frame, so it moves when the machine bends)
+  const bunkAim = (Mc, up) => { Mc.bunk.updateMatrixWorld(true); const p = new T.Vector3(0, up, 0).applyMatrix4(Mc.bunk.matrixWorld); return [p.x, p.y, p.z]; };
   function fwdAction() {
     const Mc = fwd; if (Mc.task) return;
-    const C = Mc.crane, s = Math.sin(Mc.yaw), c = Math.cos(Mc.yaw), bx = Mc.x + s * C.bz + c * (C.bx || 0), bz = Mc.z + c * C.bz - s * (C.bx || 0);
-    if (Mc.load.length && atLanding(Mc)) {
-      // unload one kind at a time onto its pile
-      const k0 = Mc.load[Mc.load.length - 1].kind, P = FPILES[k0], bundle = Mc.load.filter(L => L.kind === k0).slice(-8);
-      const px = P.x + Math.cos(P.yaw) * 0, pz = P.z;
-      if (Math.hypot(px - bx, pz - bz) > C.L1 + C.L2 - 0.3) { toast(`Kör närmare ${k0 ? 'massavedshögen' : 'timmerhögen'} på avlägget`, 2000); return; }
-      aimCrane(Mc, C, Mc.x - s * 2.6, Mc.y + 2.6, Mc.z - c * 2.6);
-      Mc.task = { phase: 'toBunk', bundle, unload: true, pile: P, t: 0 };
-      return;
-    }
-    if (fwdLoadVol() >= FWD_CAP) { toast('Lasset är fullt: kör till avlägget', 2000); return; }
+    const C = Mc.crane, s = Math.sin(Mc.yaw), c = Math.cos(Mc.yaw), bx = Mc.x + s * C.bz + c * (C.bx || 0), bz = Mc.z + c * C.bz - s * (C.bx || 0), reach = C.L1 + C.L2;
+    // the nearest log on the ground within reach, and the nearest landing pile
     let best = null, bd = 1e9;
-    for (const L of FLOGS) if (L.state === 0) { const d = Math.hypot(L.x - bx, L.z - bz); if (d > 2.2 && d < C.L1 + C.L2 - 0.5 && d < bd) { bd = d; best = L; } }
-    if (!best) { toast(Mc.load.length ? 'Inga stockar inom räckvidd' : 'Inga stockar inom räckvidd: kör fram till ett hygge med stockar', 2000); return; }
+    for (const L of FLOGS) if (L.state === 0) { const d = Math.hypot(L.x - bx, L.z - bz); if (d > 2.2 && d < reach - 0.5 && d < bd) { bd = d; best = L; } }
+    const full = !bunkFits([...Mc.load, { dia: 0.2 }]);
+    // unload when there is a load and the landing is in reach, unless there are logs on the ground nearer than the pile
+    if (Mc.load.length && atLanding(Mc)) {
+      // the nearest pile for a kind that is on the bunk
+      const kinds = [...new Set(Mc.load.map(L => L.kind))].sort((a, b) => Math.hypot(FPILES[a].x - bx, FPILES[a].z - bz) - Math.hypot(FPILES[b].x - bx, FPILES[b].z - bz));
+      const k0 = kinds[0], P = FPILES[k0], dp = Math.hypot(P.x - bx, P.z - bz);
+      if (full || !best || dp < bd) {
+        if (dp > reach - 0.3) { toast(`Kör närmare ${k0 ? 'massavedshögen' : 'timmerhögen'} på avlägget`, 2000); return; }
+        const bundle = Mc.load.filter(L => L.kind === k0).slice(-8);
+        aimCrane(Mc, C, ...bunkAim(Mc, 1.6));
+        Mc.task = { phase: 'toBunk', bundle, unload: true, pile: P, t: 0 };
+        return;
+      }
+    }
+    if (full) { toast('Lasset är fullt: kör till avlägget', 2000); return; }
+    if (!best) { toast(Mc.load.length ? 'Inga fler stockar inom räckvidd: kör fram till nästa' : 'Inga stockar inom räckvidd: kör fram till ett hygge med stockar', 2000); return; }
     let vol = 0; const bundle = [];
     for (const L of FLOGS.filter(L => L.state === 0 && Math.hypot(L.x - best.x, L.z - best.z) < 2.2).sort((a, b) => (a.kind === best.kind ? 0 : 1) - (b.kind === best.kind ? 0 : 1))) {
-      if (bundle.length >= 8 || vol + logVol(L) > 1.6 || fwdLoadVol() + vol + logVol(L) > FWD_CAP) break; bundle.push(L); vol += logVol(L);
+      if (bundle.length >= 8 || (bundle.length && vol + logVol(L) > 1.6) || !bunkFits([...Mc.load, ...bundle, L])) break; bundle.push(L); vol += logVol(L);
     }
+    if (!bundle.length) { toast('Lasset är fullt: kör till avlägget', 2000); return; }
     aimCrane(Mc, C, best.x, heightAt(best.x, best.z) + 0.6, best.z);
     Mc.task = { phase: 'reach', bundle, t: 0 };
   }
   function bunkMatrix(Mc, n, L) {
-    // logs lie along the bunk in rows of six, layer on layer
-    const row = n % 6, layer = Math.floor(n / 6);
-    _fp4.set((row - 2.5) * 0.38, 0.25 + layer * 0.34 + L.dia / 2, 0).applyMatrix4(Mc.bunk.matrixWorld);
+    // where bunkPack put it, worked out again only when the load changes
+    if (!Mc._pack || Mc._packN !== Mc.load.length || Mc._pack0 !== Mc.load[0]) { Mc._pack = bunkPack(Mc.load).pos; Mc._packN = Mc.load.length; Mc._pack0 = Mc.load[0]; }
+    const [px, py] = Mc._pack[n];
+    _fp4.set(px, 0.15 + py, 0).applyMatrix4(Mc.bunk.matrixWorld);
     _fq4.setFromRotationMatrix(Mc.bunk.matrixWorld);
     return _fm4.compose(_fp4, _fq4, _fs4.set(L.dia, L.dia, L.len));
   }
@@ -2937,7 +2983,7 @@ function boot(SCN, bootData, opts = {}) {
     if (!T0) { stepCrane(C, dt, 0.6); return; }
     T0.t += dt;
     if (T0.phase === 'reach') {
-      if (stepCrane(C, dt, 1.4) || T0.t > 2.5) { T0.held = T0.bundle; for (const L of T0.held) L.state = 1; thump(0.08); T0.phase = 'lift'; T0.t = 0; aimCrane(Mc, C, Mc.x - Math.sin(Mc.yaw) * 2.6, Mc.y + 3.6, Mc.z - Math.cos(Mc.yaw) * 2.6); }
+      if (stepCrane(C, dt, 1.4) || T0.t > 2.5) { T0.held = T0.bundle; for (const L of T0.held) L.state = 1; thump(0.08); T0.phase = 'lift'; T0.t = 0; aimCrane(Mc, C, ...bunkAim(Mc, 2.2 + Math.floor(Mc.load.length / 6) * 0.34)); }
     } else if (T0.phase === 'lift') {
       if (stepCrane(C, dt, 1.2) || T0.t > 2.5) { for (const L of T0.held) { L.state = 2; Mc.load.push(L); } T0.held = null; thump(0.1); Mc.task = null; C.tReach = 3; C.tHy = 0.8; }
     } else if (T0.phase === 'toBunk') {
@@ -3003,7 +3049,7 @@ function boot(SCN, bootData, opts = {}) {
     const logs = FLOGS.map(L => [+L.x.toFixed(2), +L.z.toFixed(2), +L.yaw.toFixed(3), L.len, +L.dia.toFixed(3), L.kind, L.trakt, L.state === 1 ? 0 : L.state]);
     return { felled: Array.from(ft.alive).map(a => a ? 0 : 1).join(''), marks: Array.from(ft.mark).reduce((o, m, i) => { if (m) o.push(i, m); return o; }, []), logs, bunk: fwd.load.map(L => L.i),
       piles: FPILES.map(P => P.n), trakts: fst.trakts.map(Tk => ({ ...Tk, tag: undefined })), nextId: fst.nextId, earned: fst.earned, delivered: fst.delivered, felledN: fst.felled,
-      harv: { x: harv.x, z: harv.z, yaw: harv.yaw }, fwd: { x: fwd.x, z: fwd.z, yaw: fwd.yaw } };
+      harv: { x: harv.x, z: harv.z, yaw: harv.yaw, phi: harv.phi || 0 }, fwd: { x: fwd.x, z: fwd.z, yaw: fwd.yaw, phi: fwd.phi || 0 } };
   }
   function fstLoad(d) {
     if (d.felled) for (let i = 0; i < ft.n && i < d.felled.length; i++) ft.alive[i] = d.felled[i] === '1' ? 0 : 1;
@@ -7139,7 +7185,7 @@ function boot(SCN, bootData, opts = {}) {
     if (!SNOW && pitHit(px, pz, r)) return true;
     if (RURAL && ruralHit(px, pz, r)) return true;
     if (FOREST && forestHit(px, pz, r)) return true;
-    if (harv) for (const [Mc, key] of [[harv, 'harv'], [fwd, 'fwd']]) if (self !== key) for (const [a, b] of fmPts(Mc, Mc.x, Mc.z, Mc.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.3) ** 2) return true;
+    if (harv) for (const [Mc, key] of [[harv, 'harv'], [fwd, 'fwd']]) if (self !== key) for (const [a, b] of fmPts(Mc, Mc.x, Mc.z, Mc.yaw, Mc.phi)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.3) ** 2) return true;
     const lim = HALF - 3;
     return Math.abs(px) > lim || Math.abs(pz) > lim;
   }
@@ -7687,7 +7733,7 @@ function boot(SCN, bootData, opts = {}) {
     } else if (FM()) {
       const Mc = FM(), T0 = Mc.task;
       if (active === 'harv') { $fillLbl.textContent = 'Skördaraggregat'; $fillTxt.textContent = !T0 ? `kran ${Mc.crane.reach.toFixed(1)} m` : T0.phase === 'reach' ? 'griper' : T0.phase === 'fell' ? 'fäller' : 'kvistar och kapar'; $fillBar.style.width = (clamp(Mc.crane.reach / 9.5, 0, 1) * 100).toFixed(0) + '%'; }
-      else { const v = fwdLoadVol(); $fillLbl.textContent = 'Lasset'; $fillTxt.textContent = `${v.toFixed(1)} / ${FWD_CAP} m³ · ${Mc.load.length} stockar`; $fillBar.style.width = (v / FWD_CAP * 100).toFixed(0) + '%'; }
+      else { const v = fwdLoadVol(); $fillLbl.textContent = 'Lasset'; $fillTxt.textContent = `${v.toFixed(1)} m³ · ${Mc.load.length} stockar · ${Math.round(bunkFill() * 100)} %`; $fillBar.style.width = (bunkFill() * 100).toFixed(0) + '%'; }
     } else if (active === 'lorry') {
       const Lo = lorry, f = lorryFill(), tip = Math.round(-Lo.bed.rotation.x * 57.3);
       $fillLbl.textContent = 'Flaket';
@@ -9086,7 +9132,7 @@ function boot(SCN, bootData, opts = {}) {
     x.fillText((M0.v || 0) < -0.05 ? 'B' : 'F', W - 26, 230);
     let line = '', frac = null;
     if (active === 'loader' && loader.tool === 'plow') { const deg = Math.round(loader.plowAng * 57.3); line = `PLOG ${loader.plowRest || loader.a <= -0.6 ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : `${Math.abs(deg)}° ${deg > 0 ? 'VÄNSTER' : 'HÖGER'}`}`; }
-    else if (FM()) { line = active === 'harv' ? `KRAN ${FM().crane.reach.toFixed(1)} M · ${fst.felled} FÄLLDA` : `LAST ${fwdLoadVol().toFixed(1)} / ${FWD_CAP} M³`; frac = active === 'fwd' ? fwdLoadVol() / FWD_CAP : null; }
+    else if (FM()) { line = active === 'harv' ? `KRAN ${FM().crane.reach.toFixed(1)} M · ${fst.felled} FÄLLDA` : `LAST ${fwdLoadVol().toFixed(1)} M³ · ${Math.round(bunkFill() * 100)} %`; frac = active === 'fwd' ? bunkFill() : null; }
     else if (active === 'lorry') { line = `FLAK ${lorry.load.toFixed(1)} M³ · SPRIDARE ${lorry.spread ? `+${Math.round(lorry.layer * 100)} CM` : 'AV'}`; frac = lorryFill(); }
     else if (active === 'salt' && saltTruck) { line = `SPRIDARE ${saltTruck.on ? 'PÅ' : 'AV'} · ${saltTruck.width.toFixed(0)} M`; frac = saltTruck.tank; }
     else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `SKOPA ${(M0.load || 0).toFixed(2)} M³`; }
