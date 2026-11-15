@@ -98,6 +98,14 @@ haptics, audio, and performance compared with Safari.
 Built from issue #1. It runs on the gravel pit's dirt-and-materials terrain (`RURAL`; `PIT` is the
 pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
 
+- **Map:** 360 m across, an 800-cell grid (540 on phones). Roads are in `RROADS`, houses in
+  `RHOUSES`, plus a forest lake (`LAKE`, ground kind 4) and the sawmill's log piles (`LOGS`). Saves
+  carry `ruralLayout: 2`; saves of the first, 240 m map start fresh.
+- **Traffic** (`updateRuralTraffic`): the roads' polyline points make a graph (`RNODES`, `RADJ`).
+  Cars come in at the four map exits and route to another exit, sometimes by way of a dead end
+  (a farm, the sawmill, the lake), where they stop and turn. They follow a carrot point in the
+  right-hand lane, slow for bends and job sites, and stop for machines, other cars and cones. At
+  cones they reroute round the closed edge, or wait. Traffic isn't saved.
 - **Terrain:** `genRural()` builds the grid from `ruralSurface()`: rolling ground, crowned gravel
   roads with shoulders and ditches, the levelled yard, fields, and forest where `woods()` > 0.
   `orig` is the surface each road was built to, and `hMin` never lies above it.
@@ -119,6 +127,8 @@ pit itself, so pit-only code checks `PIT` rather than `!SNOW`). How it works:
   - Rain adds a job and makes the damage 30% deeper.
 - **Not done yet:**
   - Hauling gravel by truck: the loader's bucket does it.
+  - Cars only meet head-on by keeping right (the gravel roads are 4–5.6 m wide). Junctions have
+    no priority rules; a car that has waited 3 s for another just goes.
   - The later ideas from the issue: driveways and stockpiles before winter, ditches and culverts,
     a wheeled excavator, storm-felled trees, the boat harbour.
 - **Testing:** headless Chrome (Playwright, `channel: 'chrome'`) uses the Mac's GPU, so frame

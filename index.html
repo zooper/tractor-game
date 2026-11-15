@@ -555,7 +555,9 @@ function villageData() {
 }
 function boot(SCN, bootData, opts = {}) {
   // opts.settings: the start screen's settings; opts.save: a saved game to continue (see makeSave)
-  const SET = opts.settings || loadSettings(), SAVE = opts.save && opts.save.v === 3 && opts.save.scn === SCN ? opts.save : null;
+  // Granbacka grew (layout 2); a save of the old, smaller map starts fresh
+  const RURAL_LAYOUT = 2, STALE_SAVE = SCN === 'rural' && opts.save && opts.save.ruralLayout !== RURAL_LAYOUT;
+  const SET = opts.settings || loadSettings(), SAVE = opts.save && opts.save.v === 3 && opts.save.scn === SCN && !STALE_SAVE ? opts.save : null;
   // money and garage upgrades, shared by every map (see UPGRADES)
   const PROF = loadProfile(), UP = id => !!PROF.owned[id];
   const T = THREE;
@@ -571,7 +573,7 @@ function boot(SCN, bootData, opts = {}) {
   const PERF_Q = new URLSearchParams(location.search).get('mobile');
   const MOBILE = PERF_Q !== null ? PERF_Q !== '0' : SET.perf === 'on' ? true : SET.perf === 'off' ? false : matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
   // a saved game keeps the grid it was played on, whatever the performance setting says now
-  const N = SAVE && SAVE.N ? SAVE.N : SNOW ? (MOBILE ? 400 : 560) : RURAL ? (MOBILE ? 400 : 600) : (MOBILE ? 360 : 520), SIZE = SNOW ? 340 : RURAL ? 240 : 130, CS = SIZE / N, A = CS * CS, HALF = SIZE / 2, NV = (N + 1) * (N + 1), ROW = N + 1;
+  const N = SAVE && SAVE.N ? SAVE.N : SNOW ? (MOBILE ? 400 : 560) : RURAL ? (MOBILE ? 540 : 800) : (MOBILE ? 360 : 520), SIZE = SNOW ? 340 : RURAL ? 360 : 130, CS = SIZE / N, A = CS * CS, HALF = SIZE / 2, NV = (N + 1) * (N + 1), ROW = N + 1;
   const TALUS = (SNOW ? 0.85 : 0.62) * CS;
   const OFF = 5000; // the old dirt-lot hopper and pipe trench are parked far off the map in both jobs
   const PILE = { x: -9, z: 2 };
@@ -1650,10 +1652,14 @@ function boot(SCN, bootData, opts = {}) {
   // drawn for the season, and season and weather decide what breaks overnight.
   const GRAVEL = 8;
   const RROADS = [
-    { n: 'Granbackavägen', w: 5.6, p: [[-140, 34], [-95, 26], [-55, 32], [-20, 22], [12, 14], [44, 12], [78, 22], [104, 14], [140, 6]] },
-    { n: 'Skogsvägen', w: 4.6, p: [[-20, 22], [-24, -12], [-12, -48], [-20, -82], [-38, -110], [-46, -140]] },
-    { n: 'Myrvägen', w: 4.6, p: [[78, 22], [86, 52], [80, 84], [92, 112], [96, 140]] },
+    { n: 'Granbackavägen', w: 5.6, p: [[-210, 40], [-160, 30], [-110, 36], [-55, 32], [-20, 22], [12, 14], [44, 12], [78, 22], [104, 14], [150, 2], [210, -6]] },
+    { n: 'Skogsvägen', w: 4.6, p: [[-20, 22], [-24, -12], [-12, -48], [-20, -82], [-38, -110], [-46, -150], [-40, -210]] },
+    { n: 'Myrvägen', w: 4.6, p: [[78, 22], [86, 52], [80, 84], [92, 112], [96, 150], [88, 210]] },
     { n: 'Gårdsvägen', w: 4.2, p: [[-55, 32], [-62, 62], [-82, 84], [-98, 92]] },
+    { n: 'Ängsvägen', w: 4.4, p: [[92, 112], [60, 128], [20, 140], [-30, 136], [-70, 118], [-82, 84]] },
+    { n: 'Tjärnvägen', w: 4.0, p: [[-20, -82], [10, -95], [45, -100], [72, -118]] },
+    { n: 'Västra vägen', w: 4.2, p: [[-160, 30], [-150, -10], [-156, -50], [-140, -84]] },
+    { n: 'Sågverksvägen', w: 4.4, p: [[150, 2], [140, -40], [150, -92]] },
     { n: 'Maskinhallen', w: 6, p: [[44, 12], [46, -12]], yard: true },
   ];
   const RSEGS = [];
@@ -1663,28 +1669,45 @@ function boot(SCN, bootData, opts = {}) {
   // farms and houses: red or yellow, white trim; the barn is the big one
   const RHOUSES = [
     { x: -62, z: 2, yaw: 0.1, w: 10, d: 7, h: 3.4, col: 0x8e2b22, chim: true }, { x: -106, z: 78, yaw: 0.45, w: 11, d: 7.5, h: 3.6, col: 0xd9b45a, chim: true },
-    { x: -84, z: 108, yaw: -0.2, w: 17, d: 10, h: 4.4, col: 0x7c2a20, barn: true }, { x: 104, z: 40, yaw: -0.15, w: 9.5, d: 7, h: 3.3, col: 0x8e2b22, chim: true },
+    { x: -98, z: 114, yaw: -0.2, w: 17, d: 10, h: 4.4, col: 0x7c2a20, barn: true }, { x: 104, z: 40, yaw: -0.15, w: 9.5, d: 7, h: 3.3, col: 0x8e2b22, chim: true },
     { x: 106, z: 78, yaw: 1.45, w: 7, d: 5.5, h: 2.8, col: 0x8e2b22 }, { x: -2, z: -22, yaw: 0.05, w: 8, d: 6, h: 3, col: 0xe8e4da, chim: true },
+    // Norrgården up Västra vägen, the old sawmill at the end of Sågverksvägen, a cottage by the tjärn, houses along Ängsvägen
+    { x: -122, z: -96, yaw: 0.3, w: 10.5, d: 7.5, h: 3.5, col: 0x8e2b22, chim: true }, { x: -158, z: -106, yaw: -0.1, w: 16, d: 9.5, h: 4.2, col: 0x7c2a20, barn: true },
+    { x: 168, z: -108, yaw: 0.2, w: 14, d: 8, h: 4, col: 0x6b4a33, barn: true }, { x: 82, z: -100, yaw: -0.6, w: 7, d: 5.5, h: 2.8, col: 0x8e2b22, chim: true },
+    { x: 20, z: 158, yaw: 0, w: 9, d: 7, h: 3.2, col: 0xe8e4da, chim: true }, { x: -32, z: 154, yaw: 0.05, w: 10, d: 7, h: 3.3, col: 0x8e2b22, chim: true },
+    { x: 172, z: 24, yaw: -0.1, w: 8.5, d: 7, h: 3.2, col: 0xd9b45a, chim: true },
   ];
+  // the tjärn: a small forest lake at the end of Tjärnvägen, its level just under the lowest ground round it
+  const LAKE = { x: 104, z: -134, r: 24 };
+  const lakeR = a => LAKE.r * (1 + 0.12 * Math.sin(3 * a + 0.7) + 0.07 * Math.sin(5 * a + 2));
+  const lakeDist = (x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) - lakeR(Math.atan2(z - LAKE.z, x - LAKE.x)); // < 0 in the water
+  // the log piles at the sawmill
+  const LOGS = [{ x: 146, z: -112, yaw: 0.3 }, { x: 134, z: -104, yaw: 0.1 }, { x: 158, z: -124, yaw: 0.6 }];
   const smooth01 = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
   // the lie of the land: long gentle rises, a couple of metres either way
   const rGround = (x, z) => 1.4 * Math.sin(x * 0.019 + 0.6) * Math.cos(z * 0.015 - 0.3) + 0.8 * Math.sin((x - z) * 0.027 + 2.1) + 0.45 * Math.sin(z * 0.052 + x * 0.011 + 1.2);
   const YARD_Y = rGround((YARD.x0 + YARD.x1) / 2, (YARD.z0 + YARD.z1) / 2);
+  const LAKE_Y = (() => { let m = 1e9; for (let a = 0; a < 6.28; a += 0.1) { const r = lakeR(a) + 10; m = Math.min(m, rGround(LAKE.x + Math.cos(a) * r, LAKE.z + Math.sin(a) * r)); } return m - 0.35; })();
   // > 0 where the forest stands: thickest to the north and round the edges, with fields in the south and round the farms
   function woods(x, z) {
     const n = 0.55 * Math.sin(x * 0.043 + 1.3) * Math.cos(z * 0.047 - 0.4) + 0.3 * Math.sin(x * 0.11 - z * 0.08 + 0.5);
-    const north = clamp((-z - 30) / 25, 0, 1), edge = clamp((Math.max(Math.abs(x), Math.abs(z)) - 88) / 18, 0, 1);
+    const north = clamp((-z - 30) / 25, 0, 1), edge = clamp((Math.max(Math.abs(x), Math.abs(z)) - (HALF - 32)) / 18, 0, 1);
     let w = Math.max(north, edge) + n * 0.45 - 0.3;
-    if (x > -50 && x < 75 && z > 42) w -= 0.9;
-    if (Math.hypot(x + 92, z - 94) < 36) w -= 1;
+    if (x > -50 && x < 75 && z > 42 && z < 128) w -= 0.9;
+    if (Math.hypot(x + 92, z - 94) < 36 || Math.hypot(x + 140, z + 98) < 34) w -= 1;     // round the farms
+    if (Math.hypot(x - 152, z + 108) < 30) w -= 1;                                      // the sawmill's clearing
+    if (lakeDist(x, z) < 7) w -= 1;
     if (x > YARD.x0 - 16 && x < YARD.x1 + 16 && z > YARD.z0 - 16 && z < YARD.z1 + 16) w -= 1.2;
     for (const H of RHOUSES) if (Math.hypot(x - H.x, z - H.z) < 16 + H.w / 2) w -= 1;
     return w;
   }
-  // the built surface at (x, z), and what kind of ground it is (_rk): 0 grass, 1 road, 2 forest floor, 3 the yard
+  // the built surface at (x, z), and what kind of ground it is (_rk): 0 grass, 1 road, 2 forest floor, 3 the yard, 4 the lake bed
   let _rk = 0;
   function ruralSurface(x, z) {
     let g = rGround(x, z);
+    // the tjärn: a shelving bed under the water and a low shore round it
+    const ld = lakeDist(x, z);
+    if (ld < 12) { if (ld < 0) { _rk = 4; return LAKE_Y - 0.25 - Math.min(1.8, -ld * 0.2); } g = lerp(LAKE_Y + 0.2, g, smooth01(ld / 12)); }
     const yx = Math.max(YARD.x0 - x, x - YARD.x1, 0), yz = Math.max(YARD.z0 - z, z - YARD.z1, 0), yd = Math.hypot(yx, yz);
     if (yd < 14) g = lerp(YARD_Y, g, smooth01(yd / 14));
     let best = 1e9, dd = 0, bs = null;
@@ -1724,16 +1747,16 @@ function boot(SCN, bootData, opts = {}) {
   // ---- seasons, days and the day's weather ----
   // grass: the colour of the fields; tuft and leaf: tints for the grass tufts and the birch crowns
   const SEASONS = [
-    { n: 'Spring', jobs: [2, 3], ruts: 0.65, deep: 1.15, wx: [['clear', 3], ['cloudy', 3], ['drizzle', 2], ['rain', 2]], grass: [0.5, 0.64, 0.3], tuft: [0.55, 1.0, 0.42], leaf: 0x9fcf6a,
+    { n: 'Spring', jobs: [2, 4], ruts: 0.65, deep: 1.15, wx: [['clear', 3], ['cloudy', 3], ['drizzle', 2], ['rain', 2]], grass: [0.5, 0.64, 0.3], tuft: [0.55, 1.0, 0.42], leaf: 0x9fcf6a,
       note: 'Spring thaw: the frost is coming out of the ground and the roads go soft. Expect ruts.' },
     { n: 'Summer', jobs: [1, 2], ruts: 0.2, deep: 0.9, wx: [['clear', 6], ['cloudy', 3], ['rain', 1]], grass: [0.42, 0.58, 0.25], tuft: [0.5, 0.88, 0.38], leaf: 0x5f9a3e,
       note: 'Summer: dry roads and the odd pothole.' },
-    { n: 'Autumn', jobs: [2, 3], ruts: 0.35, deep: 1.1, wx: [['clear', 2], ['cloudy', 2], ['overcast', 2], ['drizzle', 2], ['rain', 3]], grass: [0.6, 0.57, 0.32], tuft: [0.95, 0.85, 0.55], leaf: 0xd99a2b,
+    { n: 'Autumn', jobs: [2, 4], ruts: 0.35, deep: 1.1, wx: [['clear', 2], ['cloudy', 2], ['overcast', 2], ['drizzle', 2], ['rain', 3]], grass: [0.6, 0.57, 0.32], tuft: [0.95, 0.85, 0.55], leaf: 0xd99a2b,
       note: 'Autumn rain: water stands in the dips and washes the potholes out.' },
     { n: 'Winter', jobs: [0, 1], ruts: 0, deep: 0.8, wx: [['clear', 3], ['overcast', 3], ['snow', 4]], grass: [0.9, 0.92, 0.95], tuft: [1, 1, 1], leaf: 0x8a7f78,
       note: 'Winter: the roads are frozen hard. A pothole now and then, and nothing on snow days.' },
   ];
-  const SEASON_DAYS = 5, MAX_JOBS = 6;
+  const SEASON_DAYS = 5, MAX_JOBS = 8;
   const rur = { day: 1, jobs: [], nextId: 1, earned: 0, doneAll: 0, today: { done: 0, earned: 0, posted: [] }, choose: true, leftHall: false, promptOff: false, parkT: 0, jobT: 0, seasonSeen: -1 };
   const seasonIx = (d = rur.day) => Math.floor((d - 1) / SEASON_DAYS) % 4;
   const season = () => SEASONS[seasonIx()];
@@ -1794,7 +1817,7 @@ function boot(SCN, bootData, opts = {}) {
   function makeHoles(J, deep) {
     const n = 2 + Math.floor(Math.random() * 4); J.holes = n;
     for (let q = 0; q < n; q++) {
-      const al = (Math.random() - 0.5) * (J.len - 2), ac = (Math.random() - 0.5) * 2 * (J.hw - 0.9), r = 0.5 + Math.random() * 0.55, dep = (0.1 + Math.random() * 0.12) * deep;
+      const al = (Math.random() - 0.5) * (J.len - 2), ac = (Math.random() - 0.5) * 2 * (J.hw - 0.9), r = 0.55 + Math.random() * 0.6, dep = (0.1 + Math.random() * 0.12) * deep;
       const cx = J.x + J.ux * al - J.uz * ac, cz = J.z + J.uz * al + J.ux * ac;
       for (let j = Math.floor((cz - r + HALF) / CS); j <= Math.ceil((cz + r + HALF) / CS); j++) for (let i = Math.floor((cx - r + HALF) / CS); i <= Math.ceil((cx + r + HALF) / CS); i++) {
         const k = idx(i, j); if (kind[k] !== 1) continue;
@@ -1934,6 +1957,7 @@ function boot(SCN, bootData, opts = {}) {
     if (rurLeaves) rurLeaves.material.color.setHex(S.leaf); // in winter the birches' crowns are bare grey twigs
     if (rurSkirtMat) rurSkirtMat.color.setRGB(S.grass[0], S.grass[1], S.grass[2], T.SRGBColorSpace);
     if (rurMeadow) rurMeadow.visible = si !== 3;
+    if (rurLake) { rurLake.material.color.setHex(si === 3 ? 0xdce6ec : 0x3e5664); rurLake.material.roughness = si === 3 ? 0.55 : 0.12; }
   }
   let rurMeadow = null;
   // what the save keeps of the jobs; the grid itself carries the damage and the repairs
@@ -2012,6 +2036,7 @@ function boot(SCN, bootData, opts = {}) {
     const gx = Math.floor(px / RTG), gz = Math.floor(pz / RTG);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = rTreeGrid.get(rKey(gx + a, gz + b)); if (L) for (const p of L) if ((p.x - px) ** 2 + (p.z - pz) ** 2 < (p.r + r) ** 2) return true; }
     for (const o of rurBoxes) if (boxHit(o, px, pz, r)) return true;
+    if (lakeDist(px, pz) < -0.8 || rcarHit(px, pz, r)) return true;
     return false;
   }
   const kindAtXZ = (x, z) => kind[idx(clamp(Math.round((x + HALF) / CS), 0, N), clamp(Math.round((z + HALF) / CS), 0, N))];
@@ -2093,7 +2118,7 @@ function boot(SCN, bootData, opts = {}) {
   // the forest: spruce mostly, birches at the edges and in the fields; a grid of collision posts for the trunks
   function buildRuralTrees() {
     const sp = [], bi = [];
-    const step = MOBILE ? 5.2 : 4.2;
+    const step = MOBILE ? 6 : 4.2;
     for (let x = -HALF + 2; x < HALF - 2; x += step) for (let z = -HALF + 2; z < HALF - 2; z += step) {
       const px = x + (Math.random() - 0.5) * step * 0.8, pz = z + (Math.random() - 0.5) * step * 0.8;
       if (kindAtXZ(px, pz) !== 2 || Math.random() < 0.15) continue;
@@ -2188,10 +2213,184 @@ function boot(SCN, bootData, opts = {}) {
       }
     }
   }
+  // the tjärn's water (ice in winter), reeds along its shore, and the sawmill's log piles
+  let rurLake = null;
+  function buildLake() {
+    const sh = new T.Shape();
+    for (let q = 0; q <= 72; q++) { const a = q / 72 * Math.PI * 2, r = lakeR(a) + 0.4; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (q) sh.lineTo(x, -z); else sh.moveTo(x, -z); }
+    const g = new T.ShapeGeometry(sh, 6); g.rotateX(-Math.PI / 2);
+    const m = new T.Mesh(g, std({ color: 0x3e5664, roughness: 0.12, metalness: 0.15 })); m.position.set(LAKE.x, LAKE_Y, LAKE.z); m.receiveShadow = true; scene.add(m); rurLake = m;
+    const rg = new T.ConeGeometry(0.05, 1.4, 4); rg.translate(0, 0.7, 0);
+    const n = MOBILE ? 140 : 320, reeds = new T.InstancedMesh(rg, std({ color: 0x75803e, roughness: 0.9 }), n), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), p = new T.Vector3();
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * 6.28, r = lakeR(a) - 1.2 + Math.random() * 2.4, x = LAKE.x + Math.cos(a) * r, z = LAKE.z + Math.sin(a) * r;
+      M4.compose(p.set(x, Math.max(heightAt(x, z), LAKE_Y - 0.3) - 0.05, z), q.setFromEuler(e.set((Math.random() - 0.5) * 0.3, Math.random() * 6, (Math.random() - 0.5) * 0.3)), sc.setScalar(0.7 + Math.random() * 0.7)); reeds.setMatrixAt(k, M4);
+    }
+    scene.add(reeds);
+  }
+  function buildLogPiles() {
+    const lg = new T.CylinderGeometry(0.22, 0.22, 4.2, 9); lg.rotateZ(Math.PI / 2);
+    const per = 15, logs = new T.InstancedMesh(lg, std({ color: 0x8a6a4a, roughness: 0.85 }), LOGS.length * per), M4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), sc = new T.Vector3(1, 1, 1), p = new T.Vector3(), c = new T.Color();
+    let n = 0;
+    for (const L0 of LOGS) {
+      const y0 = heightAt(L0.x, L0.z), cs = Math.cos(L0.yaw), sn = Math.sin(L0.yaw);
+      // a pyramid of logs: 5, 4, 3, 2, 1, the logs lying across the pile's own z
+      for (let row = 0, cnt = 5; cnt > 0; row++, cnt--) for (let k = 0; k < cnt; k++) {
+        const lz = (k - (cnt - 1) / 2) * 0.44, ly = 0.22 + row * 0.38;
+        M4.compose(p.set(L0.x + sn * lz, y0 + ly, L0.z + cs * lz), q.setFromAxisAngle(up, L0.yaw), sc.set(1, 0.9 + Math.random() * 0.25, 0.9 + Math.random() * 0.25));
+        logs.setMatrixAt(n, M4); logs.setColorAt(n++, c.setHSL(0.08, 0.35, 0.36 + Math.random() * 0.12, T.SRGBColorSpace));
+      }
+      rurBoxes.push({ x: L0.x, z: L0.z, yaw: L0.yaw, hw: 2.2, hl: 1.2 });
+    }
+    logs.count = n; logs.castShadow = logs.receiveShadow = true; scene.add(logs);
+  }
+
+  // ---- traffic: a few cars on the gravel roads ----
+  // The roads make a graph: every point of a road's polyline is a node, and junctions are shared points. A car
+  // comes in at an edge of the map and drives on the right to another edge, now and then by way of a farm or
+  // the sawmill, where it stops a moment and turns. It slows for bends and creeps through a job site, keeps its
+  // distance, waits for a machine in its lane (and honks if it has to wait long). Cones across the road close
+  // it: a car stops at them, turns round and finds another way, or waits until they are taken in.
+  const RNODES = [], RADJ = [];
+  const nodeAt = (x, z) => { let i = RNODES.findIndex(n => Math.abs(n.x - x) < 0.01 && Math.abs(n.z - z) < 0.01); if (i < 0) { i = RNODES.length; RNODES.push({ x, z }); RADJ.push([]); } return i; };
+  for (const R0 of RROADS) {
+    if (R0.yard) continue;
+    let prev = -1;
+    for (const [x, z] of R0.p) { const nd = nodeAt(x, z); if (prev >= 0) { const l = Math.hypot(RNODES[nd].x - RNODES[prev].x, RNODES[nd].z - RNODES[prev].z); RADJ[prev].push({ to: nd, l, top: R0.w > 5 ? 12.5 : 9.5 }); RADJ[nd].push({ to: prev, l, top: R0.w > 5 ? 12.5 : 9.5 }); } prev = nd; }
+  }
+  const RENDS = RNODES.map((n, i) => i).filter(i => RADJ[i].length === 1);
+  const REXITS = RENDS.filter(i => Math.max(Math.abs(RNODES[i].x), Math.abs(RNODES[i].z)) > HALF), RDEAD = RENDS.filter(i => !REXITS.includes(i));
+  // cones across a stretch of road block the edge they stand on
+  const conesOut = () => { const o = []; for (const J of rur.jobs) for (const c of J.cones) if (c.out) o.push(coneSpot(J, c)); return o; };
+  function roadRoute(from, to, blocked) {
+    const D = new Float64Array(RNODES.length).fill(Infinity), prev = new Int32Array(RNODES.length).fill(-1), done = new Uint8Array(RNODES.length);
+    D[from] = 0;
+    for (;;) {
+      let u = -1; for (let i = 0; i < D.length; i++) if (!done[i] && D[i] < Infinity && (u < 0 || D[i] < D[u])) u = i;
+      if (u < 0 || u === to) break; done[u] = 1;
+      for (const e of RADJ[u]) {
+        const a = RNODES[u], b = RNODES[e.to];
+        if (blocked.some(([cx, cz]) => distSeg(cx, cz, a.x, a.z, b.x, b.z) < 3)) continue;
+        if (D[u] + e.l < D[e.to]) { D[e.to] = D[u] + e.l; prev[e.to] = u; }
+      }
+    }
+    if (D[to] === Infinity) return null;
+    const out = []; for (let v = to; v >= 0; v = prev[v]) out.unshift(v); return out;
+  }
+  const CAR_COLS = [0x9b2f2a, 0x2d4a73, 0xb9bec4, 0x23262a, 0xe9e6df, 0x3f5d47, 0x6b6f75, 0x7a5a3a, 0x8a1f1a];
+  const rcars = [];
+  let rcarT = 4, rcarId = 0, rcarToldT = -99;
+  const groundY = (x, z) => edgeY(x, z); // past the edge of the map the land carries on at the edge's height
+  function setCarPath(C, nodesList) {
+    C.path = nodesList.map(i => [RNODES[i].x, RNODES[i].z]); C.nodes = nodesList; C.i = 0;
+    // where the route doubles back on itself (a dead end), the car stops and turns
+    C.turns = new Set(); for (let k = 1; k + 1 < nodesList.length; k++) if (nodesList[k - 1] === nodesList[k + 1]) C.turns.add(k);
+  }
+  // anywhere: somewhere along its route already (the first few of the day), rather than coming in at the edge
+  function spawnRuralCar(anywhere) {
+    const fromFarm = RDEAD.length && Math.random() < 0.15, start = fromFarm ? RDEAD[Math.floor(Math.random() * RDEAD.length)] : REXITS[Math.floor(Math.random() * REXITS.length)];
+    const S = RNODES[start];
+    if (rcars.some(o => Math.hypot(o.x - S.x, o.z - S.z) < 18)) return false;
+    const blocked = conesOut(), exits = REXITS.filter(i => i !== start), dest = exits[Math.floor(Math.random() * exits.length)];
+    let route = null;
+    if (!fromFarm && Math.random() < 0.22 && RDEAD.length) { const via = RDEAD[Math.floor(Math.random() * RDEAD.length)], a = roadRoute(start, via, blocked), b = a && roadRoute(via, dest, blocked); if (a && b) route = [...a, ...b.slice(1)]; }
+    route = route || roadRoute(start, dest, blocked);
+    if (!route || route.length < 2) return false;
+    const tall = Math.random() < 0.35, g = makeCar(CAR_COLS[Math.floor(Math.random() * CAR_COLS.length)], tall, false); g.rotation.order = 'YXZ'; scene.add(g);
+    const C = { id: rcarId++, g, x: S.x, z: S.z, v: 6, wait: 0, carWait: 0, ignoreCars: 0, honkT: time, state: 'drive', lane: 1.15, dest };
+    setCarPath(C, route);
+    const N1 = RNODES[route[1]]; C.yaw = Math.atan2(N1.x - S.x, N1.z - S.z);
+    if (anywhere) {
+      // drop it on a random segment of the route that lies inside the map, in its lane, clear of the other cars
+      const segs = []; for (let k = 0; k + 1 < C.path.length; k++) { const [ax, az] = C.path[k], [bx, bz] = C.path[k + 1]; if (Math.max(Math.abs(ax), Math.abs(az), Math.abs(bx), Math.abs(bz)) < HALF - 10 && !C.turns.has(k + 1)) segs.push(k); }
+      if (!segs.length) { scene.remove(g); return false; }
+      const k = segs[Math.floor(Math.random() * segs.length)], [ax, az] = C.path[k], [bx, bz] = C.path[k + 1], l = Math.hypot(bx - ax, bz - az), t = 0.2 + Math.random() * 0.6, ux = (bx - ax) / l, uz = (bz - az) / l;
+      const x = ax + (bx - ax) * t - uz * C.lane, z = az + (bz - az) * t + ux * C.lane;
+      if (rcars.some(o => Math.hypot(o.x - x, o.z - z) < 25) || Math.hypot(x - loader.x, z - loader.z) < 15) { scene.remove(g); return false; }
+      Object.assign(C, { x, z, i: k, yaw: Math.atan2(ux, uz), v: 8 });
+    }
+    rcars.push(C); return true;
+  }
+  function removeRuralCar(C) { scene.remove(C.g); C.g.children[0]?.material?.dispose?.(); rcars.splice(rcars.indexOf(C), 1); }
+  // what is in front of a car: how far ahead it is and how far to the side of its centre line
+  const carFrame = (C, x, z) => { const dx = x - C.x, dz = z - C.z, s = Math.sin(C.yaw), c = Math.cos(C.yaw); return [dx * s + dz * c, dx * c - dz * s]; };
+  function updateRuralTraffic(dt) {
+    const want = MOBILE ? 4 : 6, quiet = seasonIx() === 3 ? 1.8 : 1;
+    rcarT -= dt; if (rcarT <= 0) { rcarT = (6 + Math.random() * 14) * quiet; if (rcars.length < want && !spawnRuralCar()) rcarT = 1.5; } // no way through from there: try again soon
+    const cones = conesOut();
+    for (const C of rcars.slice()) {
+      if (C.state === 'pause') { C.wait -= dt; if (C.wait <= 0) { C.state = 'turn'; C.turnLeft = Math.PI; } }
+      else if (C.state === 'turn') {
+        // turning round in the road (a three-point turn, shown as a slow swing)
+        const st = Math.min(C.turnLeft, 1.3 * dt); C.yaw += st; C.turnLeft -= st;
+        if (C.turnLeft <= 0) C.state = 'drive';
+      } else {
+        const P = C.path;
+        // advance along the route: the segment the car is on is P[i] -> P[i + 1]
+        while (C.i < P.length - 1) {
+          const [ax, az] = P[C.i], [bx, bz] = P[C.i + 1], l = Math.hypot(bx - ax, bz - az) || 1, t = ((C.x - ax) * (bx - ax) + (C.z - az) * (bz - az)) / (l * l);
+          if (t < 1) break;
+          C.i++;
+          if (C.turns.has(C.i)) { C.state = 'pause'; C.wait = 2 + Math.random() * 2; C.v = 0; break; }
+        }
+        if (C.state !== 'drive') continue;
+        if (C.i >= P.length - 1) { removeRuralCar(C); continue; }
+        // the carrot: a point 5 m on along the route, out in the right-hand lane
+        let need = 5, k = C.i, [ax, az] = P[k];
+        { const [bx, bz] = P[k + 1], l = Math.hypot(bx - ax, bz - az) || 1, t = clamp(((C.x - ax) * (bx - ax) + (C.z - az) * (bz - az)) / (l * l), 0, 1); ax += (bx - ax) * t; az += (bz - az) * t; }
+        let cx = ax, cz = az, ux = 0, uz = 1;
+        while (k < P.length - 1) {
+          const [bx, bz] = P[k + 1], l = Math.hypot(bx - ax, bz - az);
+          ux = (bx - ax) / (l || 1); uz = (bz - az) / (l || 1);
+          if (l >= need || k === P.length - 2 || C.turns.has(k + 1)) { const d = Math.min(need, l); cx = ax + ux * d; cz = az + uz * d; break; }
+          need -= l; ax = bx; az = bz; k++;
+        }
+        cx += -uz * C.lane; cz += ux * C.lane;
+        let dy = Math.atan2(cx - C.x, cz - C.z) - C.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        C.yaw += clamp(dy, -1.6 * dt, 1.6 * dt);
+        // how fast: the road's limit, slower in bends, at a crawl past a job, stopped for whatever is in the lane
+        const e = RADJ[C.nodes[C.i]].find(o => o.to === C.nodes[C.i + 1]);
+        let top = (e ? e.top : 9.5) * (weather.snow > 0.5 ? 0.75 : weather.rain > 0.5 ? 0.9 : 1);
+        top = Math.min(top, 13 - Math.abs(dy) * 14);
+        for (const J of rur.jobs) if (Math.hypot(J.x - C.x, J.z - C.z) < J.len / 2 + 10) top = Math.min(top, 4.5);
+        let stopAt = Infinity, why = '';
+        const look = 6 + C.v * 1.4;
+        for (const [ox, oz, half, kind0] of [[loader.x, loader.z, 2.4, 'machine'], [exc.x, exc.z, 2.6, 'machine']]) {
+          const [ah, lat] = carFrame(C, ox, oz); if (ah > 0 && ah < look + 3 && Math.abs(lat) < half + 0.4 && ah - half - 2.6 < stopAt) { stopAt = ah - half - 2.6; why = kind0; }
+        }
+        if (C.ignoreCars > 0) C.ignoreCars -= dt;
+        else for (const O of rcars) {
+          if (O === C) continue; const [ah, lat] = carFrame(C, O.x, O.z);
+          if (ah > 0 && ah < look && Math.abs(lat) < 1.6 && ah - 5.5 < stopAt) { stopAt = ah - 5.5; why = 'car'; }
+        }
+        for (const [qx, qz] of cones) { const [ah, lat] = carFrame(C, qx, qz); if (ah > 0 && ah < look + 10 && Math.abs(lat) < 3.2 && ah - 4.5 < stopAt) { stopAt = ah - 4.5; why = 'cones'; } }
+        const vT = stopAt < 0.3 ? 0 : Math.min(top, Math.sqrt(2 * 3.5 * Math.max(0, stopAt)));
+        C.v = C.v < vT ? Math.min(vT, C.v + 2.5 * dt) : Math.max(vT, C.v - 7 * dt);
+        if (C.v < 0.2 && stopAt < 2) {
+          C.wait += dt;
+          if (why === 'machine' && C.wait > 2.5 && time - C.honkT > 6) { C.honkT = time; carHonk(C.x, C.z); if (time - rcarToldT > 60) { rcarToldT = time; toast('A car is waiting to get past', 1800); } }
+          if (why === 'car' && C.wait > 3) { C.ignoreCars = 2; C.wait = 0; }
+          // closed road: turn round and go another way, or wait for the cones to come in
+          if (why === 'cones' && C.wait > 1.5) {
+            const back = C.nodes[C.i], ex = REXITS.filter(i => i !== C.dest), r = roadRoute(back, C.dest, cones) || ex.map(i => roadRoute(back, i, cones)).find(Boolean);
+            if (r) { setCarPath(C, [C.nodes[C.i + 1], ...r]); C.i = 0; C.state = 'turn'; C.turnLeft = Math.PI; C.wait = 0; }
+            else if (C.wait > 45) { removeRuralCar(C); continue; }
+          }
+        } else C.wait = 0;
+        C.x += Math.sin(C.yaw) * C.v * dt; C.z += Math.cos(C.yaw) * C.v * dt;
+      }
+      // sit on the road: height from the ground under it, nose up or down with the slope
+      const s = Math.sin(C.yaw), c = Math.cos(C.yaw), hf = groundY(C.x + s * 1.35, C.z + c * 1.35), hb = groundY(C.x - s * 1.35, C.z - c * 1.35);
+      C.g.position.set(C.x, (hf + hb) / 2, C.z); C.g.rotation.set(-Math.atan2(hf - hb, 2.7), C.yaw, 0);
+    }
+  }
+  const rcarHit = (px, pz, r) => rcars.some(C => boxHit({ x: C.x, z: C.z, yaw: C.yaw, hw: 0.95, hl: 2.3 }, px, pz, r));
+  function clearRuralTraffic() { while (rcars.length) removeRuralCar(rcars[0]); rcarT = 3; }
+  function seedRuralTraffic() { for (let k = 0; k < 12 && rcars.length < (MOBILE ? 2 : 3); k++) spawnRuralCar(true); }
   function buildRural() {
     buildHall();
     for (const H of RHOUSES) buildFarmhouse(H);
-    buildRuralTrees(); buildBales(); buildRuralSkirt();
+    buildLake(); buildLogPiles(); buildRuralTrees(); buildBales(); buildRuralSkirt();
     buildRain(); buildSnowfall();
   }
 
@@ -2685,7 +2884,8 @@ function boot(SCN, bootData, opts = {}) {
         // Granbacka: gravel roads, grass and forest floor in the season's colours, loose gravel on top, and the
         // dips below the built surface (potholes, ruts) dark and muddy, holding water after rain
         const kd = kind[k], sp = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5, si = seasonIx(), S = SEASONS[si];
-        if (kd === 1 || kd === 3) {
+        if (kd === 4) { r = 0.3 + 0.04 * n; g = 0.3 + 0.03 * n; b = 0.24; }
+        else if (kd === 1 || kd === 3) {
           const v = 1 + 0.07 * sp + 0.04 * (n - 0.5) - (kd === 3 ? 0.06 : 0);
           r = 0.6 * v; g = 0.565 * v; b = 0.5 * v;
           if (si === 3) { r = lerp(r, 0.8, 0.25); g = lerp(g, 0.8, 0.25); b = lerp(b, 0.82, 0.25); } // frost on the gravel
@@ -2784,7 +2984,7 @@ function boot(SCN, bootData, opts = {}) {
   let tufts, tuftHead, tuftNext, tuftDirty = false;
   const ZERO = new T.Matrix4().makeScale(0, 0, 0);
   function buildTufts() {
-    const COUNT = RURAL ? (MOBILE ? 6000 : 16000) : MOBILE ? 3500 : 9000;
+    const COUNT = RURAL ? (MOBILE ? 8000 : 24000) : MOBILE ? 3500 : 9000;
     tufts = new T.InstancedMesh(tuftGeometry(7, 0.55), tuftMat, COUNT);
     tufts.receiveShadow = true;
     tuftHead = new Int32Array(NV).fill(-1); tuftNext = new Int32Array(COUNT).fill(-1);
@@ -6685,6 +6885,7 @@ function boot(SCN, bootData, opts = {}) {
       if (mat[k] && dep > 0.03) return [176, 162, 140];
       if (kd === 1) return orig[k] - h[k] > 0.03 ? [96, 76, 58] : [196, 184, 162];
       if (kd === 3) return [172, 164, 148];
+      if (kd === 4) return si === 3 ? [214, 226, 234] : [66, 96, 114];
       if (si === 3) return kd === 2 ? [196, 204, 210] : [226, 230, 236];
       if (kd === 2) return [52 + nz[k] * 14, 78 + nz[k] * 10, 46];
       const G = SEASONS[si].grass; return [G[0] * 230, G[1] * 230, G[2] * 230];
@@ -6850,6 +7051,8 @@ function boot(SCN, bootData, opts = {}) {
           ctx.save(); ctx.translate(lx, ly); ctx.rotate(a); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,26,20,.85)'; ctx.strokeText(R.n, 0, -10); ctx.fillStyle = '#fff4dc'; ctx.fillText(R.n, 0, -10); ctx.restore();
         }
       }
+      for (const C of rcars) drawMarker(ctx, C.x, C.z, C.yaw, size, '#' + C.g.children[0].material.color.getHexString(), s * 0.55, 'long');
+      if (big) label('Tjärnen', LAKE.x, LAKE.z, Math.max(12, size / 60), '#d8e8f2', 700);
       drawMarker(ctx, exc.x, exc.z, exc.yaw, size, active === 'exc' ? '#ff8a2a' : '#d8b55c', s, active === 'exc' ? 'arrow' : 'box');
     } else {
       // the weighbridge, and names on the stockpiles
@@ -6912,7 +7115,7 @@ function boot(SCN, bootData, opts = {}) {
     : SNOW
     ? [[sw('#d9e2ea'), 'to plow'], [sw('#4d5560'), 'cleared'], [sw('#343c46'), 'salted'], [sw('#ff8a2a'), 'you'], [sw('#e8692c'), 'salt truck'], [sw('#dedbd2'), 'dump truck'], [sw('#9b2f2a'), 'parked car'], [sw('#9b7fc4'), 'light rail'], [sw('#2f6fd0'), 'one-way'], [sw('#e0b55a'), 'Goldman Sachs']]
     : RURAL
-    ? [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'excavator'], [sw('#ff7a1a'), 'job'], [sw('#ff5a1c'), 'cones out'], [sw('#7dff6a'), 'level: take in the cones'], [sw('#604c3a'), 'pothole or rut'], [sw('#b0a28c'), 'loose gravel'], [sw('#56645c'), 'machine hall']]
+    ? [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'excavator'], [sw('#ff7a1a'), 'job'], [sw('#ff5a1c'), 'cones out'], [sw('#7dff6a'), 'level: take in the cones'], [sw('#604c3a'), 'pothole or rut'], [sw('#b0a28c'), 'loose gravel'], [sw('#56645c'), 'machine hall'], [sw('#b9bec4'), 'car'], [sw('#42607a'), 'tjärn']]
     : [[sw('#ff8a2a'), 'you'], [sw('#d8b55c'), 'other machine'], [sw('#dedbd2'), 'truck'], [sw('#e2b21c'), 'weighbridge'], ...MATS.slice(1, 8).map(M => [sw(`rgb(${M.col.map(v => Math.round(v * 255)).join(',')})`), M.short])]
   ).map(([i, t]) => `<span>${i}${t}</span>`).join('') + '<span>P to close</span>';
   function toggleBigMap(force) {
@@ -7428,7 +7631,7 @@ function boot(SCN, bootData, opts = {}) {
     if (blower) Object.assign(blower, { x: BLOWER_HOME.x, z: BLOWER_HOME.z, yaw: BLOWER_HOME.yaw, v: 0, buf: 0 });
     if (saltTruck) { Object.assign(saltTruck, { x: SALT_HOME.x, z: SALT_HOME.z, yaw: SALT_HOME.yaw, v: 0, tank: 1 }); saltMap.fill(0); salted.clear(); }
     const sp = trenchPipeSpots(); Object.assign(trench, { state: 'dig', t: 0, from: sp.from, to: sp.to, pct: 0 }); trench.g.position.copy(sp.from);
-    if (RURAL) { document.getElementById('dayChoice')?.remove(); rurReset(); }
+    if (RURAL) { document.getElementById('dayChoice')?.remove(); clearRuralTraffic(); rurReset(); seedRuralTraffic(); }
     camYaw = null; toast(SNOW ? 'Fresh snow' : RURAL ? 'Fresh roads' : 'Fresh site', 1400);
   }
 
@@ -7481,7 +7684,7 @@ function boot(SCN, bootData, opts = {}) {
     updateTracks(loader.spots);
     if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3); else updateTracks(exc.spots, 4, 0.31);
     if (SNOW) { updateSalt(dt); updateTrain(dt); updateTraffic(dt); updateWindows(dt); updateClock(); updateShift(dt); if (VILLAGE) { updateVillage(dt); updateVillageClock(); } }
-    else if (RURAL) { updateRural(dt); updateWeather(dt); }
+    else if (RURAL) { updateRural(dt); updateRuralTraffic(dt); updateWeather(dt); }
     else { updateCrusher(dt); updateDay(dt); updateWeather(dt); }
     updateCoach(dt);
     updateParticles(dt);
@@ -7535,7 +7738,7 @@ function boot(SCN, bootData, opts = {}) {
   // everything but the big grids: machines, counters, the job's own progress
   const stateCore = () => ({
     scn: SCN, riverVol, timeIdx, moved, celebrated, gears: { ...gearOf },
-    ...(RURAL ? { rural: rurSave(), lmix: Array.from(loader.mix), emix: Array.from(exc.mix), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } } : {}),
+    ...(RURAL ? { ruralLayout: RURAL_LAYOUT, rural: rurSave(), lmix: Array.from(loader.mix), emix: Array.from(exc.mix), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } } : {}),
     ...(!PIT ? {} : { pitLayout: 2, pit: { ...pit, dayStats: pit.dayStats && { ...pit.dayStats } }, lmix: Array.from(loader.mix), emix: Array.from(exc.mix), plants: PLANTS.map(pl => ({ load: pl.load, mix: Array.from(pl.mix) })), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } }),
     loader: { x: loader.x, z: loader.z, y: loader.y, yaw: loader.yaw, tF: loader.tF, tR: loader.tR, phi: loader.phi, a: loader.a, b: loader.b, load: loader.load, ...(SNOW ? { tool: loader.tool, plowAng: loader.plowAng } : {}) },
     truck: { load: truck.load, loads: truck.loads }, hopper: { load: hopper.load }, trench: trench.state,
@@ -7941,9 +8144,11 @@ function boot(SCN, bootData, opts = {}) {
     }
     // Granbacka: daylight all day; carry on with the saved jobs, or post the first morning's
     if (RURAL) {
+      if (STALE_SAVE) setTimeout(() => toast('Granbacka has grown since your last visit, so this is a fresh start', 4200), 900);
       applyTime(timeIdx = 0);
       if (restored && data.rural) { rurLoad(data.rural); if (data.wx) Object.assign(weather, data.wx, { next: Infinity }); rurSeasonApplied = -1; applySeason(); }
       else rurNewDay();
+      seedRuralTraffic();
     }
     scene.traverse(o => { if (o.isInstancedMesh && !o.userData.cull) o.frustumCulled = false; });
     loader.y = heightAt(loader.x, loader.z);
