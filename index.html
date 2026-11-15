@@ -3547,6 +3547,25 @@ function boot(SCN, bootData, opts = {}) {
     }
   }
   // the ice rink: low boards with a gate onto the turning circle, two goals, floodlights at the corners
+  // the goal's net: back, sides and roof in a see-through white mesh, the mouth facing +z in the goal's frame
+  let netMat = null;
+  function goalNet(m4) {
+    if (!netMat) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      x.strokeStyle = 'rgba(255,255,255,0.95)'; x.lineWidth = 3;
+      for (let q = 0; q <= 64; q += 16) { x.beginPath(); x.moveTo(q, 0); x.lineTo(q, 64); x.stroke(); x.beginPath(); x.moveTo(0, q); x.lineTo(64, q); x.stroke(); }
+      const t = srgbTex(new T.CanvasTexture(c)); t.wrapS = t.wrapT = T.RepeatWrapping;
+      netMat = new T.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.3, side: T.DoubleSide, roughness: 0.8 });
+    }
+    const pos = [], uv = [], ix = [];
+    const quad = (a, b, c, d) => { const n = pos.length / 3; for (const p of [a, b, c, d]) pos.push(...p); const w = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.12, h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) / 0.12; uv.push(0, 0, w, 0, w, h, 0, h); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+    const W = 0.88, D = -0.7, top = 1.18, backTop = 0.85;
+    quad([-W, 0.03, D], [W, 0.03, D], [W, backTop, D], [-W, backTop, D]);               // back
+    quad([-W, top, 0], [W, top, 0], [W, backTop, D], [-W, backTop, D]);                 // roof, sloping back
+    for (const sx of [-W, W]) quad([sx, 0.03, 0], [sx, 0.03, D], [sx, backTop, D], [sx, top, 0]); // sides
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new T.Mesh(g, netMat); m.applyMatrix4(m4); scene.add(m);
+  }
   function buildRink() {
     const R = VD.rink, y0 = sampleAt(gnd, R.x, R.z), hw = R.w / 2, hd = R.d / 2, gz0 = R.z - R.gate / 2, gz1 = R.z + R.gate / 2;
     const runs = [[R.x - hw, R.z - hd, R.x + hw, R.z - hd], [R.x - hw, R.z + hd, R.x + hw, R.z + hd], [R.x - hw, R.z - hd, R.x - hw, R.z + hd], [R.x + hw, R.z - hd, R.x + hw, gz0], [R.x + hw, gz1, R.x + hw, R.z + hd]];
@@ -3557,8 +3576,11 @@ function boot(SCN, bootData, opts = {}) {
     }
     for (const s of [-1, 1]) {
       const m4 = new T.Matrix4().makeRotationY(s > 0 ? -Math.PI / 2 : Math.PI / 2).setPosition(R.x + s * (hw - 2.2), y0, R.z);
+      // a hockey goal: red posts and crossbar, the frame running back along the ice, and a white net
       vBox(VM.redP, 0.06, 1.2, 0.06, -0.9, 0.6, 0, m4); vBox(VM.redP, 0.06, 1.2, 0.06, 0.9, 0.6, 0, m4); vBox(VM.redP, 1.86, 0.06, 0.06, 0, 1.2, 0, m4);
-      vBox(VM.glass, 1.8, 1.15, 0.02, 0, 0.6, -0.5, m4); vBox(VM.redP, 1.86, 0.06, 0.06, 0, 0.03, -0.55, m4);
+      vBox(VM.redP, 1.86, 0.05, 0.05, 0, 0.03, -0.7, m4);
+      for (const gx of [-0.9, 0.9]) vBox(VM.redP, 0.05, 0.05, 0.72, gx, 0.03, -0.35, m4);
+      goalNet(m4);
       vill.props.push({ x: R.x + s * (hw - 2.2), z: R.z, r: 0.8 });
     }
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -5284,7 +5306,9 @@ function boot(SCN, bootData, opts = {}) {
     for (const sx of [-0.3, 0.3]) { box(0.16, 0.1, 0.06, black, sx, 1.7, 0.63, cab); box(0.12, 0.06, 0.01, lamp, sx, 1.7, 0.665, cab); }
     for (const sd of [-1, 1]) { tube([[sd * 0.6, 1.4, 0.5], [sd * 0.82, 1.42, 0.55], [sd * 0.84, 1.2, 0.55]], 0.012, ironMat, cab); rbox(0.04, 0.24, 0.15, 0.01, black, sd * 0.86, 1.2, 0.55, cab); }
     box(0.4, 0.42, 0.4, black, 0, 0.72, -0.15, cab);                                // seat
-    const wheelS = new T.Mesh(new T.TorusGeometry(0.15, 0.02, 6, 16), black); wheelS.position.set(0, 1.0, 0.32); wheelS.rotation.x = -1.0; cab.add(wheelS);
+    // the wheel sits low and fairly upright in front of the seat, so from the seat it stays at the bottom of the view
+    const wheelS = new T.Mesh(new T.TorusGeometry(0.12, 0.016, 8, 24), black); wheelS.position.set(0, 0.74, 0.44); wheelS.rotation.x = -0.45; cab.add(wheelS);
+    const colS = new T.Mesh(new T.CylinderGeometry(0.018, 0.022, 0.3, 8), black); colS.position.set(0, 0.62, 0.52); colS.rotation.x = -0.45; cab.add(colS);
     const opB = operatorFigure(cab, 0, 0.78, -0.08);
     addBeacon(g, 0, 2.4, 0.0, 0.42);
     // headlights on the cab front, low
