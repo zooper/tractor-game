@@ -142,15 +142,20 @@ def crane(column_pos, L1, L2, M, frame_part, tip_name):
     stick = K.Part("crane_stick", (cx, by, zb), boom)
     zs = zb + L2
     stick.add(M["paint"], beam((cx, by, zb + 0.05), (cx, by - 0.01, zb + L2 * 0.62), 0.32, 0.36, r=0.04))
-    stick.add(M["paintD"], beam((cx, by - 0.01, zb + L2 * 0.6), (cx, by - 0.01, zs - 0.12), 0.24, 0.27, r=0.03))   # telescope
     stick.add(M["paint"], box(0.36, 0.3, 0.3, (cx, by + 0.12, zb + 0.2), r=0.05))
-    stick.add(M["iron"], box(0.18, 0.2, 0.22, (cx, by - 0.02, zs - 0.08), r=0.03))
+    stick.add(M["paint"], box(0.36, 0.4, 0.22, (cx, by, zb + L2 * 0.6), r=0.04))                    # collar the telescope slides in
     for sx in (-0.07, 0.07):
-        stick.add(M["hose"], tube([(cx + sx, by + 0.2, zb + 0.1), (cx + sx, by + 0.2, zs - 1.2), (cx + sx, by + 0.05, zs - 0.15), (cx + sx, by - 0.25, zs - 0.02)], 0.02))
-    tip = K.Part(tip_name, (cx, by, zs), stick)
+        stick.add(M["hose"], tube([(cx + sx, by + 0.2, zb + 0.1), (cx + sx, by + 0.2, zb + L2 * 0.45), (cx + sx, by + 0.24, zb + L2 * 0.58)], 0.02))
+    # the telescope: slides along the stick (the game moves this part's origin back by up to 1.8 m)
+    tele = K.Part("crane_tele", (cx, by, zb), stick)
+    tele.add(M["paintD"], beam((cx, by - 0.01, zb + L2 * 0.2), (cx, by - 0.01, zs - 0.12), 0.24, 0.27, r=0.03))
+    tele.add(M["iron"], box(0.18, 0.2, 0.22, (cx, by - 0.02, zs - 0.08), r=0.03))
+    for sx in (-0.07, 0.07):
+        tele.add(M["hose"], tube([(cx + sx, by + 0.17, zs - 1.6), (cx + sx, by + 0.17, zs - 0.6), (cx + sx, by + 0.05, zs - 0.15), (cx + sx, by - 0.25, zs - 0.02)], 0.02))
+    tip = K.Part(tip_name, (cx, by, zs), tele)
     tip.add(M["iron"], cyl(0.06, 0.12, (cx, by - 0.08, zs), seg=12))                         # the link under the tip
     tip.add(M["frame"], cyl(0.13, 0.22, (cx, by - 0.25, zs), seg=20, bevel=0.02))           # rotator
-    return col, boom, stick, tip, by, zs
+    return col, boom, stick, tele, tip, by, zs
 
 
 # ---------------------------------------------------------------- harvester
@@ -205,7 +210,7 @@ def harvester(preview_dir=None):
         for x in (D["wx"], -D["wx"]):
             wheels.append(wheel(rear if on_rear else front, f"wheel_{k + 1}_{'left' if x > 0 else 'right'}", M, x, z, D["wr"], D["ww"]))
     # crane and the felling head
-    col, boom, stick, tip, by, zs = crane(D["crane"], D["L1"], D["L2"], M, front, "head")
+    col, boom, stick, tele, tip, by, zs = crane(D["crane"], D["L1"], D["L2"], M, front, "head")
     hy = by - 0.6                                                                                     # the head body's centre
     tip.add(M["frame"], box(0.5, 0.22, 0.24, (0, by - 0.42, zs), r=0.03))                            # tilt frame
     tip.add(M["paint"], box(0.82, 1.0, 0.55, (0, hy - 0.25, zs), r=0.07, seg=3))                      # head body
@@ -225,7 +230,7 @@ def harvester(preview_dir=None):
     for sx in (-0.06, 0.06):
         tip.add(M["hose"], tube([(sx, by - 0.1, zs), (sx * 3, by - 0.35, zs - 0.15), (sx * 4, hy + 0.3, zs - 0.28)], 0.02))
     objs = []
-    for part in (front, rear, glassP, *wheels, col, boom, stick, tip):
+    for part in (front, rear, glassP, *wheels, col, boom, stick, tele, tip):
         objs += part.build()
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
     out = os.path.join(OUT, "harvester.glb")
@@ -300,7 +305,7 @@ def forwarder(preview_dir=None):
         for x in (D["wx"], -D["wx"]):
             wheels.append(wheel(rear if on_rear else front, f"wheel_{k + 1}_{'left' if x > 0 else 'right'}", M, x, z, D["wr"], D["ww"]))
     # crane and the grapple
-    col, boom, stick, tip, by_, zs = crane(D["crane"], D["L1"], D["L2"], M, front, "grapple")
+    col, boom, stick, tele, tip, by_, zs = crane(D["crane"], D["L1"], D["L2"], M, front, "grapple")
     gy = by_ - 0.45
     tip.add(M["frame"], box(0.4, 0.2, 0.3, (0, gy + 0.05, zs), r=0.04))                                # grapple head
     tip.add(M["paint"], box(0.5, 0.28, 0.4, (0, gy - 0.12, zs), r=0.05))
@@ -313,7 +318,7 @@ def forwarder(preview_dir=None):
             tip.add(M["paintD"], K.slab_xy(pts, 0.06, zs + dz - 0.03, r=0.01))
         tip.add(M["iron"], box(0.1, 0.06, 0.34, (sx * 0.22, gy - 1.27, zs), r=0.02))
     objs = []
-    for part in (front, rear, glassP, *wheels, col, boom, stick, tip):
+    for part in (front, rear, glassP, *wheels, col, boom, stick, tele, tip):
         objs += part.build()
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
     out = os.path.join(OUT, "forwarder.glb")

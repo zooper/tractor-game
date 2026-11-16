@@ -101,6 +101,12 @@ haptics, audio, and performance compared with Safari.
 - **Machines** (`buildForestMachine`, measurements in `FMDEF`): centre-articulated like the wheel loader
   (`driveForest`: `yaw` is the front frame, `phi` the bend at the joint, `fmWorld` gives points on either frame;
   it bends standing still). Collision points (`fmPts`), wheel contact and ruts follow both frames.
+- **Crane** (`makeCrane`, `poseCrane`, `stepCrane`): two-link IK on slew / reach / height with a telescope
+  (`tele`) that pulls in for short reaches so the boom stays low. The head or grapple hangs plumb from the tip
+  (`hangTip`), turned to `gYaw` (null: along the boom; `logYawNear` lines it up with a log either way round) and
+  tipped by `tilt` (the harvester head lies down as the tree falls). `HANG` is how far below the tip it reaches;
+  aims allow for it. The forwarder's cycle: above the logs, down, grip, up, over the gate, lay on the load, rest on
+  top of the load (`fwdRest`). The lift ram runs from the column (it slews with it) to the boom.
 - **Forwarder bunk:** `bunkPack` lays logs side by side across the stakes, row on row, by their real diameter;
   full is when the stakes are (about 60 logs, 11 m³). B at the landing unloads only if a pile is nearer than any
   log on the ground, so you can load right beside the landing.

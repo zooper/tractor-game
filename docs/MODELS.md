@@ -172,7 +172,8 @@ numbers. In Blender coordinates (x left, −Y forward, z up):
 | `crane_column` | (0, −2.75, 1.75) | (0, −0.25, 2.45) | slews around the vertical axis |
 | `crane_boom` | 0.95 m above the column | 0.95 m above the column | tilts about x; 4.8 m (harvester) / 4.9 m (forwarder) to the stick pin |
 | `crane_stick` | at the end of the boom | at the end of the boom | 4.4 m / 4.6 m to the tip |
-| `head` / `grapple` | at the end of the stick | at the end of the stick | the felling head hangs below it; the grapple likewise |
+| `crane_tele` | at the stick pin (same as `crane_stick`) | same | the telescope: everything that slides out of the stick. The game moves it back along the stick by up to 1.8 m for short reaches; model it run fully out |
+| `head` / `grapple` | at the end of the stick (child of `crane_tele`) | same | hangs plumb on its rotator: the game turns it to stay upright, faces it along the logs and tips the head down while felling. Model it hanging straight down |
 | `wheel_N_left/right` | x ±1.20, R 0.72 | x ±1.25, R 0.70 | axles at game z 2.35, 1.05, −2.45 (harvester) and 3.2, 1.9, −2.5, −3.8 (forwarder); the rear ones belong under `frame_rear` |
 | `mount_beacon` | on the cab roof | on the cab roof | empty |
 

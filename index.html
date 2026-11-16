@@ -2722,17 +2722,24 @@ function boot(SCN, bootData, opts = {}) {
     const boom = new T.Group(); boom.position.set(0, 0.95, 0); col.add(boom);
     box(0.32, 0.38, L1, paint0, 0, 0, L1 / 2, boom);
     const stick = new T.Group(); stick.position.set(0, 0, L1); boom.add(stick);
-    box(0.26, 0.3, L2, paint0, 0, 0, L2 / 2, stick);
+    box(0.26, 0.3, L2 * 0.62, paint0, 0, 0, L2 * 0.31, stick);
+    // the telescope slides out of the stick: tele.position.z is minus how far it is pulled in
+    const tele = new T.Group(); stick.add(tele);
+    box(0.2, 0.24, L2 * 0.45, paint0, 0, 0, L2 * 0.775, tele);
     const ram = hydRam(0.08, 0.05, 1.6, steel, scene); // set in world space each frame
-    const tip = new T.Group(); tip.position.set(0, 0, L2); stick.add(tip);
-    return { col, boom, stick, tip, ram, L1, L2, by: by + 0.95, bz, slew: 0, reach: 4, hy: 0.5, tSlew: 0, tReach: 4, tHy: 0.5 };
+    const tip = new T.Group(); tip.position.set(0, 0, L2); tele.add(tip);
+    // gYaw: the grapple's turn relative to the machine (follows the boom when tGYaw is null); tilt: the harvester head tipping down
+    return { col, boom, stick, tele, tip, ram, L1, L2, by: by + 0.95, bz, slew: 0, reach: 4, hy: 0.5, tSlew: 0, tReach: 4, tHy: 0.5, gYaw: 0, tGYaw: null, tilt: 0, tTilt: 0 };
   }
   // pose the crane for its slew, reach (horizontal, from the column) and head height (relative to the column top)
+  // close in, the telescope pulls in (up to 1.8 m) so the boom stays low instead of standing on end
   function poseCrane(C) {
     const r = clamp(C.reach, 2.2, C.L1 + C.L2 - 0.4), dy = C.hy, d = clamp(Math.hypot(r, dy), 1.5, C.L1 + C.L2 - 0.2);
-    const a = Math.atan2(dy, r), b = Math.acos(clamp((C.L1 * C.L1 + d * d - C.L2 * C.L2) / (2 * C.L1 * d), -1, 1));
-    const a1 = a + b, inner = Math.acos(clamp((C.L1 * C.L1 + C.L2 * C.L2 - d * d) / (2 * C.L1 * C.L2), -1, 1));
+    const L2 = C.tele ? clamp(d - C.L1 * 0.5, C.L2 - 1.8, C.L2) : C.L2;
+    const a = Math.atan2(dy, r), b = Math.acos(clamp((C.L1 * C.L1 + d * d - L2 * L2) / (2 * C.L1 * d), -1, 1));
+    const a1 = a + b, inner = Math.acos(clamp((C.L1 * C.L1 + L2 * L2 - d * d) / (2 * C.L1 * L2), -1, 1));
     C.col.rotation.y = C.slew; C.boom.rotation.x = -a1; C.stick.rotation.x = Math.PI - inner;
+    if (C.tele) C.tele.position.z = L2 - C.L2;
   }
   const craneHeadWorld = (C, out) => { C.tip.updateMatrixWorld(true); return out.setFromMatrixPosition(C.tip.matrixWorld); };
   // the crane's target from a world point: slew, reach and height relative to the machine
@@ -2743,9 +2750,22 @@ function boot(SCN, bootData, opts = {}) {
   function stepCrane(C, dt, rate = 1) {
     let ds = Math.atan2(Math.sin(C.tSlew - C.slew), Math.cos(C.tSlew - C.slew));
     C.slew += clamp(ds, -1.6 * rate * dt, 1.6 * rate * dt); C.reach += clamp(C.tReach - C.reach, -5 * rate * dt, 5 * rate * dt); C.hy += clamp(C.tHy - C.hy, -4 * rate * dt, 4 * rate * dt);
+    const gT = C.tGYaw == null ? C.slew : C.tGYaw, dg = Math.atan2(Math.sin(gT - C.gYaw), Math.cos(gT - C.gYaw));
+    C.gYaw += clamp(dg, -2.2 * rate * dt, 2.2 * rate * dt); C.tilt += clamp(C.tTilt - C.tilt, -2 * rate * dt, 2 * rate * dt);
     poseCrane(C);
-    return Math.abs(ds) < 0.03 && Math.abs(C.tReach - C.reach) < 0.08 && Math.abs(C.tHy - C.hy) < 0.08;
+    return Math.abs(ds) < 0.03 && Math.abs(C.tReach - C.reach) < 0.08 && Math.abs(C.tHy - C.hy) < 0.08 && Math.abs(dg) < 0.06 && Math.abs(C.tTilt - C.tilt) < 0.05;
   }
+  // a log lies the same way either end first: the grapple turns the shorter way round to line up with it
+  const logYawNear = (yaw, cur) => { let d = Math.atan2(Math.sin(yaw - cur), Math.cos(yaw - cur)); if (d > Math.PI / 2) d -= Math.PI; if (d < -Math.PI / 2) d += Math.PI; return cur + d; };
+  // the head or grapple hangs plumb from the stick's tip on its rotator, turned to gYaw and tipped by tilt
+  const _hq1 = new T.Quaternion(), _hq2 = new T.Quaternion(), _he = new T.Euler();
+  function hangTip(Mc) {
+    const C = Mc.crane; C.stick.updateMatrixWorld(true);
+    _hq1.setFromRotationMatrix(C.stick.matrixWorld).invert();
+    C.tip.quaternion.copy(_hq1.multiply(_hq2.setFromEuler(_he.set(C.tilt, Mc.yaw + C.gYaw, 0, 'YXZ'))));
+  }
+  // how far below the tip the head or grapple reaches, for aiming
+  const HANG = { harv: 1.6, fwd: 1.45 };
   // The machines' shared measurements, in the game's coordinates (x left, y up, z forward, origin on the ground
   // between the axles). tools/blender/harvester.py and forwarder.py build their models to the same numbers.
   // Both bend in the middle: the rear frame turns about the joint (visually; they drive as one steered body).
@@ -2881,18 +2901,25 @@ function boot(SCN, bootData, opts = {}) {
     const Tk = traktOf(ft.x[best], ft.z[best]);
     if (Tk && Tk.type === 'gallring' && ft.mark[best] !== Tk.id) toast('Omärkt träd i gallringen: bara om det är för stickvägen', 2600);
     else if (!Tk && !fst.toldOutside) { fst.toldOutside = true; toast('Utanför traktgränsen: stockarna betalas inte', 2800); }
-    aimCrane(Mc, C, ft.x[best], edgeY(ft.x[best], ft.z[best]) + 0.7, ft.z[best]);
+    // the head's front against the trunk, its saw just above the ground
+    const tx = ft.x[best], tz = ft.z[best], r0 = Math.hypot(tx - bx, tz - bz);
+    aimCrane(Mc, C, tx - (tx - bx) / r0 * 0.45, edgeY(tx, tz) + 0.25 + HANG.harv, tz - (tz - bz) / r0 * 0.45);
+    C.tGYaw = null; C.tTilt = 0;
     Mc.task = { phase: 'reach', tree: best, t: 0 };
   }
+  // driving position: the head held low in front, upright
+  const harvRest = C => { C.tSlew = 0; C.tReach = 5.2; C.tHy = -1.2; C.tGYaw = null; C.tTilt = 0; };
   function updateHarvTask(dt) {
     const Mc = harv, T0 = Mc.task, C = Mc.crane;
     if (!T0) { stepCrane(C, dt, 0.6); return; }
     T0.t += dt;
-    if (T0.phase === 'reach') { if (stepCrane(C, dt, 1.4) || T0.t > 2.5) { T0.phase = 'fell'; T0.t = 0; startFall(T0); sfxSaw(); } }
+    if (T0.phase === 'reach') { if (stepCrane(C, dt, 1.4) || T0.t > 2.5) { T0.phase = 'fell'; T0.t = 0; startFall(T0); sfxSaw(); C.tTilt = Math.PI / 2; } }
     else if (T0.phase === 'fell') {
+      stepCrane(C, dt, 1.2);
       const f = Math.min(1, T0.t / 1.4), e = f * f; T0.fall.rotation.set(0, 0, 0); T0.fall.rotateOnAxis(T0.axis, e * Math.PI / 2 * 0.97);
       if (f >= 1) { scene.remove(T0.fall); thump(0.14); haptic('medium'); T0.phase = 'buck'; T0.t = 0; }
     } else if (T0.phase === 'buck') {
+      stepCrane(C, dt, 1.2);
       if (T0.t > 0.6) {
         const i = T0.tree, Tk = fst.trakts.find(o => o.id === ft.mark[i]) || traktOf(ft.x[i], ft.z[i]);
         // a tree from inside a cutting area pays (strip-road trees in a thinning too); one from outside doesn't
@@ -2900,7 +2927,7 @@ function boot(SCN, bootData, opts = {}) {
         const t = logs.filter(L => L.kind === 0).length, m = logs.length - t, v = logs.reduce((a, L) => a + logVol(L), 0);
         fst.felled++;
         toast(`${t ? `${t} timmer` : ''}${t && m ? ' · ' : ''}${m ? `${m} massaved` : ''} · ${v.toFixed(2)} m³`, 1600);
-        Mc.task = null; C.tReach = 4.5; C.tHy = 0.4;
+        Mc.task = null; harvRest(C);
       }
     }
   }
@@ -2946,7 +2973,7 @@ function boot(SCN, bootData, opts = {}) {
       if (full || !best || dp < bd) {
         if (dp > reach - 0.3) { toast(`Kör närmare ${k0 ? 'massavedshögen' : 'timmerhögen'} på avlägget`, 2000); return; }
         const bundle = Mc.load.filter(L => L.kind === k0).slice(-8);
-        aimCrane(Mc, C, ...bunkAim(Mc, 1.6));
+        fwdOverLoad(Mc, 1.2); C.tGYaw = logYawNear(-Mc.phi, C.gYaw);
         Mc.task = { phase: 'toBunk', bundle, unload: true, pile: P, t: 0 };
         return;
       }
@@ -2958,8 +2985,10 @@ function boot(SCN, bootData, opts = {}) {
       if (bundle.length >= 8 || (bundle.length && vol + logVol(L) > 1.6) || !bunkFits([...Mc.load, ...bundle, L])) break; bundle.push(L); vol += logVol(L);
     }
     if (!bundle.length) { toast('Lasset är fullt: kör till avlägget', 2000); return; }
-    aimCrane(Mc, C, best.x, heightAt(best.x, best.z) + 0.6, best.z);
-    Mc.task = { phase: 'reach', bundle, t: 0 };
+    // swing out above the logs with the grapple turned to them, then down
+    const gx = bundle.reduce((a, L) => a + L.x, 0) / bundle.length, gz = bundle.reduce((a, L) => a + L.z, 0) / bundle.length;
+    aimCrane(Mc, C, gx, heightAt(gx, gz) + HANG.fwd + 1.6, gz); C.tGYaw = logYawNear(best.yaw - Mc.yaw, C.gYaw);
+    Mc.task = { phase: 'reach', bundle, gx, gz, t: 0 };
   }
   function bunkMatrix(Mc, n, L) {
     // where bunkPack put it, worked out again only when the load changes
@@ -2974,31 +3003,57 @@ function boot(SCN, bootData, opts = {}) {
     const x = P.x + c * off, z = P.z - s * off;
     return _fm4.compose(_fp4.set(x, heightAt(P.x, P.z) + 0.2 + layer * 0.36 + L.dia / 2, z), _fq4.setFromAxisAngle(_fup, P.yaw), _fs4.set(L.dia, L.dia, L.len));
   }
+  // the grapple above the load (up: metres above its top), turned along the bunk
+  function fwdOverLoad(Mc, up) {
+    const top = Mc.load.length ? bunkPack(Mc.load).top : 0;
+    aimCrane(Mc, Mc.crane, ...bunkAim(Mc, 0.15 + top + HANG.fwd + up));
+  }
+  // driving position: the grapple resting on top of the load, lined up with it
+  const fwdRest = Mc => { fwdOverLoad(Mc, 0.25); Mc.crane.tGYaw = null; };
+  const pileTop = P => heightAt(P.x, P.z) + 0.2 + Math.ceil(P.n / 14) * 0.36;
+  function drawFwdLogs(Mc) {
+    const T0 = Mc.task, C = Mc.crane;
+    // whatever is on the bunk rides with it; a bundle in the grapple hangs between the claws, lined up with it
+    Mc.load.forEach((L, n) => setLogMatrix(L, bunkMatrix(Mc, n, L)));
+    if (T0 && T0.held) {
+      craneHeadWorld(C, _v); const yaw = Mc.yaw + C.gYaw, cx = Math.cos(yaw), sx = Math.sin(yaw);
+      T0.held.forEach((L, n) => { const off = (n % 4 - 1.5) * 0.24, up = Math.floor(n / 4) * 0.26;
+        setLogMatrix(L, _fm4.compose(_fp4.set(_v.x + cx * off, _v.y - HANG.fwd + 0.25 + up, _v.z - sx * off), _fq4.setFromAxisAngle(_fup, yaw), _fs4.set(L.dia, L.dia, L.len))); });
+    }
+    if (Mc.load.length || (T0 && T0.held)) flogMesh.instanceMatrix.needsUpdate = true;
+  }
   function updateFwdTask(dt) {
     const Mc = fwd, T0 = Mc.task, C = Mc.crane;
-    // whatever is on the bunk rides with it; a bundle in the grapple hangs from it
-    Mc.load.forEach((L, n) => setLogMatrix(L, bunkMatrix(Mc, n, L)));
-    if (T0 && T0.held) { craneHeadWorld(C, _v); T0.held.forEach((L, n) => setLogMatrix(L, _fm4.compose(_fp4.set(_v.x + (n % 4 - 1.5) * 0.25, _v.y - 0.6 - Math.floor(n / 4) * 0.3, _v.z), _fq4.setFromAxisAngle(_fup, Mc.yaw + C.slew), _fs4.set(L.dia, L.dia, L.len)))); }
-    if (Mc.load.length || (T0 && T0.held)) flogMesh.instanceMatrix.needsUpdate = true;
     if (!T0) { stepCrane(C, dt, 0.6); return; }
     T0.t += dt;
-    if (T0.phase === 'reach') {
-      if (stepCrane(C, dt, 1.4) || T0.t > 2.5) { T0.held = T0.bundle; for (const L of T0.held) L.state = 1; thump(0.08); T0.phase = 'lift'; T0.t = 0; aimCrane(Mc, C, ...bunkAim(Mc, 2.2 + Math.floor(Mc.load.length / 6) * 0.34)); }
-    } else if (T0.phase === 'lift') {
-      if (stepCrane(C, dt, 1.2) || T0.t > 2.5) { for (const L of T0.held) { L.state = 2; Mc.load.push(L); } T0.held = null; thump(0.1); Mc.task = null; C.tReach = 3; C.tHy = 0.8; }
-    } else if (T0.phase === 'toBunk') {
-      if (stepCrane(C, dt, 1.4) || T0.t > 2.2) {
-        T0.held = T0.bundle; Mc.load = Mc.load.filter(L => !T0.held.includes(L)); for (const L of T0.held) L.state = 1;
-        T0.phase = 'toPile'; T0.t = 0; aimCrane(Mc, C, T0.pile.x, heightAt(T0.pile.x, T0.pile.z) + 1.4 + T0.pile.n / 14 * 0.36, T0.pile.z);
+    const go = (rate, tmax) => stepCrane(C, dt, rate) || T0.t > tmax;
+    if (T0.phase === 'reach') {          // above the logs
+      if (go(1.4, 4)) { T0.phase = 'down'; T0.t = 0; aimCrane(Mc, C, T0.gx, heightAt(T0.gx, T0.gz) + HANG.fwd - 0.05, T0.gz); }
+    } else if (T0.phase === 'down') {    // grip
+      if (go(1.2, 2)) { T0.held = T0.bundle; for (const L of T0.held) L.state = 1; thump(0.08); T0.phase = 'up'; T0.t = 0; aimCrane(Mc, C, T0.gx, heightAt(T0.gx, T0.gz) + HANG.fwd + 2.4, T0.gz); }
+    } else if (T0.phase === 'up') {      // lift clear
+      if (go(1.4, 1.5)) { T0.phase = 'over'; T0.t = 0; fwdOverLoad(Mc, 1.4); C.tGYaw = logYawNear(-Mc.phi, C.gYaw); }
+    } else if (T0.phase === 'over') {    // over the gate, turned along the bunk
+      if (go(1.3, 4)) { T0.phase = 'lay'; T0.t = 0; fwdOverLoad(Mc, 0.15); }
+    } else if (T0.phase === 'lay') {     // down onto the load and let go
+      if (go(1.2, 1.5)) { for (const L of T0.held) { L.state = 2; Mc.load.push(L); } T0.held = null; thump(0.1); Mc.task = null; fwdRest(Mc); }
+    } else if (T0.phase === 'toBunk') {  // over the load, then down to take a bundle
+      if (go(1.4, 4)) { T0.phase = 'grab'; T0.t = 0; fwdOverLoad(Mc, 0); }
+    } else if (T0.phase === 'grab') {
+      if (go(1.2, 1.5)) {
+        T0.held = T0.bundle; Mc.load = Mc.load.filter(L => !T0.held.includes(L)); for (const L of T0.held) L.state = 1; thump(0.08);
+        T0.phase = 'toPile'; T0.t = 0; aimCrane(Mc, C, T0.pile.x, pileTop(T0.pile) + HANG.fwd + 1.2, T0.pile.z); C.tGYaw = logYawNear(T0.pile.yaw - Mc.yaw, C.gYaw);
       }
     } else if (T0.phase === 'toPile') {
-      if (stepCrane(C, dt, 1.2) || T0.t > 2.5) {
+      if (go(1.3, 4)) { T0.phase = 'drop'; T0.t = 0; aimCrane(Mc, C, T0.pile.x, pileTop(T0.pile) + HANG.fwd + 0.1, T0.pile.z); }
+    } else if (T0.phase === 'drop') {
+      if (go(1.2, 1.5)) {
         let pay = 0, vol = 0;
         for (const L of T0.held) { L.state = 3; setLogMatrix(L, pileMatrix(T0.pile, T0.pile.n++, L)); vol += logVol(L); fst.delivered[L.kind] += logVol(L); if (L.trakt) pay += logVol(L) * LOG_PRICE[L.kind]; }
         pay = Math.round(pay / 10) * 10; if (pay > 0) { addMoney(pay); fst.earned += pay; }
         flogMesh.instanceMatrix.needsUpdate = true; thump(0.12);
         toast(`${vol.toFixed(2)} m³ ${LOG_NAME[T0.pile.kind]} på avlägget${pay ? ` · +${kr(pay)}` : ' · utanför trakt, ingen betalning'}`, 2200);
-        T0.held = null; Mc.task = null; C.tReach = 3; C.tHy = 0.8;
+        T0.held = null; Mc.task = null; fwdRest(Mc);
       }
     }
   }
@@ -3008,8 +3063,10 @@ function boot(SCN, bootData, opts = {}) {
     const thr = driveForest(Mc, key, inp, dt, act), C = Mc.crane;
     if (act && !Mc.task) { C.tSlew += (inp.curl - inp.dump) * 1.2 * dt; C.tReach = clamp(C.tReach + (inp.up - inp.down) * 4 * dt, 2.2, C.L1 + C.L2 - 0.4); C.tHy = clamp(C.tHy + (inp.stickOut - inp.stickIn) * 2 * dt, -2.5, 2.5); }
     if (key === 'harv') updateHarvTask(dt); else updateFwdTask(dt);
-    // the column's hydraulic ram, from the frame to the boom
-    C.boom.updateMatrixWorld(true); C.ram.set(_ga.set(C.bx || 0, 1.0, C.bz - 0.6).applyMatrix4(Mc.g.matrixWorld), _gb.set(0, -0.1, 1.4).applyMatrix4(C.boom.matrixWorld));
+    hangTip(Mc);
+    // the lift ram, from the front of the column (it slews with it) to the underside of the boom
+    C.boom.updateMatrixWorld(true); C.ram.set(_ga.set(0, 0.25, 0.3).applyMatrix4(C.col.matrixWorld), _gb.set(0, -0.28, 1.6).applyMatrix4(C.boom.matrixWorld));
+    if (key === 'fwd') drawFwdLogs(Mc);
     return thr;
   }
   // landing piles, sign, and the turning place's reflector posts
@@ -3042,6 +3099,10 @@ function boot(SCN, bootData, opts = {}) {
     buildForestTrees(); buildLanding(); buildForestSkirt();
     harv = buildForestMachine('harv'); fwd = buildForestMachine('fwd');
     for (const [Mc, k] of [[harv, 'harv'], [fwd, 'fwd']]) { Object.assign(Mc, FHOME[k]); Mc.y = heightAt(Mc.x, Mc.z); poseCrane(Mc.crane); }
+    harvRest(harv.crane); Object.assign(harv.crane, { slew: 0, reach: 5.2, hy: -1.2 });
+    // the forwarder starts with its grapple resting over the empty bunk
+    Object.assign(fwd.crane, { slew: Math.PI, tSlew: Math.PI, reach: 3.35, tReach: 3.35, hy: -0.3, tHy: -0.3, gYaw: Math.PI });
+    poseCrane(harv.crane); poseCrane(fwd.crane);
     buildRain(); buildSnowfall();
     tuftMat.color.setRGB(0.5, 0.88, 0.38);
   }
@@ -8974,8 +9035,8 @@ function boot(SCN, bootData, opts = {}) {
       pose: { boom: [-0.55, 0, 0], stick: [1.7, 0, 0], bucket: [1.4, 0, 0] } };
     if (truck) R.dumptruck = { v: truck, roots: [truck.g], parts: { body: truck.g }, wheels: truck.wheels, keep: [truck.fill, truck.heap] };
     // the forestry machines, modelled with the crane straight out (boom and stick level, pointing ahead)
-    if (harv) R.harvester = { v: harv, roots: [harv.g], parts: { frame_front: harv.g, frame_rear: harv.rear, crane_column: harv.crane.col, crane_boom: harv.crane.boom, crane_stick: harv.crane.stick, head: harv.crane.tip }, wheels: harv.wheels, keep: [] };
-    if (fwd) R.forwarder = { v: fwd, roots: [fwd.g], parts: { frame_front: fwd.g, frame_rear: fwd.rear, crane_column: fwd.crane.col, crane_boom: fwd.crane.boom, crane_stick: fwd.crane.stick, grapple: fwd.crane.tip }, wheels: fwd.wheels, keep: [] };
+    if (harv) R.harvester = { v: harv, roots: [harv.g], parts: { frame_front: harv.g, frame_rear: harv.rear, crane_column: harv.crane.col, crane_boom: harv.crane.boom, crane_stick: harv.crane.stick, crane_tele: harv.crane.tele, head: harv.crane.tip }, wheels: harv.wheels, keep: [] };
+    if (fwd) R.forwarder = { v: fwd, roots: [fwd.g], parts: { frame_front: fwd.g, frame_rear: fwd.rear, crane_column: fwd.crane.col, crane_boom: fwd.crane.boom, crane_stick: fwd.crane.stick, crane_tele: fwd.crane.tele, grapple: fwd.crane.tip }, wheels: fwd.wheels, keep: [] };
     if (saltTruck) R.salttruck = { v: saltTruck, roots: [saltTruck.g], parts: { body: saltTruck.g, spinner: saltTruck.spinner, salt: saltTruck.saltTop }, wheels: [...saltTruck.front.map(f => f.w), ...saltTruck.rear], keep: [] };
     return R;
   }
@@ -8984,7 +9045,9 @@ function boot(SCN, bootData, opts = {}) {
     const joints = [...Object.entries(rig.parts).filter(([, o]) => !rig.roots.includes(o)), ...rig.wheels.map((w, i) => ['w' + i, w]), ...(rig.v.front || []).map((f, i) => ['p' + i, f.piv])];
     const saved = joints.map(([, o]) => o.rotation.clone());
     for (const [n, o] of joints) o.rotation.set(...((rig.pose && rig.pose[n]) || [0, 0, 0]));
-    try { return fn(); } finally { joints.forEach(([, o], i) => o.rotation.copy(saved[i])); }
+    // a crane's telescope is modelled run all the way out
+    const tele = rig.v.crane && rig.v.crane.tele, tz = tele ? tele.position.z : 0; if (tele) tele.position.z = 0;
+    try { return fn(); } finally { joints.forEach(([, o], i) => o.rotation.copy(saved[i])); if (tele) tele.position.z = tz; }
   }
   const _vp = new T.Vector3();
   const restPos = (o, roots) => new T.Vector3().setFromMatrixPosition(restMatrix(o, roots));
