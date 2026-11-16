@@ -191,12 +191,13 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
   .stick i { position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(255,255,255,.62); box-shadow: 0 2px 6px rgba(0,0,0,.45); }
   .stick.on i { background: var(--accent); }
   .stick span { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -4px); white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-  .stickmode { position: absolute; left: calc(min(136px, 34vw) + 28px); bottom: 22px; pointer-events: auto; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase;
+  .stickmode { display: none; position: absolute; left: calc(min(136px, 34vw) + 28px); bottom: 22px; pointer-events: auto; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase;
     color: #fff; background: rgba(20,18,14,.6); border: 1px solid rgba(255,255,255,.6); border-radius: 4px; padding: 8px 12px; touch-action: none; }
   .stickmode.on { background: var(--accent); color: #241a08; }
   @media (pointer: coarse) {
     .touch { display: grid; }
     .stick { display: block; }
+    .stickmode:not([hidden]) { display: block; }
     .screen .minimap { top: 40px; left: 14px; right: auto; bottom: auto; width: 100px; height: 100px; }
     .gear { top: 150px; bottom: auto; }
     .job { right: auto; left: 50%; transform: translateX(-50%); bottom: 12px; }
@@ -273,7 +274,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>H</kbd> skicka iväg bilen · avsluta dagen när gården är tom (grustaget) · i maskinhallen (Granbacka)</div>
           <div><kbd>U</kbd> lagerkort (grustaget) · jobblista (Granbacka)</div>
           <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Lastbilen (X) tar mer grus åt gången: tippa skopan över flaket, kör ut och tippa lasset (I) eller slå på spridaren (B) och kör framåt över jobbet: den fyller svackorna upp till vägytan plus den tjocklek du valt (J / L). Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
-          <div class="wide">Skogsskiftet: skördaren (B) fäller och kapar närmaste träd inom kranens räckvidd, märkta träd först; skotaren (B) lyfter stockarna närmast kranen upp på lastet och lastar av dem i rätt hög på avlägget. J / L svänger kranen, I / K når ut. Bara virke från trakterna betalas, och mjuk mark tar körskador</div>
+          <div class="wide">Skogsskiftet: skördaren (B) fäller och kapar närmaste träd inom kranens räckvidd, märkta träd först; skotaren (B) lyfter stockarna närmast kranen upp på lastet och lastar av dem i rätt hög på avlägget. I / K höjer och sänker kranen, J / L svänger, R / F når ut och in (handkontroll: LB + höger spak lyfter och svänger, RB + höger spak når ut). Skördaren lägger timmer och massaved i var sin hög bredvid maskinen. Bara virke från trakterna betalas, och mjuk mark tar körskador</div>
           <div class="wide">Grustaget: gräv naturgrus ur brytväggen med grävmaskinen och tippa det i krossen (bärlager, makadam 8–16) eller sorteringsverket (sand, stenmjöl, makadam 16–32)</div>
           <div><kbd>T</kbd> tid på dygnet · <kbd>M</kbd> ljud · <kbd>O</kbd> grafik</div>
           <div><kbd>N</kbd><kbd>N</kbd> börja om kartan</div>
@@ -2651,21 +2652,26 @@ function boot(SCN, bootData, opts = {}) {
     const L = { i: FLOGS.length, x, z, y: 0, yaw, len, dia, kind: kind0, trakt, state: 0 };
     FLOGS.push(L); flogMesh.count = FLOGS.length; placeGroundLog(L); flogMesh.instanceMatrix.needsUpdate = true; return L;
   }
-  // a stem bucked into logs: sawlogs while it is thick enough, then pulpwood to a 6 cm top
-  function buckStem(i, fallYaw, trakt) {
-    const H0 = ft.hgt[i], d0 = ft.d[i], dAt = x => d0 * Math.pow(Math.max(0, 1 - x / H0), 0.85);
-    const ux = Math.sin(fallYaw), uz = Math.cos(fallYaw), out = [];
-    let x = 0.4, side = 0;
+  // a stem bucked into logs: sawlogs while it is thick enough, then pulpwood to a 6 cm top (butt first)
+  function stemLogs(i) {
+    const H0 = ft.hgt[i], d0 = ft.d[i], dAt = x => d0 * Math.pow(Math.max(0, 1 - x / H0), 0.85), out = [];
+    let x = 0.4;
     while (x < H0 - 2) {
       const timber = dAt(x + 4.9) >= 0.15 && x + 4.9 < H0;
       const len = timber ? 4.9 : 3.0; if (dAt(x + len) < 0.06 || x + len > H0) break;
-      const dia = dAt(x + len / 2);
-      // the head feeds the stem through and drops each log beside the last, so they land in a heap by the stump
-      const lx = ft.x[i] + ux * (x * 0.35 + len / 2) + uz * (side % 2 ? 0.35 : -0.35) * (1 + Math.floor(side / 2) * 0.6), lz = ft.z[i] + uz * (x * 0.35 + len / 2) - ux * (side % 2 ? 0.35 : -0.35) * (1 + Math.floor(side / 2) * 0.6);
-      const L = newLog(lx, lz, fallYaw + (Math.random() - 0.5) * 0.15, len, dia, timber ? 0 : 1, trakt); if (L) out.push(L);
-      x += len; side++;
+      out.push({ len, dia: dAt(x + len / 2), kind: timber ? 0 : 1 }); x += len;
     }
     return out;
+  }
+  // a log laid on a pile of its own kind: side by side across the pile, then layer on layer, all one way.
+  // The pile grows from its first log (ax, az); a spot with no pile of that kind within 2.5 m starts one.
+  function placeInPile(sx, sz, yaw, spec, trakt) {
+    const pile = FLOGS.filter(L => L.state === 0 && L.kind === spec.kind && Math.hypot((L.ax ?? L.x) - sx, (L.az ?? L.z) - sz) < 2.5);
+    const first = pile[0], ax = first ? (first.ax ?? first.x) : sx, az = first ? (first.az ?? first.z) : sz, yw = first ? (first.pyaw ?? first.yaw) : yaw;
+    const n = pile.length, row = n % 5, layer = Math.floor(n / 5), off = [0, 1, -1, 2, -2][row] * 0.36 + (layer % 2 ? 0.18 : 0);
+    const L = newLog(ax + Math.cos(yw) * off, az - Math.sin(yw) * off, yw, spec.len, spec.dia, spec.kind, trakt); if (!L) return null;
+    L.y = layer * 0.3; L.ax = ax; L.az = az; L.pyaw = yw; placeGroundLog(L); flogMesh.instanceMatrix.needsUpdate = true;
+    return L;
   }
 
   // ---- cutting areas (trakter) ----
@@ -2919,19 +2925,52 @@ function boot(SCN, bootData, opts = {}) {
     else if (T0.phase === 'fell') {
       stepCrane(C, dt, 1.2);
       const f = Math.min(1, T0.t / 1.4), e = f * f; T0.fall.rotation.set(0, 0, 0); T0.fall.rotateOnAxis(T0.axis, e * Math.PI / 2 * 0.97);
-      if (f >= 1) { scene.remove(T0.fall); thump(0.14); haptic('medium'); T0.phase = 'buck'; T0.t = 0; }
-    } else if (T0.phase === 'buck') {
-      stepCrane(C, dt, 1.2);
-      if (T0.t > 0.6) {
+      if (f >= 1) { scene.remove(T0.fall); thump(0.14); haptic('medium'); startProcess(Mc, T0); }
+    } else if (T0.phase === 'process') {
+      // the head feeds the stem through and cuts a log over the pile for its kind, then the next
+      const spec = T0.logs[T0.k], sp = T0.spots[spec.kind], done = stepCrane(C, dt, 1.3);
+      T0.feed = Math.min(1, T0.feed + dt / 0.5);
+      drawStem(Mc, T0);
+      if ((done && T0.feed >= 1) || T0.t > 2.4) {
         const i = T0.tree, Tk = fst.trakts.find(o => o.id === ft.mark[i]) || traktOf(ft.x[i], ft.z[i]);
         // a tree from inside a cutting area pays (strip-road trees in a thinning too); one from outside doesn't
-        const logs = buckStem(i, T0.yaw, Tk ? Tk.id : 0);
-        const t = logs.filter(L => L.kind === 0).length, m = logs.length - t, v = logs.reduce((a, L) => a + logVol(L), 0);
-        fst.felled++;
-        toast(`${t ? `${t} timmer` : ''}${t && m ? ' · ' : ''}${m ? `${m} massaved` : ''} · ${v.toFixed(2)} m³`, 1600);
-        Mc.task = null; harvRest(C);
+        placeInPile(sp[0], sp[1], Mc.yaw, spec, Tk ? Tk.id : 0); clang(0.12);
+        T0.k++; T0.t = 0; T0.feed = 0;
+        if (T0.k < T0.logs.length) aimSpot(Mc, T0);
+        else {
+          scene.remove(T0.stem);
+          const t = T0.logs.filter(L => L.kind === 0).length, m = T0.logs.length - t, v = T0.logs.reduce((a, L) => a + logVol(L), 0);
+          fst.felled++;
+          toast(`${t ? `${t} timmer` : ''}${t && m ? ' · ' : ''}${m ? `${m} massaved` : ''} · ${v.toFixed(2)} m³`, 1600);
+          Mc.task = null; harvRest(C);
+        }
       }
     }
+  }
+  // Processing: the head lies down with the stem along the machine and swings it to the side the tree stood on.
+  // Sawlogs go on a pile beside the cab, pulpwood on one further back, both by the strip road for the forwarder.
+  function startProcess(Mc, T0) {
+    const C = Mc.crane, s = Math.sin(Mc.yaw), c = Math.cos(Mc.yaw), px = Mc.x + s * C.bz, pz = Mc.z + c * C.bz;
+    const lat = (ft.x[T0.tree] - Mc.x) * c - (ft.z[T0.tree] - Mc.z) * s, side = lat > 1 ? 1 : -1, out = 5.2;
+    const spot = along => [px + c * side * out + s * along, pz - s * side * out + c * along];
+    T0.spots = [spot(0.5), spot(-5.0)];
+    T0.logs = stemLogs(T0.tree); T0.k = 0; T0.t = 0; T0.feed = 0; T0.phase = 'process';
+    if (!T0.logs.length) { Mc.task = null; harvRest(C); fst.felled++; return; }
+    if (!T0.stem) { T0.stem = new T.Mesh(STEM_GEO, flogMesh.material); T0.stem.castShadow = true; }
+    scene.add(T0.stem); C.tTilt = Math.PI / 2; C.tGYaw = 0;
+    aimSpot(Mc, T0);
+  }
+  // the tip high enough that the lying head and its stem clear the ground over the pile
+  function aimSpot(Mc, T0) { const sp = T0.spots[T0.logs[T0.k].kind]; aimCrane(Mc, Mc.crane, sp[0], heightAt(sp[0], sp[1]) + 1.7, sp[1]); }
+  // what is left of the stem, through the head and on ahead of it
+  const STEM_GEO = new T.CylinderGeometry(0.5, 0.5, 1, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+  function drawStem(Mc, T0) {
+    const C = Mc.crane; craneHeadWorld(C, _v);
+    const rest = T0.logs.slice(T0.k), len = rest.reduce((a, L) => a + L.len, 0), dia = rest[0].dia;
+    // the lying head reaches back from the tip to its saw; the butt end comes out past the saw as it feeds
+    const yaw = Mc.yaw + C.gYaw, fx = Math.sin(yaw), fz = Math.cos(yaw), back = 1.9 + T0.feed * rest[0].len;
+    T0.stem.position.set(_v.x - fx * back, _v.y - 0.15 * Math.min(1, C.tilt / (Math.PI / 2)), _v.z - fz * back);
+    T0.stem.rotation.set(0, yaw, 0); T0.stem.scale.set(dia, dia, len);
   }
   function startFall(T0) {
     const i = T0.tree, sp = ft.sp[i], g = new T.Group(), parts = FT_PARTS[sp](), mats0 = ftMeshes.get(ft.tile[i]);
@@ -2983,7 +3022,7 @@ function boot(SCN, bootData, opts = {}) {
     if (full) { toast('Lasset är fullt: kör till avlägget', 2000); return; }
     if (!best) { toast(Mc.load.length ? 'Inga fler stockar inom räckvidd: kör fram till nästa' : 'Inga stockar inom räckvidd: kör fram till ett hygge med stockar', 2000); return; }
     let vol = 0; const bundle = [];
-    for (const L of FLOGS.filter(L => L.state === 0 && Math.hypot(L.x - best.x, L.z - best.z) < 2.2).sort((a, b) => (a.kind === best.kind ? 0 : 1) - (b.kind === best.kind ? 0 : 1))) {
+    for (const L of FLOGS.filter(L => L.state === 0 && Math.hypot(L.x - best.x, L.z - best.z) < 2.2).sort((a, b) => (a.kind === best.kind ? 0 : 1) - (b.kind === best.kind ? 0 : 1) || (b.y || 0) - (a.y || 0))) {
       if (bundle.length >= 8 || (bundle.length && vol + logVol(L) > 1.6) || !bunkFits([...Mc.load, ...bundle, L])) break; bundle.push(L); vol += logVol(L);
     }
     if (!bundle.length) { toast('Lasset är fullt: kör till avlägget', 2000); return; }
@@ -3063,7 +3102,12 @@ function boot(SCN, bootData, opts = {}) {
   // both machines each frame; the one you drive gets the input, and its crane can be swung and reached by hand
   function updateForestMachine(Mc, key, inp, dt, act) {
     const thr = driveForest(Mc, key, inp, dt, act), C = Mc.crane;
-    if (act && !Mc.task) { C.tSlew += (inp.curl - inp.dump) * 1.2 * dt; C.tReach = clamp(C.tReach + (inp.up - inp.down) * 4 * dt, 2.2, C.L1 + C.L2 - 0.4); C.tHy = clamp(C.tHy + (inp.stickOut - inp.stickIn) * 2 * dt, -2.5, 2.5); }
+    // by hand: I / K (right stick up / down) raises and lowers the boom, J / L (and Q / E) slews, R / F reaches out and in
+    if (act && !Mc.task) {
+      C.tSlew += (inp.curl - inp.dump + inp.swingL - inp.swingR) * 1.0 * dt;
+      C.tHy = clamp(C.tHy + (inp.up - inp.down) * 2.2 * dt, HANG[key] - C.by - 0.3, C.L1 + C.L2 - 3);
+      C.tReach = clamp(C.tReach + (inp.stickOut - inp.stickIn) * 3 * dt, 2.2, C.L1 + C.L2 - 0.4);
+    }
     if (key === 'harv') updateHarvTask(dt); else updateFwdTask(dt);
     hangTip(Mc);
     // the lift ram, from the front of the column (it slews with it) to the underside of the boom
@@ -3109,7 +3153,7 @@ function boot(SCN, bootData, opts = {}) {
     tuftMat.color.setRGB(0.5, 0.88, 0.38);
   }
   function fstSave() {
-    const logs = FLOGS.map(L => [+L.x.toFixed(2), +L.z.toFixed(2), +L.yaw.toFixed(3), L.len, +L.dia.toFixed(3), L.kind, L.trakt, L.state === 1 ? 0 : L.state]);
+    const logs = FLOGS.map(L => [+L.x.toFixed(2), +L.z.toFixed(2), +L.yaw.toFixed(3), L.len, +L.dia.toFixed(3), L.kind, L.trakt, L.state === 1 ? 0 : L.state, +(L.state === 1 ? 0 : L.y || 0).toFixed(2)]);
     return { felled: Array.from(ft.alive).map(a => a ? 0 : 1).join(''), marks: Array.from(ft.mark).reduce((o, m, i) => { if (m) o.push(i, m); return o; }, []), logs, bunk: fwd.load.map(L => L.i),
       piles: FPILES.map(P => P.n), trakts: fst.trakts.map(Tk => ({ ...Tk, tag: undefined })), nextId: fst.nextId, earned: fst.earned, delivered: fst.delivered, felledN: fst.felled,
       harv: { x: harv.x, z: harv.z, yaw: harv.yaw, phi: harv.phi || 0 }, fwd: { x: fwd.x, z: fwd.z, yaw: fwd.yaw, phi: fwd.phi || 0 } };
@@ -3120,7 +3164,7 @@ function boot(SCN, bootData, opts = {}) {
     Object.assign(fst, { trakts: d.trakts || [], nextId: d.nextId || 1, earned: d.earned || 0, delivered: d.delivered || [0, 0], felled: d.felledN || 0 });
     for (const [Mc, k] of [[harv, 'harv'], [fwd, 'fwd']]) if (d[k]) { Object.assign(Mc, d[k]); Mc.y = heightAt(Mc.x, Mc.z); }
     FPILES.forEach(P => { P.n = 0; });
-    for (const [x, z, yaw, len, dia, kind0, trakt, state] of d.logs || []) { const L = newLog(x, z, yaw, len, dia, kind0, trakt); if (!L) break; L.state = state; if (state === 3) setLogMatrix(L, pileMatrix(FPILES[kind0], FPILES[kind0].n++, L)); }
+    for (const [x, z, yaw, len, dia, kind0, trakt, state, y] of d.logs || []) { const L = newLog(x, z, yaw, len, dia, kind0, trakt); if (!L) break; L.state = state; if (y) { L.y = y; placeGroundLog(L); } if (state === 3) setLogMatrix(L, pileMatrix(FPILES[kind0], FPILES[kind0].n++, L)); }
     fwd.load = (d.bunk || []).map(i => FLOGS[i]).filter(Boolean); for (const L of fwd.load) L.state = 2;
     flogMesh.instanceMatrix.needsUpdate = true;
     // rebuild what shows: felled trees hidden with stumps, the paint rings
@@ -7736,7 +7780,7 @@ function boot(SCN, bootData, opts = {}) {
       text: { key: 'Vid redskapsstället byter B redskap: ställ ner skopan, kör rakt fram till stora skopan eller plogbladet och tryck B igen', touch: 'Vid redskapsstället byter KONER-knappen redskap: ställ ner skopan, kör rakt fram till ett annat redskap och tryck igen', pad: 'Vid redskapsstället byter A redskap: ställ ner skopan, kör rakt fram till ett annat redskap och tryck A igen' },
       done: () => loader.toolKey !== 'bucket' },
     { id: 'fell', when: () => FOREST && active === 'harv',
-      text: { key: 'Kör fram till trakten. B fäller och kapar närmaste träd inom kranens räckvidd; J / L svänger och I / K når ut med kranen', touch: 'Kör fram till trakten. FÄLL fäller och kapar närmaste träd inom kranens räckvidd', pad: 'Kör fram till trakten. A fäller och kapar närmaste träd inom kranens räckvidd' },
+      text: { key: 'Kör fram till trakten. B fäller och kapar närmaste träd inom kranens räckvidd. I / K lyfter kranen, J / L svänger, R / F når ut', touch: 'Kör fram till trakten. FÄLL fäller och kapar närmaste träd. Höger spak lyfter och svänger kranen, KRAN gör vänster spak till räckvidd', pad: 'Kör fram till trakten. A fäller och kapar närmaste träd. LB + höger spak lyfter och svänger kranen, RB + höger spak når ut' },
       done: () => fst.felled > 0 },
     { id: 'forward', when: () => FOREST && FLOGS.some(L => L.state === 0) && active !== 'fwd',
       text: { key: 'X byter till skotaren, som hämtar stockarna till avlägget', touch: 'BYT tar dig till skotaren, som hämtar stockarna till avlägget', pad: 'Y byter till skotaren, som hämtar stockarna till avlägget' }, done: () => active === 'fwd' },
@@ -8704,17 +8748,17 @@ function boot(SCN, bootData, opts = {}) {
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   const $stickMode = document.getElementById('stickMode'), $stickLL = document.querySelector('#stickL span'), $stickRL = document.querySelector('#stickR span');
-  if ($stickMode) $stickMode.addEventListener('pointerdown', e => { e.preventDefault(); digMode = !digMode; $stickMode.classList.toggle('on', digMode); toast(digMode ? 'Vänster spak: sväng och sticka' : 'Vänster spak: kör', 1200); });
+  if ($stickMode) $stickMode.addEventListener('pointerdown', e => { e.preventDefault(); digMode = !digMode; $stickMode.classList.toggle('on', digMode); toast(digMode ? (FM() ? 'Vänster spak: sväng och räckvidd' : 'Vänster spak: sväng och sticka') : 'Vänster spak: kör', 1200); });
   // what each stick does right now, under its ring
   const $touchB = document.querySelector('#touch [data-k="KeyB"]');
   function stickLabels() {
     if (!$stickLL) return;
     const exc0 = active === 'exc';
-    if ($stickMode) $stickMode.hidden = !exc0;
-    $stickLL.textContent = exc0 && digMode ? 'Sväng · sticka' : exc0 ? 'Band' : 'Kör';
+    if ($stickMode) { $stickMode.hidden = !exc0 && !FM(); $stickMode.textContent = FM() ? 'Kran' : 'Gräv'; }
+    $stickLL.textContent = exc0 && digMode ? 'Sväng · sticka' : exc0 ? 'Band' : FM() && digMode ? 'Sväng · räckvidd' : 'Kör';
     if (RURAL && $touchB) $touchB.textContent = active === 'lorry' ? 'SPRIDARE' : Math.hypot(loader.x - RRACK.x, loader.z - (RRACK.z - 4)) < 9 ? 'REDSKAP' : 'KONER';
     if (FOREST && $touchB) $touchB.textContent = FM() ? (active === 'harv' ? 'FÄLL' : 'GRIP') : 'B';
-    $stickRL.textContent = FM() ? 'Kran' : active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
+    $stickRL.textContent = FM() ? 'Lyft · sväng' : active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? 'Spridbredd' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
   }
   const K = c => keys.has(c) ? 1 : 0;
   const input = () => {
@@ -8727,7 +8771,7 @@ function boot(SCN, bootData, opts = {}) {
     if (g) for (const f in g) k[f] = Math.max(k[f], g[f]);
     // a gentle curve on the sticks: small pushes for fine control, a full push still gives full speed
     const cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.5);
-    const L = { x: cv(stick.L.x), y: cv(stick.L.y) }, R = { x: cv(stick.R.x), y: cv(stick.R.y) }, dig = digMode && active === 'exc';
+    const L = { x: cv(stick.L.x), y: cv(stick.L.y) }, R = { x: cv(stick.R.x), y: cv(stick.R.y) }, dig = digMode && (active === 'exc' || !!FM());
     const t = {
       fwd: dig ? 0 : Math.max(0, -L.y), back: dig ? 0 : Math.max(0, L.y), left: dig ? 0 : Math.max(0, -L.x), right: dig ? 0 : Math.max(0, L.x),
       swingL: dig ? Math.max(0, -L.x) : 0, swingR: dig ? Math.max(0, L.x) : 0, stickOut: dig ? Math.max(0, -L.y) : 0, stickIn: dig ? Math.max(0, L.y) : 0,
@@ -8787,7 +8831,7 @@ function boot(SCN, bootData, opts = {}) {
     // excavator: LB boom and bucket, RB stick (up / down) and swing (left / right)
     const lx = ax(0), rx = ax(2), ry = ax(3), exc0 = active === 'exc', lb = on(4), rb = on(5);
     if (lx || rx || ry || ax(1) || btn(6) > 0.1 || btn(7) > 0.1 || p.buttons.some(q => q && q.pressed)) lastInputKind = 'pad';
-    const hyd = lb || (rb && !exc0), arm2 = rb && exc0;
+    const fm0 = !!FM(), hyd = lb || (rb && !exc0 && !fm0), arm2 = rb && (exc0 || fm0);
     if (!hyd && !arm2) {
       // right stick: the camera (orbit in the chase view, head in the cab); d-pad left / right zooms
       if (camMode === 'chase') {

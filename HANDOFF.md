@@ -107,6 +107,12 @@ haptics, audio, and performance compared with Safari.
   tipped by `tilt` (the harvester head lies down as the tree falls). `HANG` is how far below the tip it reaches;
   aims allow for it. The forwarder's cycle: above the logs, down, grip, up, over the gate, lay on the load, rest on
   top of the load (`fwdRest`). The lift ram runs from the column (it slews with it) to the boom.
+- **Harvester processing** (`startProcess`, `stemLogs`, `placeInPile`): after the fall the head lies down with
+  the stem (`drawStem`) along the machine and swings to the side the tree stood on; each log is cut over the pile
+  for its kind (sawlogs beside the cab, pulpwood further back) and stacked five across, layer on layer (`L.y`,
+  saved as the 9th field of a log). Crane by hand: I / K height, J / L (Q / E) slew, R / F reach; pad LB + right
+  stick lifts and slews, RB + right stick reaches; touch: right stick lifts and slews, the KRAN button
+  (`stickMode`, shared with the excavator's Gräv) turns the left stick into slew and reach.
 - **Forwarder bunk:** `bunkPack` lays logs side by side across the stakes, row on row, by their real diameter;
   full is when the stakes are (about 60 logs, 11 m³). B at the landing unloads only if a pile is nearer than any
   log on the ground, so you can load right beside the landing.
