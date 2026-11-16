@@ -29,7 +29,10 @@ def materials(paint_hex, paint_dark_hex, seed):
     m["frame"] = K.mat("frame", rough=0.55, metal=0.3, image=K.grime_image(f"grime_frame_{seed}", 0x26272a, 1.0, seed=seed + 2))
     m["black"] = K.mat("black_plastic", 0x161616, rough=0.55)
     m["rubber"] = K.mat("tyre_rubber", 0x1a1a1a, rough=0.92)
-    m["rim"] = K.mat("rim", rough=0.45, metal=0.3, image=K.grime_image(f"grime_rim_{seed}", paint_hex, 0.9, seed=seed + 3))
+    m["rim"] = K.mat("rim", rough=0.45, metal=0.3, image=K.grime_image(f"grime_rim_{seed}", 0xf2c40f, 0.9, seed=seed + 3))
+    m["crane"] = K.mat("crane", rough=0.5, metal=0.25, image=K.grime_image(f"grime_crane_{seed}", 0x2d2f32, 0.8, seed=seed + 4))
+    m["yellow"] = K.mat("head_yellow", rough=0.45, metal=0.1, image=K.grime_image(f"grime_yellow_{seed}", 0xf0c419, 1.0, seed=seed + 5))
+    m["hoseG"] = K.mat("hose_green", 0x2f6b2a, rough=0.6)
     m["chrome"] = K.mat("chrome", 0xdadcdf, rough=0.15, metal=1.0)
     m["steel"] = K.mat("steel_worn", 0x8a8880, rough=0.35, metal=0.9)
     m["iron"] = K.mat("iron", 0x2c2c2e, rough=0.5, metal=0.6)
@@ -117,118 +120,134 @@ def cab(part, M, cab_d, glass_parts, light_bar=True):
 
 
 def crane(column_pos, L1, L2, M, frame_part, tip_name):
-    """Column, boom, stick (with its telescope) and the tip part, straight out ahead (the game's rest pose)."""
+    """Pillar, boom, stick, telescope and the tip part, straight out ahead (the game's rest pose for modelling).
+    Dark grey like a modern forestry crane, with its rams and hoses."""
     cx, cy, cz = column_pos
     col = K.Part("crane_column", (cx, cy, cz), frame_part)
-    by = cy + 0.95                                                                       # the boom's pin above the column base
-    col.add(M["frame"], cyl(0.5, 0.32, (cx, cy + 0.1, cz), seg=32, bevel=0.03))           # slewing ring housing
-    col.add(M["paint"], cyl(0.3, 0.75, (cx, cy + 0.6, cz), seg=24))                       # column
-    col.add(M["paint"], box(0.62, 0.3, 0.5, (cx, by - 0.12, cz), r=0.06))                  # pin head
+    by = cy + 0.95                                                                       # the boom's pin above the pillar base
+    col.add(M["frame"], cyl(0.62, 0.34, (cx, cy + 0.08, cz), seg=36, bevel=0.03))         # slewing housing
+    col.add(M["crane"], box(0.72, 0.75, 0.66, (cx, cy + 0.55, cz), r=0.08))                # pillar
     for sx in (-1, 1):
-        col.add(M["paint"], box(0.07, 0.44, 0.46, (cx + sx * 0.27, by, cz), r=0.02))         # fork cheeks
-    col.add(M["steel"], cyl(0.07, 0.66, (cx, by, cz), axis="x", seg=14))                  # boom pin
-    col.add(M["iron"], box(0.3, 0.25, 0.3, (cx, cy + 0.35, cz - 0.38), r=0.04))           # slewing motor
+        col.add(M["crane"], box(0.09, 0.62, 0.62, (cx + sx * 0.3, by - 0.02, cz + 0.02), r=0.03))   # fork cheeks
+        col.add(M["iron"], cyl(0.12, 0.08, (cx + sx * 0.36, by, cz), axis="x", seg=16))
+    col.add(M["steel"], cyl(0.08, 0.8, (cx, by, cz), axis="x", seg=14))                   # boom pin
+    col.add(M["crane"], box(0.36, 0.3, 0.3, (cx, cy + 0.3, cz + 0.36), r=0.04))           # lug for the lift ram
+    col.add(M["iron"], box(0.34, 0.3, 0.34, (cx, cy + 0.35, cz - 0.48), r=0.05))          # slewing motor
     boom = K.Part("crane_boom", (cx, by, cz), col)
     zb = cz + L1
-    boom.add(M["paint"], beam((cx, by + 0.06, cz + 0.05), (cx, by + 0.02, zb - 0.25), 0.38, 0.46, r=0.05))
-    boom.add(M["paint"], beam((cx, by - 0.22, cz + 0.25), (cx, by - 0.05, cz + 1.5), 0.32, 0.3, r=0.04))   # lift ram lug
-    boom.add(M["paint"], box(0.42, 0.42, 0.42, (cx, by, zb - 0.12), r=0.06))              # head of the boom
-    boom.add(M["steel"], cyl(0.065, 0.5, (cx, by, zb), axis="x", seg=14))
-    # the stick ram along the top of the boom, and its hoses
-    boom.add(M["frame"], cyl(0.09, 1.8, (cx, by + 0.38, cz + 1.4), axis="z", seg=14))
-    boom.add(M["chrome"], cyl(0.05, 1.5, (cx, by + 0.38, cz + 2.9), axis="z", seg=12))
-    for sx in (-0.08, 0.08):
-        boom.add(M["hose"], tube([(cx + sx, by + 0.27, cz + 0.3), (cx + sx, by + 0.3, cz + 2.0), (cx + sx, by + 0.28, zb - 0.3), (cx + sx, by + 0.15, zb + 0.15)], 0.022))
+    prof = [(cz - 0.32, by - 0.24), (cz - 0.32, by + 0.26), (cz + 0.5, by + 0.3), (zb - 0.9, by + 0.24), (zb - 0.2, by + 0.62),
+            (zb + 0.28, by + 0.6), (zb + 0.32, by + 0.2), (zb + 0.25, by - 0.22), (cz + 2.0, by - 0.3), (cz + 0.6, by - 0.36)]
+    boom.add(M["crane"], K.plate(prof, 0.44, cx, r=0.04, seg=2))
+    boom.add(M["crane"], box(0.3, 0.2, 0.4, (cx, by - 0.38, cz + 1.6), r=0.04))           # lug for the lift ram
+    boom.add(M["steel"], cyl(0.07, 0.56, (cx, by, zb), axis="x", seg=14))
+    # the stick ram along the top of the boom, to the lever at the knuckle
+    boom.add(M["iron"], cyl(0.11, 2.0, (cx, by + 0.46, cz + 1.6), axis="z", seg=16))
+    boom.add(M["chrome"], cyl(0.06, 1.7, (cx, by + 0.5, cz + 3.3), axis="z", seg=12, rot=K.rot_game(rx=-0.05)))
+    for sx in (-0.13, 0.13):
+        boom.add(M["hose"], tube([(cx + sx, by + 0.1, cz + 0.2), (cx + sx, by + 0.3, cz + 1.2), (cx + sx, by + 0.3, zb - 1.2), (cx + sx, by + 0.5, zb - 0.3), (cx + sx, by + 0.35, zb + 0.35)], 0.026))
+        boom.add(M["crane"], box(0.05, 0.36, 0.5, (cx + sx * 2.1, by + 0.25, zb + 0.05), r=0.02))   # link plates at the knuckle
     stick = K.Part("crane_stick", (cx, by, zb), boom)
     zs = zb + L2
-    stick.add(M["paint"], beam((cx, by, zb + 0.05), (cx, by - 0.01, zb + L2 * 0.62), 0.32, 0.36, r=0.04))
-    stick.add(M["paint"], box(0.36, 0.3, 0.3, (cx, by + 0.12, zb + 0.2), r=0.05))
-    stick.add(M["paint"], box(0.36, 0.4, 0.22, (cx, by, zb + L2 * 0.6), r=0.04))                    # collar the telescope slides in
-    for sx in (-0.07, 0.07):
-        stick.add(M["hose"], tube([(cx + sx, by + 0.2, zb + 0.1), (cx + sx, by + 0.2, zb + L2 * 0.45), (cx + sx, by + 0.24, zb + L2 * 0.58)], 0.02))
-    # the telescope: slides along the stick (the game moves this part's origin back by up to 1.8 m)
+    stick.add(M["crane"], K.plate([(zb - 0.3, by + 0.2), (zb - 0.3, by + 0.7), (zb + 0.2, by + 0.72), (zb + 0.9, by + 0.24), (zb + L2 * 0.6, by + 0.2),
+                                   (zb + L2 * 0.6, by - 0.22), (zb + 0.3, by - 0.26), (zb - 0.1, by - 0.1)], 0.38, cx, r=0.035, seg=2))
+    stick.add(M["crane"], box(0.44, 0.5, 0.2, (cx, by, zb + L2 * 0.6), r=0.04))            # collar the telescope slides in
+    for sx in (-0.09, 0.09):
+        stick.add(M["hose"], tube([(cx + sx, by + 0.6, zb - 0.1), (cx + sx, by + 0.3, zb + 0.8), (cx + sx, by + 0.24, zb + L2 * 0.45), (cx + sx, by + 0.3, zb + L2 * 0.58)], 0.022))
+    # the telescope: slides along the stick (the game moves this part's origin back for short reaches)
     tele = K.Part("crane_tele", (cx, by, zb), stick)
-    tele.add(M["paintD"], beam((cx, by - 0.01, zb + L2 * 0.2), (cx, by - 0.01, zs - 0.12), 0.24, 0.27, r=0.03))
-    tele.add(M["iron"], box(0.18, 0.2, 0.22, (cx, by - 0.02, zs - 0.08), r=0.03))
+    tele.add(M["crane"], beam((cx, by - 0.01, zb + L2 * 0.25), (cx, by - 0.01, zs - 0.15), 0.28, 0.32, r=0.03))
+    tele.add(M["crane"], box(0.32, 0.3, 0.3, (cx, by - 0.05, zs - 0.1), r=0.05))
     for sx in (-0.07, 0.07):
-        tele.add(M["hose"], tube([(cx + sx, by + 0.17, zs - 1.6), (cx + sx, by + 0.17, zs - 0.6), (cx + sx, by + 0.05, zs - 0.15), (cx + sx, by - 0.25, zs - 0.02)], 0.02))
+        tele.add(M["hose"], tube([(cx + sx, by + 0.19, zs - 2.0), (cx + sx, by + 0.19, zs - 0.6), (cx + sx, by + 0.12, zs - 0.15)], 0.02))
     tip = K.Part(tip_name, (cx, by, zs), tele)
-    tip.add(M["iron"], cyl(0.06, 0.12, (cx, by - 0.08, zs), seg=12))                         # the link under the tip
-    tip.add(M["frame"], cyl(0.13, 0.22, (cx, by - 0.25, zs), seg=20, bevel=0.02))           # rotator
+    tip.add(M["iron"], cyl(0.07, 0.3, (cx, by - 0.15, zs), seg=12))                          # link under the tip
+    tip.add(M["frame"], cyl(0.17, 0.25, (cx, by - 0.42, zs), seg=20, bevel=0.02))           # rotator
     return col, boom, stick, tele, tip, by, zs
 
 
 # ---------------------------------------------------------------- harvester
 def harvester(preview_dir=None):
     C.reset()
-    D = dict(wheels=[(2.35, 0), (1.05, 0), (-2.45, 1)], wx=1.2, wr=0.72, ww=0.62, joint=-0.35,
-             cab=dict(half=0.95, zF=1.85, zB=0.15, floor=1.75, roof=3.4), crane=(0, 1.75, 2.75), L1=4.8, L2=4.4)
-    M = materials(0xd9a520, 0xa87d16, 41)
+    D = dict(wheels=[(2.95, 0), (1.4, 0), (-2.2, 1), (-3.75, 1)], wx=1.2, wr=0.74, ww=0.6, joint=-0.45,
+             cab=dict(half=0.95, zF=1.7, zB=0.0, floor=1.95, roof=3.65), crane=(0, 1.9, 2.75), L1=4.6, L2=6.4)
+    M = materials(0x3b7a2a, 0x2e5f22, 41)
     front = K.Part("frame_front")
     rear = K.Part("frame_rear", (0, 0, D["joint"]), front)
     glassP = K.Part("cab_glass", (0, 0, 0), front)
+    cb = D["cab"]
     mount = bpy.data.objects.new("mount_beacon", None)
-    mount.location = G(0, D["cab"]["roof"] + 0.24, (D["cab"]["zF"] + D["cab"]["zB"]) / 2)
+    mount.location = G(0, cb["roof"] + 0.24, (cb["zF"] + cb["zB"]) / 2)
     bpy.context.collection.objects.link(mount)
     mount.parent = front.empty
-    # front frame: chassis, bogies and mudguards, the joint, the crane pedestal, a small blade and lights
-    front.add(M["frame"], box(1.15, 0.55, 3.5, (0, 1.05, 1.25), r=0.06))
-    front.add(M["paint"], box(1.5, 0.4, 1.3, (0, 1.4, 2.75), r=0.08))                      # crane pedestal
-    front.add(M["paint"], box(1.6, 0.25, 0.6, (0, 1.12, 3.15), r=0.05))
+    # front frame: chassis on two bogies, the crane platform over them, a bumper with lights; no mudguards
+    front.add(M["frame"], box(1.1, 0.55, 4.3, (0, 1.1, 1.75), r=0.06))
+    front.add(M["frame"], box(1.55, 0.36, 1.5, (0, 1.62, 2.75), r=0.06))                  # crane platform
+    front.add(M["paint"], box(1.6, 0.12, 1.55, (0, 1.82, 2.75), r=0.03))
+    front.add(M["frame"], box(2.0, 0.42, 0.3, (0, 1.05, 4.0), r=0.05))                    # bumper
     for sx in (-1, 1):
-        bogie(front, M, sx * 0.82, 2.35, 1.05, D["wr"])
-        mudguard(front, M, sx * D["wx"], 2.35, D["wr"], D["ww"], 20, 120)
-        mudguard(front, M, sx * D["wx"], 1.05, D["wr"], D["ww"], 60, 160)
-        front.add(M["iron"], box(0.18, 0.1, 0.12, (sx * 0.62, 1.32, 3.42), r=0.02))
-        front.add(M["lensF"], box(0.14, 0.08, 0.02, (sx * 0.62, 1.32, 3.485), r=0.01))
-    front.add(M["iron"], cyl(0.22, 0.55, (0, 1.0, D["joint"] + 0.15), seg=24))            # articulation pins
-    front.add(M["steel"], cyl(0.08, 0.75, (0, 1.0, D["joint"] + 0.15), seg=14))
-    cab(front, M, D["cab"], glassP)
-    # rear frame: engine hood with grilles, tanks, rear bumper with lights, rails
-    j = D["joint"]
-    rear.add(M["frame"], box(1.25, 0.55, 3.2, (0, 1.05, -1.95), r=0.06))
-    prof = [(-0.55, 1.3), (-0.55, 2.25), (-0.85, 2.52), (-3.05, 2.52), (-3.42, 2.22), (-3.42, 1.3)]
-    rear.add(M["paint"], K.plate(prof, 2.2, 0, r=0.05, seg=3))
+        bogie(front, M, sx * 0.82, 2.95, 1.4, D["wr"])
+        front.add(M["iron"], box(0.2, 0.12, 0.08, (sx * 0.72, 1.3, 4.1), r=0.02))
+        front.add(M["lensF"], box(0.16, 0.08, 0.02, (sx * 0.72, 1.3, 4.145), r=0.01))
+        front.add(M["amber"], box(0.08, 0.08, 0.03, (sx * 0.92, 1.12, 4.16), r=0.02))
+    front.add(M["iron"], cyl(0.22, 0.55, (0, 1.05, D["joint"] + 0.15), seg=24))          # articulation pins
+    front.add(M["steel"], cyl(0.08, 0.75, (0, 1.05, D["joint"] + 0.15), seg=14))
+    front.add(M["paint"], box(1.6, 0.4, 1.6, (0, 1.65, 0.85), r=0.06))                    # cab base
+    cab(front, M, cb, glassP)
+    # rear frame: chassis on two bogies, a long engine hood with grilles, rails on top, exhaust, rear lights
+    rear.add(M["frame"], box(1.2, 0.55, 4.0, (0, 1.1, -2.7), r=0.06))
+    prof = [(-0.75, 1.55), (-0.75, 2.45), (-1.05, 2.68), (-4.05, 2.68), (-4.55, 2.4), (-4.62, 1.55)]
+    rear.add(M["paint"], K.plate(prof, 2.25, 0, r=0.06, seg=3))
+    rear.add(M["paintD"], box(2.0, 0.08, 3.0, (0, 2.71, -2.55), r=0.03))                  # roof panel
     for sx in (-1, 1):
-        for k in range(9):
-            rear.add(M["black"], box(0.02, 0.05, 1.1, (sx * 1.105, 1.6 + k * 0.08, -2.2), r=0.01))     # side grille slats
-        rear.add(M["paintD"], box(0.42, 0.62, 1.2, (sx * 1.25, 1.05, -1.25), r=0.06))                 # tanks under the hood line
-        rear.add(M["iron"], tube([(sx * 0.95, 2.55, -0.9), (sx * 0.95, 2.75, -1.1), (sx * 0.95, 2.75, -2.8), (sx * 0.95, 2.55, -3.0)], 0.025))   # hand rails
-        rear.add(M["iron"], box(0.3, 0.16, 0.08, (sx * 0.8, 1.25, -3.48), r=0.02))
-        rear.add(M["lensR"], box(0.26, 0.12, 0.02, (sx * 0.8, 1.25, -3.52), r=0.01))
-        rear.add(M["amber"], box(0.1, 0.1, 0.03, (sx * 0.98, 2.3, -3.44), r=0.02))
-        mudguard(rear, M, sx * D["wx"], -2.45, D["wr"] + 0.04, D["ww"], 25, 155)
-    for k in range(7):
-        rear.add(M["black"], box(1.6, 0.05, 0.02, (0, 1.5 + k * 0.1, -3.43), r=0.01))                 # rear grille
-    rear.add(M["frame"], box(2.3, 0.4, 0.3, (0, 0.95, -3.55), r=0.05))                                # bumper
-    rear.add(M["chrome"], cyl(0.075, 0.8, (-0.7, 2.9, -0.9), seg=16))                                 # exhaust
-    rear.add(M["iron"], cyl(0.11, 0.12, (-0.7, 3.32, -0.9), seg=16))
-    rear.add(M["black"], box(0.8, 0.12, 0.7, (0.45, 2.56, -2.2), r=0.03))                             # air intake
-    # wheels
+        bogie(rear, M, sx * 0.82, -2.2, -3.75, D["wr"])
+        for k in range(10):
+            rear.add(M["black"], box(0.02, 0.05, 1.3, (sx * 1.13, 1.78 + k * 0.08, -2.9), r=0.01))      # side grille
+        rear.add(M["black"], box(0.02, 0.6, 0.02, (sx * 1.13, 2.05, -1.6), r=0.005))                     # door seam
+        rear.add(M["iron"], tube([(sx * 1.0, 2.7, -1.05), (sx * 1.02, 3.05, -1.2), (sx * 1.02, 3.05, -4.0), (sx * 1.0, 2.7, -4.2)], 0.025))   # rails
+        rear.add(M["iron"], box(0.3, 0.16, 0.08, (sx * 0.8, 1.35, -4.66), r=0.02))
+        rear.add(M["lensR"], box(0.26, 0.12, 0.02, (sx * 0.8, 1.35, -4.705), r=0.01))
+        rear.add(M["amber"], box(0.1, 0.1, 0.03, (sx * 1.0, 2.4, -4.6), r=0.02))
+        rear.add(M["iron"], box(0.12, 0.12, 0.2, (sx * 0.95, 2.78, -1.3), r=0.02))                      # work lights
+        rear.add(M["lensF"], box(0.1, 0.08, 0.02, (sx * 0.95, 2.78, -1.19), r=0.01))
+    for k in range(8):
+        rear.add(M["black"], box(1.7, 0.05, 0.02, (0, 1.7 + k * 0.09, -4.63), r=0.01))     # rear grille
+    rear.add(M["frame"], box(2.2, 0.4, 0.3, (0, 1.0, -4.75), r=0.05))                        # bumper
+    rear.add(M["chrome"], cyl(0.08, 0.9, (-0.62, 3.1, -1.35), seg=16))                       # exhaust
+    rear.add(M["iron"], cyl(0.11, 0.14, (-0.62, 3.58, -1.35), seg=16))
+    rear.add(M["black"], box(0.7, 0.14, 0.6, (0.5, 2.77, -2.0), r=0.03))                     # air intake
+    # wheels: yellow rims, no guards
     wheels = []
     for k, (z, on_rear) in enumerate(D["wheels"]):
         for x in (D["wx"], -D["wx"]):
             wheels.append(wheel(rear if on_rear else front, f"wheel_{k + 1}_{'left' if x > 0 else 'right'}", M, x, z, D["wr"], D["ww"]))
-    # crane and the felling head
+    # crane and the felling head, hanging below the rotator
     col, boom, stick, tele, tip, by, zs = crane(D["crane"], D["L1"], D["L2"], M, front, "head")
-    hy = by - 0.6                                                                                     # the head body's centre
-    tip.add(M["frame"], box(0.5, 0.22, 0.24, (0, by - 0.42, zs), r=0.03))                            # tilt frame
-    tip.add(M["paint"], box(0.82, 1.0, 0.55, (0, hy - 0.25, zs), r=0.07, seg=3))                      # head body
-    tip.add(M["paintD"], box(0.86, 0.12, 0.6, (0, hy + 0.3, zs), r=0.04))
+    Y, Hc = M["yellow"], by - 1.55                                                           # the head body's centre
+    tip.add(Y, box(0.72, 0.12, 0.32, (0, by - 0.6, zs), r=0.03))                             # tilt bracket
     for sx in (-1, 1):
-        # feed rollers on swing arms, studded
-        tip.add(M["paint"], box(0.12, 0.6, 0.5, (sx * 0.47, hy - 0.2, zs + 0.18), r=0.03))
-        tip.add(M["roller"], cyl(0.26, 0.26, (sx * 0.38, hy - 0.2, zs + 0.42), seg=20, bevel=0.02))
-        for k in range(10):
-            a = 2 * math.pi * k / 10
-            tip.add(M["iron"], box(0.05, 0.24, 0.05, (sx * 0.38 + math.cos(a) * 0.26, hy - 0.2, zs + 0.42 + math.sin(a) * 0.26), r=0.01))
-        # delimbing knives curving round the front
-        tip.add(M["steel"], K.arc_shell(0.3, 0.1, math.radians(10), math.radians(100), 0.03, (sx * 0.08, hy + 0.32, zs + 0.3), rot=K.rot_game(ry=sx * 1.2)))
-    tip.add(M["iron"], box(0.82, 0.24, 0.42, (0, hy - 0.86, zs + 0.02), r=0.04))                     # saw box
-    tip.add(M["steel"], box(0.95, 0.02, 0.16, (0.05, hy - 0.88, zs + 0.3), r=0.01))                  # saw bar
-    tip.add(M["roller"], cyl(0.09, 0.06, (0.36, hy - 0.62, zs - 0.26), axis="x", seg=16))            # measuring wheel
-    for sx in (-0.06, 0.06):
-        tip.add(M["hose"], tube([(sx, by - 0.1, zs), (sx * 3, by - 0.35, zs - 0.15), (sx * 4, hy + 0.3, zs - 0.28)], 0.02))
+        tip.add(Y, box(0.07, 0.55, 0.36, (sx * 0.34, by - 0.85, zs), r=0.02))
+    tip.add(M["steel"], cyl(0.06, 0.8, (0, by - 1.02, zs), axis="x", seg=12))                # tilt pin
+    tip.add(Y, box(0.52, 1.35, 0.45, (0, Hc, zs - 0.05), r=0.06))                             # head frame
+    tip.add(Y, box(0.54, 0.12, 0.42, (0, by - 0.95, zs + 0.24), r=0.03))                      # top knife plate
+    tip.add(M["iron"], box(0.42, 0.45, 0.26, (0, by - 1.15, zs - 0.36), r=0.04))              # valve block
+    for sx in (-1, 1):
+        # feed rollers on swing arms, with their motors and studs
+        tip.add(Y, box(0.1, 0.55, 0.46, (sx * 0.3, Hc, zs + 0.18), r=0.03))
+        tip.add(M["roller"], cyl(0.32, 0.3, (sx * 0.46, Hc, zs + 0.4), seg=22, bevel=0.02))
+        tip.add(M["iron"], cyl(0.13, 0.16, (sx * 0.46, Hc + 0.22, zs + 0.4), seg=16))
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            tip.add(M["iron"], box(0.05, 0.28, 0.05, (sx * 0.46 + math.cos(a) * 0.32, Hc, zs + 0.4 + math.sin(a) * 0.32), r=0.01))
+        # delimbing knives curving round the front, upper and lower
+        for ky in (by - 1.0, by - 2.02):
+            tip.add(Y, tube([(sx * 0.18, ky, zs + 0.12), (sx * 0.5, ky, zs + 0.34), (sx * 0.44, ky, zs + 0.66), (sx * 0.12, ky, zs + 0.78)], 0.05, seg=8))
+            tip.add(M["iron"], cyl(0.05, 0.3, (sx * 0.2, ky + 0.05, zs - 0.12), axis="x", seg=10))
+    tip.add(M["iron"], box(0.62, 0.3, 0.52, (0, by - 2.19, zs), r=0.05))                    # saw box
+    tip.add(M["steel"], box(0.95, 0.03, 0.15, (0.32, by - 2.3, zs + 0.12), r=0.01))          # saw bar
+    tip.add(M["roller"], cyl(0.1, 0.07, (0.3, by - 1.85, zs - 0.3), axis="x", seg=16))        # measuring wheel
+    # green hoses looping down from the rotator to the head
+    for sx in (-0.08, 0.08):
+        tip.add(M["hoseG"], tube([(sx, by - 0.05, zs - 0.15), (sx + 0.15, by - 0.25, zs - 0.6), (sx + 0.12, by - 0.8, zs - 0.62), (sx, by - 1.05, zs - 0.42)], 0.035, seg=10))
     objs = []
     for part in (front, rear, glassP, *wheels, col, boom, stick, tele, tip):
         objs += part.build()
@@ -237,8 +256,15 @@ def harvester(preview_dir=None):
     C.export_glb(out)
     print(f"harvester: about {tris} triangles, {os.path.getsize(out) // 1024} KB -> {out}")
     if preview_dir:
-        for name, az, el, dist in (("front", 35, 16, 15), ("rear", 215, 18, 14), ("side", 95, 6, 15)):
-            C.preview(os.path.join(preview_dir, f"harvester_{name}.png"), target=(0, -3.0, 1.8), dist=dist, az=az, el=el, size=(1100, 700), samples=32)
+        # posed like the reference photo: boom up, stick out and down, the head hanging plumb
+        def pose():
+            boom.empty.rotation_euler = (math.radians(-60), 0, 0)
+            stick.empty.rotation_euler = (math.radians(104), 0, 0)
+            tip.empty.rotation_euler = (math.radians(-44), 0, 0)
+        pose()
+        for name, az, el, dist in (("side", 80, 8, 22), ("front", 35, 14, 21), ("rear", 215, 16, 17)):
+            C.preview(os.path.join(preview_dir, f"harvester_{name}.png"), target=(0, -3.0, 3.0), dist=dist, az=az, el=el, size=(1100, 700), samples=32)
+        C.preview(os.path.join(preview_dir, "harvester_head.png"), target=(0, -8.9, 2.0), dist=4.8, az=30, el=8, size=(900, 700), samples=32)
 
 
 # ---------------------------------------------------------------- forwarder
@@ -246,7 +272,7 @@ def forwarder(preview_dir=None):
     C.reset()
     D = dict(wheels=[(3.2, 0), (1.9, 0), (-2.5, 1), (-3.8, 1)], wx=1.25, wr=0.7, ww=0.62, joint=-0.35,
              cab=dict(half=0.95, zF=2.45, zB=0.85, floor=1.7, roof=3.25), crane=(0, 2.45, 0.25), L1=4.9, L2=4.6, bunk=(0, 1.5, -3.1))
-    M = materials(0x3f6b3a, 0x2f5230, 61)
+    M = materials(0x3b7a2a, 0x2e5f22, 61)
     front = K.Part("frame_front")
     rear = K.Part("frame_rear", (0, 0, D["joint"]), front)
     glassP = K.Part("cab_glass", (0, 0, 0), front)
