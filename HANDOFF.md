@@ -27,7 +27,7 @@ The snow maps share: plow, bucket and snow blower on the loader, a salt truck wi
 a dump truck to the snow tip, and **shifts** (22:00–06:00 with snow that keeps falling, a summary
 and pay at 06:00), or **free plow** as a setting. In Kvarnby, Kommunförrådet houses the three
 playable snow machines in a four-bay garage. The overhead doors open on approach from either side;
-the snow-hauling truck loads outside, off the garage frontage. The salt truck's blade starts uncoupled beside its hitch. Stop and press `U` to couple or drop it, `B` to raise/lower, and `R` to toggle the rear spreader independently. A dropped blade stays where it was left, including through saves. The salt truck also has an independent fold-out right-side wing (`Y`, `RB + Y`, or the `VINGE` touch button). It casts snow outside the widened pass and its deployed state persists.
+the snow-hauling truck loads outside, off the garage frontage. The garage roof is hidden in chase view near the building or when it blocks the view of the active vehicle; it remains visible in cab view. The salt truck's blade starts uncoupled beside its hitch. Stop and press `U` to couple or drop it, `B` to raise/lower, and `R` to toggle the rear spreader independently. A dropped blade stays where it was left, including through saves. The salt truck also has an independent fold-out right-side wing (`Y`, `RB + Y`, or the `VINGE` touch button). It casts snow outside the widened pass and its deployed state persists.
 
 ## Systems
 

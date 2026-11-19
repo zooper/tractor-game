@@ -4060,14 +4060,14 @@ function boot(SCN, bootData, opts = {}) {
   };
   // merge everything static per material
   const vBuckets = new Map();
-  const vAdd = (mat, geo, m4) => { if (m4) geo.applyMatrix4(m4); if (!geo.attributes.normal) geo.computeVertexNormals(); if (!vBuckets.has(mat)) vBuckets.set(mat, []); vBuckets.get(mat).push(geo); };
-  const vBox = (mat, w, hh, d, x, y, z, m4, rx = 0, ry = 0, rz = 0) => vAdd(mat, put(new T.BoxGeometry(w, hh, d), x, y, z, rx, ry, rz), m4);
-  function vFlush() {
-    for (const [mat, list] of vBuckets) {
+  const vAdd = (mat, geo, m4, buckets = vBuckets) => { if (m4) geo.applyMatrix4(m4); if (!geo.attributes.normal) geo.computeVertexNormals(); if (!buckets.has(mat)) buckets.set(mat, []); buckets.get(mat).push(geo); };
+  const vBox = (mat, w, hh, d, x, y, z, m4, rx = 0, ry = 0, rz = 0, buckets = vBuckets) => vAdd(mat, put(new T.BoxGeometry(w, hh, d), x, y, z, rx, ry, rz), m4, buckets);
+  function vFlush(buckets = vBuckets, parent = scene) {
+    for (const [mat, list] of buckets) {
       const g = mergeAll(list.map(q => { const o = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); if (!o.attributes.uv) o.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(o.attributes.position.count * 2), 2)); return o; }));
-      const m = new T.Mesh(g, mat); m.castShadow = !mat.transparent; m.receiveShadow = true; scene.add(m);
+      const m = new T.Mesh(g, mat); m.castShadow = !mat.transparent; m.receiveShadow = true; parent.add(m);
     }
-    vBuckets.clear();
+    buckets.clear();
   }
   // a wall quad L wide from y0 to y1, facing +z, u in metres from u0
   function wallQuad(L, y0, y1, u0, vs = 1) {
@@ -4122,13 +4122,19 @@ function boot(SCN, bootData, opts = {}) {
     if (b.roof === 'gable') {
       const p = (b.pitch || 32) * Math.PI / 180, oh = 0.45, th = 0.16, sn = 0.24, R = H + W / 2 * Math.tan(p), Ls = (W / 2 + oh) / Math.cos(p);
       ridge = R;
+      const roof = st === 'depot' ? new Map() : vBuckets;
       for (const s of [1, -1]) {
         const mz = s * (W / 2 + oh) / 2, my = R - (W / 2 + oh) / 2 * Math.tan(p), nz = s * Math.sin(p), ny = Math.cos(p);
-        vBox(VM.roof, L + 2 * oh, th, Ls, 0, my + ny * th / 2, mz + nz * th / 2, m4, s * p, 0, 0);
-        vBox(VM.snow, L + 2 * oh - 0.12, sn, Ls - 0.06, 0, my + ny * (th + sn / 2), mz + nz * (th + sn / 2), m4, s * p, 0, 0);
+        vBox(VM.roof, L + 2 * oh, th, Ls, 0, my + ny * th / 2, mz + nz * th / 2, m4, s * p, 0, 0, roof);
+        vBox(VM.snow, L + 2 * oh - 0.12, sn, Ls - 0.06, 0, my + ny * (th + sn / 2), mz + nz * (th + sn / 2), m4, s * p, 0, 0, roof);
       }
-      vBox(VM.snow, L + 2 * oh - 0.12, 0.22, 0.55, 0, R + th + sn * 0.6, 0, m4);
-      for (const s of [1, -1]) vAdd(plain, put(gableTri(W, H, R), s * L / 2, 0, 0, 0, s * Math.PI / 2, 0), m4);
+      vBox(VM.snow, L + 2 * oh - 0.12, 0.22, 0.55, 0, R + th + sn * 0.6, 0, m4, 0, 0, 0, roof);
+      for (const s of [1, -1]) vAdd(plain, put(gableTri(W, H, R), s * L / 2, 0, 0, 0, s * Math.PI / 2, 0), m4, roof);
+      if (st === 'depot') {
+        const group = new T.Group(); scene.add(group); vFlush(roof, group);
+        const bounds = new T.Box3().setFromObject(group);
+        vill.depotRoof = { group, bounds };
+      }
       if (b.chimney) {
         const cxl = L * (vr() < 0.5 ? 0.22 : -0.22), czl = -W * 0.16, top = R + 0.9;
         const base = R - Math.abs(czl) * Math.tan(p) - 0.4;
@@ -8048,6 +8054,22 @@ function boot(SCN, bootData, opts = {}) {
   const FM = () => active === 'harv' ? harv : active === 'fwd' ? fwd : null; // a forest machine, when that is what you drive
   let camMode = 'chase', camOff = 0.5, camPitch = 0.62, camDist = 15, lookYaw = 0, lookPitch = 0;
   let camYaw = null;
+  const depotSight = new T.Ray(), depotSightHit = new T.Vector3();
+  function updateDepotRoof(P) {
+    const roof = VILLAGE ? vill.depotRoof : null;
+    if (!roof) return;
+    const { group, bounds: b } = roof;
+    if (camMode !== 'chase') { group.visible = true; return; }
+    // Keep the roof out of the way while the whole vehicle crosses the threshold,
+    // or when orbiting puts the roof between the camera and a nearby vehicle.
+    const near = P.x >= b.min.x - 3 && P.x <= b.max.x + 3 && P.z >= b.min.z - 3 && P.z <= b.max.z + 3;
+    if (near) { group.visible = false; return; }
+    depotSight.origin.copy(camera.position);
+    const reach = depotSight.direction.set(P.x, P.y + 1.6, P.z).sub(depotSight.origin).length();
+    depotSight.direction.normalize();
+    const hit = reach > 0 && depotSight.intersectBox(b, depotSightHit);
+    group.visible = !b.containsPoint(depotSight.origin) && (!hit || depotSight.origin.distanceToSquared(hit) >= reach * reach);
+  }
   function updateCamera(dt) {
     const isL = active === 'loader', isS = active === 'salt' || active === 'lorry', isB = active === 'blower', P = M(), TK = active === 'lorry' ? lorry : saltTruck;
     const FMc = FM(), followYaw = FMc ? FMc.yaw : isL ? loader.tR + loader.phi * 0.5 : isS ? TK.yaw : isB ? blower.yaw : exc.yaw + exc.sw;
@@ -8072,6 +8094,7 @@ function boot(SCN, bootData, opts = {}) {
       const y = followYaw + lookYaw + lookKey, p = (FMc ? -0.18 : isL ? -0.22 : isS ? -0.12 : isB ? -0.32 : -0.3) + lookPitch;
       camera.lookAt(_v.x + Math.sin(y) * Math.cos(p), _v.y + Math.sin(p), _v.z + Math.cos(y) * Math.cos(p));
     }
+    updateDepotRoof(P);
     sun.position.set(P.x + 16, 26, P.z + 10); sun.target.position.set(P.x, 0, P.z);
   }
 
