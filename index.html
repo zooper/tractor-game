@@ -249,7 +249,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
         <div class="opt" data-set="mode"><span>Snökartor</span><button data-v="shift">Pass</button><button data-v="free">Fri plogning</button></div>
         <div class="opt" data-set="time"><span>Fri plogning börjar</span><button data-v="0">Dag</button><button data-v="1">Skymning</button><button data-v="2">Natt</button></div>
         <div class="opt" data-set="tips"><span>Tips för nya spelare</span><button data-v="on">På</button><button data-v="off">Av</button><button data-act="tipsAgain">Visa igen</button></div>
-        <p class="note">Dagens och passets längd: en dag i grustaget eller ett snöpass tar ungefär 9, 18 eller 36 minuter i verkligheten. Pass: snön faller från 22:00 till 06:00 och du får betalt för att hålla huvudgatorna öppna. Fri plogning: ingen ny snö, ingen klocka. Prestandaläget använder ett grövre rutnät, färre träd och lampor; Auto slår på det för telefoner och surfplattor. Båda gäller från nästa gång en karta startar.</p>
+        <p class="note">Dagens och passets längd: en dag i grustaget eller ett snöpass tar ungefär 9, 18 eller 36 minuter i verkligheten. Pass 22:00–06:00: vissa pass har uppehåll hela natten, andra får snöbyar som upphör före morgonen. Du får betalt för att hålla huvudgatorna öppna. Fri plogning: ingen ny snö, ingen klocka. Prestandaläget använder ett grövre rutnät, färre träd och lampor; Auto slår på det för telefoner och surfplattor. Båda gäller från nästa gång en karta startar.</p>
         <div class="actions small"><button id="clearSaves" type="button">Radera sparade spel och framsteg</button><button class="primary" data-close type="button">Klar</button></div>
       </div>
       <div class="panel" id="garagePanel" hidden>
@@ -270,13 +270,14 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>I</kbd><kbd>K</kbd> höj / sänk lyftarmen · tippa flaket (lastbilen)</div>
           <div><kbd>J</kbd><kbd>L</kbd> vinkla skopan in / tippa · vinkla plogen · utkastaren · saltspridningen · hur högt över vägen spridaren fyller (lastbilen)</div>
           <div><kbd>Q</kbd><kbd>E</kbd> sväng · <kbd>R</kbd><kbd>F</kbd> sticka ut / in (grävmaskin)</div>
-          <div><kbd>B</kbd> plogblad på saltbilen (ner / upp) · plogblad / skopa / snöslunga på lastaren · koppla redskap (Granbacka) · koner (Granbacka)</div>
+          <div><kbd>B</kbd> plogblad på saltbilen (ner / upp) · plogblad / skopa / storskopa / snöslunga på lastaren · koppla redskap (Granbacka) · koner (Granbacka)</div>
           <div><kbd>U</kbd> koppla på / av saltbilens plog vid stillastående · <kbd>R</kbd> spridare på / av</div>
           <div><kbd>Y</kbd> fäll ut / in saltbilens högra vingplog (handkontroll: RB + Y)</div>
           <div class="wide">Saltbil: kör fram med fästet mot den lösa plogen och stanna. Koppla plogen (U), sänk den (B eller K) och slå på spridaren (R) för att ploga och salta i samma körning. Handkontroll: RB + A kopplar, A höjer / sänker, RB + X styr spridaren.</div>
           <div><kbd>X</kbd> byt maskin</div>
           <div><kbd>C</kbd> hyttvy · <kbd>Z</kbd><kbd>V</kbd> titta åt vänster / höger</div>
           <div><kbd>P</kbd> karta · <kbd>G</kbd> oplogad snö / beställt grus / höga och låga partier</div>
+          <div><kbd>H</kbd> starta / pausa medarbetarens plogrunda (Kvarnby, handkontroll: X)</div>
           <div><kbd>H</kbd> skicka iväg bilen · avsluta dagen när gården är tom (grustaget) · i maskinhallen (Granbacka)</div>
           <div><kbd>U</kbd> lagerkort (grustaget) · jobblista (Granbacka)</div>
           <div class="wide">Granbacka: varje morgon kommer nya vägjobb, som syns på kartan. Spärra av sträckan med koner vid båda orange ringarna, fyll potthål och hjulspår med grus från högen vid maskinhallen, backa med skopan plant mot vägen för att dra det jämnt (framåt fyller skopan), och ta sedan in konerna för att få betalt. Parkera lastaren i maskinhallen för att avsluta dagen. Lastbilen (X) tar mer grus åt gången: tippa skopan över flaket, kör ut och tippa lasset (I) eller slå på spridaren (B) och kör framåt över jobbet: den fyller svackorna upp till vägytan plus den tjocklek du valt (J / L). Fem dagar per årstid; tjällossningen ger hjulspår, höstregnet spolar ur potthål</div>
@@ -596,7 +597,7 @@ function boot(SCN, bootData, opts = {}) {
   const PILE = { x: -9, z: 2 };
   const PAD = { x: 6, z: -7, w: 12, d: 9, y: 0.0 };
   const ROAD_Z = SNOW ? 14 + OFF : 1e4; // the gravel pit has no east-west road; its trucks come in from the south
-  const BUCKET_K = UP('bucket') ? 1.33 : 1, BUCKET_CAP = 1.6 * BUCKET_K, TRUCK_CAP = SNOW ? 9.0 * (UP('truck') ? 1.4 : 1) : 8.5;
+  const BUCKET_K = UP('bucket') ? 1.33 : 1, BUCKET_CAP = 1.6 * BUCKET_K, LARGE_BUCKET_CAP = 2.8 * BUCKET_K, LARGE_BUCKET_SCALE = [1.22, 1.12, 1.28], TRUCK_CAP = SNOW ? 9.0 * (UP('truck') ? 1.4 : 1) : 8.5;
   // Snow job: every machine starts on the quiet service loop across Essex Street from the Goldman Sachs
   // tower (30 Hudson Street), out of the traffic lanes. The loop is one-way eastbound, so they all face east:
   // the loader and salt truck past the loop's short cut-through, the dump truck behind them.
@@ -640,15 +641,17 @@ function boot(SCN, bootData, opts = {}) {
   const skinAt = k => pack && !(mark && mark[k] === 7) ? 0.045 * sstep((pack[k] - 0.7) / 0.25) : 0;
   // how far snow flies off a blade: dry powder sheets well out, wet snow drops close
   const snowFly = () => lerp(1.15, 0.75, SNOW ? shift.wet : 0);
-  function relaxOnce(markDisturb, i0 = 2, i1 = N - 2, j0 = 2, j1 = N - 2) {
+  let snowSettleTime = 0, snowSettleStep = 0;
+  function relaxOnce(markDisturb, i0 = 2, i1 = N - 2, j0 = 2, j1 = N - 2, diagonal = false) {
     let moved = false;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = j * ROW + i;
       if (SNOW && kind[k] >= 7) continue;
       for (let s = 0; s < 2; s++) {
-        const n = s ? k + ROW : k + 1;
+        const n = diagonal ? k + ROW + (s ? -1 : 1) : s ? k + ROW : k + 1;
         if (SNOW && kind[n] >= 7) continue;
-        const d = h[k] - h[n], tal = talusAt(k, n);
+        const d = h[k] - h[n], tal = talusAt(k, n) * (diagonal ? Math.SQRT2 : 1);
+        if (VILLAGE && Math.abs(d) > tal && crossesBoard(wx(i), wz(j), wx(i + (diagonal ? (s ? -1 : 1) : s ? 0 : 1)), wz(j + (diagonal || s ? 1 : 0)))) continue;
         // Dirt-Town-style flow: packed snow flows slowly (holds its shape),
         // fresh powder flows quickly (slumps like sand).
         const fr = pack ? lerp(0.38, 0.1, Math.min(pack[k], pack[n])) : 0.25;
@@ -1418,7 +1421,7 @@ function boot(SCN, bootData, opts = {}) {
   }
   function setupPitTools() {
     const L = loader, b0 = L.bucket, fi = b0.children.indexOf(L.fill), hi = b0.children.indexOf(L.heap);
-    const big = b0.clone(true); big.scale.set(1.22, 1.12, 1.28);
+    const big = b0.clone(true); big.scale.set(...LARGE_BUCKET_SCALE);
     const bm = L.fill.material.clone(), bf = big.children[fi], bh = big.children[hi]; bf.material = bm; bh.material = bm; bf.visible = bh.visible = false;
     bf.geometry = bf.geometry.clone(); bf.userData = { load: true }; // its own heap surface, shaped as it fills
     // the bare coupler, for when no tool is on; it carries dummy load meshes that never show
@@ -1427,7 +1430,7 @@ function boot(SCN, bootData, opts = {}) {
     const df = new T.Mesh(new T.BoxGeometry(0.01, 0.01, 0.01), bm), dh = df.clone(); df.visible = dh.visible = false; couplerG.add(df, dh);
     tools = {
       bucket: { g: b0, cap: BUCKET_CAP, fill: L.fill, heap: L.heap, name: 'Skopa', tool: 'bucket' },
-      big: { g: big, cap: 2.8 * BUCKET_K, fill: bf, heap: bh, name: 'Lättmaterialskopa', tool: 'bucket' },
+      big: { g: big, cap: LARGE_BUCKET_CAP, fill: bf, heap: bh, name: 'Lättmaterialskopa', tool: 'bucket' },
       forks: { g: buildForks(), cap: 0.001, fill: df, heap: dh, name: 'Pallgafflar', tool: 'forks' },
       none: { g: couplerG, cap: 0.001, fill: df, heap: dh, name: 'Inget redskap', tool: 'none' },
     };
@@ -6194,7 +6197,7 @@ function boot(SCN, bootData, opts = {}) {
     });
   }
   function updateDepotDoors(dt) {
-    const driver = M(), vehicles = [loader, saltTruck, blower, truck];
+    const driver = M(), vehicles = [loader, saltTruck, blower, truck, plowHelper];
     for (const d of vill.depotDoors) {
       const dx = driver.x - d.x, dz = Math.abs(driver.z - d.z);
       const insideRange = Math.abs(driver.v || 0) > 0.05 ? 15 : 9;
@@ -6495,6 +6498,108 @@ function boot(SCN, bootData, opts = {}) {
 
   // The truck's blade sweep follows the visible cutting edge.
   const _te1 = new T.Vector3(), _te2 = new T.Vector3(), _tpf = new T.Vector3();
+  // One stream per blade: gather the cut before depositing it so the blade cannot cut its own discharge.
+  const newPlowStream = () => ({ vol: 0, pack: 0, x: 0, z: 0 });
+  function feedPlowStream(stream, x, z, vol, packing) {
+    stream.vol += vol; stream.pack += vol * packing; stream.x += x * vol; stream.z += z * vol;
+  }
+  function spillPlowStream(stream, tip, sx, sz, hx, hz, speed, wet) {
+    if (!stream.vol) return;
+    const { vol } = stream, pk = stream.pack / vol, ox = stream.x / vol, oz = stream.z / vol;
+    const pace = clamp((speed - 0.6) / 7, 0, 1), dry = 1 - wet;
+    const vx = sx * (0.8 + speed * (0.23 + 0.2 * dry)) + hx * speed * 0.28;
+    const vz = sz * (0.8 + speed * (0.23 + 0.2 * dry)) + hz * speed * 0.28;
+    const vy = 0.35 + pace * (0.55 + 0.75 * dry), rise = 0.28 + pace * 0.31;
+    const flight = (vy + Math.sqrt(vy * vy + 19.6 * rise)) / 9.8;
+    // A narrow core and a soft shoulder. Physics is independent of the particle budget.
+    const spread = 0.25 + pace * (0.3 + 0.45 * dry);
+    for (let i = -2; i <= 2; i++) {
+      const w = i === 0 ? 0.36 : Math.abs(i) === 1 ? 0.24 : 0.08;
+      const out = 0.62 * CS + 0.18 + i * spread * 0.45;
+      const tx = tip.x + sx * out + vx * flight, tz = tip.z + sz * out + vz * flight;
+      pushTo(ox, oz, tx, tz, vol * w, pk, undefined, true);
+    }
+    if (parts.length >= MAXP - 4 || vol < 0.008) return;
+    const n = Math.min(4, Math.ceil(vol / 0.09));
+    for (let i = 0; i < n; i++) {
+      const f = 0.8 + Math.random() * 0.4;
+      parts.push({ x: tip.x + sx * 0.12, y: Math.max(tip.y, sampleAt(gnd, tip.x, tip.z)) + rise, z: tip.z + sz * 0.12,
+        vx: vx * f, vy: vy * f, vz: vz * f, vol: 0, r: Math.random() * 6, quiet: true, plowSpray: true });
+    }
+  }
+  let plowHelper = null;
+  function helperPath(points, closed = false) {
+    const out = [], n = points.length;
+    for (let i = 0; i < n; i++) {
+      const p = points[i];
+      if (!closed && (i === 0 || i === n - 1)) { out.push(...p); continue; }
+      const corner = q => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return p.map((v, k) => lerp(v, q[k], Math.min(0.45, 5 / d))); };
+      const a = corner(points[(i + n - 1) % n]), b = corner(points[(i + 1) % n]);
+      for (let step = 0; step <= 8; step++) { const t = step / 8; out.push(...p.map((v, k) => lerp(lerp(a[k], v, t), lerp(v, b[k], t), t))); }
+    }
+    if (closed) out.push(out[0], out[1]);
+    return mkPath(out);
+  }
+  function buildPlowHelper() {
+    const rig = buildTipper(), mount = saltTruck.mount.clone(true), blade = mount.children[saltTruck.mount.children.indexOf(saltTruck.blade)];
+    const loop = helperPath([[41.6, 68], [42.6, 45], [41.6, -1.6], [-30, -1.6], [-101.7, 0.4], [-102.6, 40], [-99.6, 68], [-89, 85.5], [-60, 89.5], [-20, 89.5], [15, 87.5], [42, 86.5]], true);
+    const entry = helperPath([[155, 158.25], [133, 158.25], [119, 159.3], [103, 157], [93, 144], [75, 146.4], [40, 148], [39.6, 122], [41.6, 112], [41.6, 85], loop.P[0]]);
+    const roads = new Uint8Array(NV); for (const k of roadCells) roads[k] = 1;
+    plowHelper = { ...rig, mount, blade, loop, entry, roads, hw: 1.22, hl: 3.5, s: 0, patrol: false, enabled: false, waiting: false, v: 0, spin: 0, x: 155, z: 158.25, yaw: -Math.PI / 2 };
+    rig.g.add(mount); mount.rotation.set(0, 0, 0); blade.rotation.y = 0.38;
+    placePlowHelper();
+  }
+  function placePlowHelper() {
+    const P = plowHelper, y = supportAt(P.x, P.z);
+    P.g.position.set(P.x, y, P.z); P.g.rotation.y = P.yaw;
+    P.mount.position.set(0, P.enabled ? 0.75 : 1.18, 3.65);
+    P.g.updateMatrixWorld(true);
+  }
+  function restorePlowHelper(state) {
+    const P = plowHelper;
+    P.enabled = !!state.enabled; P.patrol = !!state.patrol; P.v = 0; P.waiting = false;
+    const pa = P.patrol ? P.loop : P.entry;
+    P.s = clamp(Number(state.s) || 0, 0, pa.L);
+    [P.x, P.z, P.yaw] = pathAt(pa, P.s);
+    placePlowHelper();
+  }
+  function togglePlowHelper() {
+    const P = plowHelper; if (!P) return;
+    P.enabled = !P.enabled; placePlowHelper();
+    toast(P.enabled ? 'Medarbetaren kör plogrundan' : 'Medarbetaren pausar', 1550);
+    autosave(true);
+  }
+  function updatePlowHelper(dt) {
+    const P = plowHelper; if (!P) return;
+    const pa = P.patrol ? P.loop : P.entry;
+    const at = s => pathAt(pa, P.patrol ? s % pa.L : s);
+    let limit = P.enabled ? 4.8 : 0;
+    const crossing = vill.xing;
+    // Check the route ahead, using a narrow probe so traffic in the opposite lane can pass.
+    if (P.enabled) for (let a = 3.4; a <= 6.7 + P.v * 0.5; a += 1.65) {
+      const [x, z] = at(P.s + a);
+      const gate = crossing && crossing.a < 1.2 && xingZone(x, z) && !xingZone(P.x, P.z);
+      if (gate || obstacleHit(x, z, 0.55, 'helper')) { limit = Math.min(limit, Math.max(0, (a - 5.05) * 0.75)); break; }
+    }
+    P.waiting = P.enabled && limit < 0.1;
+    P.v += clamp(limit - P.v, -7 * dt, 1.9 * dt);
+    if (!P.enabled || P.v <= 0.015) { P.v = 0; return; }
+    const travel = P.v * dt;
+    P.s += travel;
+    if (P.s >= pa.L) { P.s -= pa.L; P.patrol = true; }
+    const route = P.patrol ? P.loop : P.entry;
+    const [x, z, yaw] = pathAt(route, P.s);
+    P.x = x; P.z = z; P.yaw = yaw;
+    P.spin += travel / 0.62; for (const w of P.wheels) w.rotation.x = P.spin;
+    placePlowHelper();
+    truckPlowWork(P, travel);
+    // The player may be at the other side of town; let the helper's windrow settle too.
+    if ((P.settle = (P.settle || 0) + dt) >= 0.05) {
+      P.settle -= 0.05;
+      const box = relaxBox(P.x, P.z, Math.ceil(11 / CS));
+      relaxOnce(true, ...box); relaxOnce(true, ...box, true);
+    }
+  }
   function truckPlowWork(P, travel, wing = null) {
     if (wing) {
       _te1.set(WING_OUT[0], WING_EDGE_Y, WING_OUT[1]).applyMatrix4(wing.matrixWorld);
@@ -6518,15 +6623,15 @@ function boot(SCN, bootData, opts = {}) {
     const j0 = clamp(Math.floor((z0 + HALF) / CS), 3, N - 3), j1 = clamp(Math.ceil((z1 + HALF) / CS), 3, N - 3);
     let pushed = 0, packSum = 0, packCells = 0;
     const fling = clamp((Math.abs(P.v) - 0.8) / 5.2, 0, 1);
-    const dryFly = snowFly(), wet = shift ? shift.wet : 0;
-    const maxCutBase = lerp(0.45, 0.16, fling);
+    const wet = shift ? shift.wet : 0, stream = newPlowStream();
+    const maxCutBase = lerp(0.45, 0.23, fling);
     // snapshot to prevent within-frame chain reactions
     const _sw = i1 - i0 + 1, _sN = _sw * (j1 - j0 + 1);
     if (!truckPlowWork._buf || truckPlowWork._buf.length < _sN) truckPlowWork._buf = new Float32Array(Math.max(_sN, 256));
     const _snap = truckPlowWork._buf;
     for (let j = j0; j <= j1; j++) { const o = (j - j0) * _sw - i0; for (let i = i0; i <= i1; i++) _snap[o + i] = h[j * ROW + i]; }
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const k = j * ROW + i; if (kind[k] >= 7) continue;
+      const k = j * ROW + i; if (kind[k] >= 7 || (P.roads && !P.roads[k])) continue;
       if (VILLAGE && crossesBoard(P.x, P.z, wx(i), wz(j))) continue;
       const x = wx(i), z = wz(j), rx = x - _te1.x, rz = z - _te1.z;
       const t = (rx * dx + rz * dz) / len, d = rx * _tpf.x + rz * _tpf.z;
@@ -6544,40 +6649,15 @@ function boot(SCN, bootData, opts = {}) {
       sfx.scrape += cut * A * (0.25 + 1.2 * pk); sfx.scrapeHard += cut * A * pk;
       const bulk = 1 + 0.35 * pk;
       const depositPack = clamp(pk * 0.35 + 0.08 * (1 - fling) + 0.15 * wet, 0.05, 0.7);
-      if (wing) {
-        // Deliberately discharge past the outside tip, never back into the cleared lane.
-        const reach = 0.45 + t * 1.6 + fling * 0.8 + Math.random() * 0.35;
-        pushTo(x, z, _te1.x - dx * reach + _tpf.x * d * 0.5, _te1.z - dz * reach + _tpf.z * d * 0.5, cut * A * bulk, depositPack, em);
-      } else if (sx === 0 && sz === 0) {
+      if (wing || sx !== 0 || sz !== 0) feedPlowStream(stream, x, z, cut * A * bulk, depositPack);
+      else {
         const lat = (t - 0.5) * 2;
         const side = Math.abs(lat) > 0.4 ? lat * 1.2 : 0;
         pushTo(x, z, x + dx * side + _tpf.x * 1.3, z + dz * side + _tpf.z * 1.3, cut * A * bulk, depositPack, em);
-      } else {
-        // Angled blade: snow slides along the moldboard toward the open end
-        const tOpen = lead > 0 ? t : (1 - t);
-        const slide = 0.4 + tOpen * 1.4;
-        const fwdPush = lerp(0.4, 0.1, tOpen);
-        const tx = x + sx * slide + _tpf.x * fwdPush, tz = z + sz * slide + _tpf.z * fwdPush;
-        const td = ((tx - _te1.x) * dx + (tz - _te1.z) * dz) / len;
-        if (td < -0.02 || td > 1.02) {
-          if (fling < 0.12 || parts.length >= MAXP - 4) {
-            pushTo(x, z, tx + sx * 0.5 + (Math.random() - 0.5) * 0.15, tz + sz * 0.5 + (Math.random() - 0.5) * 0.15, cut * A * bulk, depositPack, em);
-          } else {
-            for (let q = 0; q < 3; q++) {
-              const sp = lerp(1.0, 3.6, fling) * dryFly * (0.3 + Math.random() * 1.1), fwd = lerp(0.3, 1.4, fling) * dryFly * (0.5 + Math.random());
-              const jit = (Math.random() - 0.5) * lerp(0.3, 1.2, fling);
-              parts.push({ x: tx, y: h[k] + 0.25 + Math.random() * 0.25, z: tz,
-                vx: sx * sp + _tpf.x * fwd - sz * jit + hx * P.v * 0.6, vy: lerp(0.6, 1.8, fling) * (0.6 + Math.random() * 0.8) * lerp(1, 0.75, wet),
-                vz: sz * sp + _tpf.z * fwd + sx * jit + hz * P.v * 0.6, vol: cut * A * bulk / 3, r: Math.random() * 6, pack: depositPack, m: em, ox: x, oz: z });
-            }
-          }
-        } else {
-          const extra = (1.1 - tOpen) * 0.6;
-          pushTo(x, z, tx + sx * extra, tz + sz * extra, cut * A * bulk, depositPack, em);
-        }
       }
       pushed += cut * A;
     }
+    spillPlowStream(stream, wing || lead > 0 ? _te1 : _te2, wing ? -dx : sx, wing ? -dz : sz, hx, hz, P.v, wet);
     // The truck is heavier than the loader: snow barely slows it down, only deep packed drifts bite
     if (pushed > 0) {
       sfx.push += pushed;
@@ -7135,6 +7215,7 @@ function boot(SCN, bootData, opts = {}) {
   function parkedNear(x, z, r) { return cars.length && carHit(x, z, r); }
   function machineNear(x, z, r) {
     for (const P of [loader, saltTruck, blower]) if (P && Math.hypot(P.x - x, P.z - z) < r + 1.5) return true;
+    if (plowHelper && boxHit(plowHelper, x, z, Math.min(r, 0.45))) return true;
     if (truck && truck.state !== 'away') { const [lx, lz] = truckLocal(x, z); if (Math.abs(lx) < 1.25 + r && Math.abs(lz - 0.1) < 3.4 + r) return true; }
     return trainHit(x, z, r);
   }
@@ -7414,8 +7495,8 @@ function boot(SCN, bootData, opts = {}) {
   const crossesBoards = (from, to) => VILLAGE && from.some(([x, z], i) => crossesBoard(x, z, to[i][0], to[i][1]));
   // a push whose target sits over a building cell banks up against the wall instead of ending up inside it
   const intoBuilding = (tx, tz) => { const k = clamp(Math.round((tz + HALF) / CS), 3, N - 3) * ROW + clamp(Math.round((tx + HALF) / CS), 3, N - 3); return kind[k] === 7; };
-  const pushTo = (sx, sz, tx, tz, vol, packing, m) => crossesBoard(sx, sz, tx, tz) || intoBuilding(tx, tz) ? depositAt(sx, sz, vol, packing, m) : depositAt(tx, tz, vol, packing, m);
-  function depositAt(x, z, vol, packing, m) {
+  const pushTo = (sx, sz, tx, tz, vol, packing, m, windrow) => crossesBoard(sx, sz, tx, tz) || intoBuilding(tx, tz) ? depositAt(sx, sz, vol, packing, m, windrow) : depositAt(tx, tz, vol, packing, m, windrow);
+  function depositAt(x, z, vol, packing, m, windrow = false) {
     const fx = clamp((x + HALF) / CS, 3, N - 4), fz = clamp((z + HALF) / CS, 3, N - 4);
     const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, k = j * ROW + i, dh = vol / A;
     if (SNOW && (kind[k] === 8 || kind[k + 1] === 8)) { riverVol += vol; return; } // into the Hudson
@@ -7430,7 +7511,7 @@ function boot(SCN, bootData, opts = {}) {
       if (mat && m !== undefined) mixInto(c, add, m);
       h[c] += add;
       // safety cap: snow pile can never stand more than 2 m above ground (prevents runaway feedback)
-      if (SNOW && gnd) { const cap = gnd[c] + 2; if (h[c] > cap) h[c] = cap; }
+      if (SNOW && gnd && !windrow) { const cap = gnd[c] + 2; if (h[c] > cap) h[c] = cap; }
       disturb(c);
     }
   }
@@ -7510,7 +7591,8 @@ function boot(SCN, bootData, opts = {}) {
     const dryFly = snowFly(), wet = SNOW ? shift.wet : 0;
     // how deep a bite the blade takes per pass: at a crawl it digs in clean, at speed it shears off the
     // top and shoves the rest ahead of it as a roll (sampled just past the sweep, below)
-    const maxCutBase = SNOW ? lerp(0.45, 0.16, fling) : 1e9;
+    const maxCutBase = SNOW ? lerp(0.45, 0.23, fling) : 1e9;
+    const stream = SNOW && (sx !== 0 || sz !== 0) ? newPlowStream() : null;
     // Snapshot heights before the sweep: deposits from early cells must not inflate cells
     // the loop hasn't visited yet, or a within-frame chain reaction builds a pyramid.
     const _sw = i1 - i0 + 1, _sN = _sw * (j1 - j0 + 1);
@@ -7539,7 +7621,8 @@ function boot(SCN, bootData, opts = {}) {
       // The deposit is fluffier (lower pack) and taller (bulk factor).
       const bulk = SNOW ? 1 + 0.35 * pk : 1;
       const depositPack = SNOW ? clamp(pk * 0.35 + 0.08 * (1 - fling) + 0.15 * wet, 0.05, 0.7) : undefined;
-      if (sx === 0 && sz === 0) {
+      if (stream) feedPlowStream(stream, x, z, cut * A * bulk, depositPack);
+      else if (sx === 0 && sz === 0) {
         // straight blade: snow curls off both edges; cells near the ends go sideways
         const lat = (t - 0.5) * 2; // −1 at E1, +1 at E2
         const side = Math.abs(lat) > 0.4 ? lat * 1.2 : 0; // only outer thirds go sideways
@@ -7555,33 +7638,16 @@ function boot(SCN, bootData, opts = {}) {
         const fwdPush = lerp(0.4, 0.1, tOpen); // less forward push near leading end
         const tx = x + sx * slide + _pf.x * fwdPush, tz = z + sz * slide + _pf.z * fwdPush;
         const td = ((tx - _e1.x) * dx + (tz - _e1.z) * dz) / len;
-        if (td < -0.02 || td > 1.02) {
-          // snow exits at the blade end
-          if (fling < 0.12 || parts.length >= MAXP - 4) {
-            // slow: it rolls off the end and drops right there, so the windrow stays narrow and tall
-            pushTo(x, z, tx + sx * 0.5 + (Math.random() - 0.5) * 0.15, tz + sz * 0.5 + (Math.random() - 0.5) * 0.15, cut * A * bulk, depositPack, em);
-          } else {
-            // faster: thrown out further, higher and more scattered, so it lands in a wider, lower band
-            for (let q = 0; q < 3; q++) {
-              const sp = lerp(1.0, 3.6, fling) * dryFly * (0.3 + Math.random() * 1.1), fwd = lerp(0.3, 1.4, fling) * dryFly * (0.5 + Math.random());
-              const jit = (Math.random() - 0.5) * lerp(0.3, 1.2, fling);
-              parts.push({ x: tx, y: h[k] + 0.25 + Math.random() * 0.25, z: tz,
-                vx: sx * sp + _pf.x * fwd - sz * jit + hx * L.v * 0.6, vy: lerp(0.6, 1.8, fling) * (0.6 + Math.random() * 0.8) * lerp(1, 0.75, wet),
-                vz: sz * sp + _pf.z * fwd + sx * jit + hz * L.v * 0.6, vol: cut * A * bulk / 3, r: Math.random() * 6, pack: depositPack, m: em, ox: x, oz: z });
-            }
-          }
-        } else {
-          // snow still inside the blade span: slide it further toward the open end
-          const extra = (1.1 - tOpen) * 0.6; // push harder near trailing end so it reaches the exit
-          pushTo(x, z, tx + sx * extra, tz + sz * extra, cut * A * bulk, depositPack, em);
-        }
+        const extra = td < -0.02 || td > 1.02 ? 0.5 : (1.1 - tOpen) * 0.6;
+        pushTo(x, z, tx + sx * extra, tz + sz * extra, cut * A, undefined, em);
       }
       pushed += cut * A;
     }
+    if (stream) spillPlowStream(stream, lead > 0 ? _e1 : _e2, sx, sz, hx, hz, L.v, wet);
     // Snow drag: fresh powder is light, packed snow drags harder but a heavy loader still pushes through
     if (pushed > 0) { sfx.push += pushed; const avgPk = packCells > 0 ? packSum / packCells : 0.5; const resist = 1 + avgPk * 0.6; L.v *= Math.max(0.994, 1 / (1 + pushed * 0.018 * resist)); }
-    if (!SNOW) return;
-    // The roll: the mound the blade carries ahead of it, in a band just past the sweep (0.7-1.5 m out).
+    if (!SNOW || stream) return;
+    // The roll: the mound a straight blade carries ahead of it, in a band just past the sweep (0.7-1.5 m out).
     // Its weight drags on the machine, and where it stands taller than the blade it spills over the top.
     let roll = 0, pkSum = 0, pkN = 0;
     for (let q = 0; q <= 8; q++) {
@@ -7619,6 +7685,17 @@ function boot(SCN, bootData, opts = {}) {
   const _f = new T.Vector3(), _bk = new T.Vector3();
   // Material only enters through the mouth: the lip has to lead (driving in, or curling through it).
   // Forcing the back or bottom of the bucket into the ground is refused, so the caller undoes that move.
+  function snowLoaderToolName() {
+    return loader.tool === 'plow' ? 'Plog' : loader.tool === 'blower' ? 'Snöslunga' : loader.bucketLarge ? 'Storskopa' : 'Skopa';
+  }
+  function applySnowBucketSize() {
+    const L = loader;
+    L.bucketLarge = L.tool === 'bucket' && L.bucketLarge === true;
+    if (L.bucketLarge) L.bucket.scale.set(...LARGE_BUCKET_SCALE); else L.bucket.scale.setScalar(1);
+    L.cap = L.bucketLarge ? LARGE_BUCKET_CAP : BUCKET_CAP;
+    L.bucketFloat = false;
+    setArm(); prevEdge.set(0, -0.57, 1.2).applyMatrix4(L.bucket.matrixWorld);
+  }
   function bucketWork(dt, hydMoved, curling) {
     const L = loader, mw = L.bucket.matrixWorld;
     {
@@ -7650,9 +7727,10 @@ function boot(SCN, bootData, opts = {}) {
       }
       const i0 = clamp(Math.floor((x0 + HALF) / CS), 3, N - 3), i1 = clamp(Math.ceil((x1 + HALF) / CS), 3, N - 3);
       const j0 = clamp(Math.floor((z0 + HALF) / CS), 3, N - 3), j1 = clamp(Math.ceil((z1 + HALF) / CS), 3, N - 3);
-      const cells = []; let pen = 0;
+      const cells = [], snowPush = []; let pen = 0;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const k = j * ROW + i, x = wx(i), z = wz(j);
+        if (SNOW && kind[k] >= 7) continue;
         if (VILLAGE && crossesBoard(L.x, L.z, x, z)) continue; // a bucket reaching over the rink's boards
         const yb = _p0.y - (_n.x * (x - _p0.x) + _n.z * (z - _p0.z)) / _n.y;
         if (h[k] <= yb - 0.3) continue;
@@ -7667,6 +7745,7 @@ function boot(SCN, bootData, opts = {}) {
       const along = evx * _f.x + evy * _f.y + evz * _f.z; // how fast the lip moves the way the mouth faces
       const cutting = !dumping && L.load < (L.cap || BUCKET_CAP) && (along > 0.12 || (curling && pen > 0.02));
       const driving = Math.abs(L.v) > 0.2;
+      if (SNOW) cells.sort((a, b) => (b[1] - a[1]) * _f.x + (b[2] - a[2]) * _f.z);
       if (!SNOW && !cutting && hydMoved && !driving && pen > 0.06 && pen > (L.lastPen || 0) + 0.002) return true; // soft snow never resists like dirt
       L.lastPen = pen;
       const hx = Math.sin(L.yaw), hz = Math.cos(L.yaw), rx = Math.cos(L.yaw), rz = -Math.sin(L.yaw);
@@ -7679,7 +7758,17 @@ function boot(SCN, bootData, opts = {}) {
         }
         // a thin skin of loose stuff the bucket has settled into is shoved aside even standing still, so the
         // ground never shows through the bucket's floor
-        if (excess > 0.001 && (cutting || driving || ex0 < 0.08)) {
+        if (excess > 0.001 && (cutting || driving || (!SNOW && ex0 < 0.08))) {
+          // Snow still in front of the bucket rolls only as the bucket advances.
+          if (SNOW) {
+            if (!driving) continue;
+            const pk = pack ? pack[k] : 0.5;
+            const take = Math.min(excess, Math.abs(L.v) * dt / CS * lerp(0.68, 0.36, pk));
+            h[k] -= take; disturb(k);
+            snowPush.push([x, z, lx, take * A, pk]);
+            pushed += take * A; sfx.push += take * A;
+            continue;
+          }
           // full bucket or back-first: doze the extra ahead, or back-drag it behind the bucket when reversing
           h[k] -= excess; disturb(k);
           const em = mat ? mat[k] : undefined;
@@ -7688,17 +7777,23 @@ function boot(SCN, bootData, opts = {}) {
           pushed += excess * A; sfx.push += excess * A;
         }
       }
+      // Deposit after all cuts so a cell cannot be fed and emptied in the same step.
+      for (const [x, z, lx, vol, pk] of snowPush) {
+        const gap = CS * 0.85 + 0.12, sign = back ? -1 : 1, tip = back ? _bk : edge;
+        pushTo(x, z, tip.x + rx * lx + hx * gap * sign, tip.z + rz * lx + hz * gap * sign, vol, pk * 0.85, undefined, true);
+      }
     }
     if (pushed > 0.02) L.v *= SNOW ? Math.max(0.992, 1 / (1 + pushed * 0.04)) : 1 / (1 + pushed * 6); // a full bucket bulldozes snow without bogging down
 
     if (dumping && L.load > 0) {
       const rate = clamp((-L.b - 0.35) / 0.45, 0.15, 1) * 2.6;
+      if (SNOW && parts.length >= MAXP) return false; // wait instead of deleting snow from the load
       const vol = Math.min(L.load, rate * dt), pick = drawMix(L, vol);
       L.load -= vol;
-      const n = Math.max(1, Math.round(vol / 0.004));
+      const n = SNOW ? Math.min(MAXP - parts.length, Math.max(1, Math.ceil(vol / 0.014))) : Math.max(1, Math.round(vol / 0.004));
       for (let q = 0; q < n && parts.length < MAXP; q++) {
         _v.set((Math.random() - 0.5) * 2.2, -0.5 + Math.random() * 0.4, 1.15 + Math.random() * 0.15).applyMatrix4(mw);
-        parts.push({ x: _v.x, y: _v.y, z: _v.z, vx: evx * 0.6 + (Math.random() - 0.5) * 0.6, vy: Math.min(evy, 0) * 0.5, vz: evz * 0.6 + (Math.random() - 0.5) * 0.6, vol: vol / n, r: Math.random() * 6, m: pick() });
+        parts.push({ x: _v.x, y: _v.y, z: _v.z, vx: evx * 0.6 + (Math.random() - 0.5) * 0.6, vy: Math.min(evy, 0) * 0.5, vz: evz * 0.6 + (Math.random() - 0.5) * 0.6, vol: vol / n, r: Math.random() * 6, m: pick(), ...(SNOW ? { pack: 0.42, bucketSnow: true, ox: L.x, oz: L.z } : {}) });
       }
     }
     return false;
@@ -7738,17 +7833,17 @@ function boot(SCN, bootData, opts = {}) {
       const gy = heightAt(P.x, P.z);
       if (P.y <= gy) {
         // a heavy flake kicks up a small white puff where it lands
-        if (SNOW && !P.quiet && P.vol > 0.02 && parts.length < MAXP - 4 && Math.hypot(P.vx, P.vz) + Math.abs(P.vy) > 2.6) {
+        if (SNOW && !P.quiet && !P.bucketSnow && P.vol > 0.02 && parts.length < MAXP - 4 && Math.hypot(P.vx, P.vz) + Math.abs(P.vy) > 2.6) {
           const pv = P.vol * 0.15; P.vol -= pv;
           parts.push({ x: P.x, y: gy + 0.04, z: P.z, vx: P.vx * 0.22 + (Math.random() - 0.5) * 0.8, vy: 0.6 + Math.random() * 0.8, vz: P.vz * 0.22 + (Math.random() - 0.5) * 0.8, vol: pv, r: Math.random() * 6, pack: P.pack, m: P.m, quiet: true });
         }
-        if (P.ox !== undefined) pushTo(P.ox, P.oz, P.x, P.z, P.vol, P.pack, P.m);
+        if (P.ox !== undefined) pushTo(P.ox, P.oz, P.x, P.z, P.vol, P.pack, P.m, P.bucketSnow);
         else if (P.vol > 0) depositAt(P.x, P.z, P.vol, P.pack, P.m);
         if (!P.quiet) { moved += P.vol; sfx.ground += P.vol; }
         parts.splice(i, 1); continue;
       }
     }
-    for (const P of parts) { m.compose(p.set(P.x, P.y, P.z), q.setFromEuler(e.set(P.r, P.r * 0.7, 0)), s); if (!SNOW) pMesh.setColorAt(c, MAT_COL[P.m ?? MIXED]); pMesh.setMatrixAt(c++, m); }
+    for (const P of parts) { m.compose(p.set(P.x, P.y, P.z), q.setFromEuler(e.set(P.r, P.r * 0.7, 0)), s.setScalar(P.plowSpray ? 0.52 : 1)); if (!SNOW) pMesh.setColorAt(c, MAT_COL[P.m ?? MIXED]); pMesh.setMatrixAt(c++, m); }
     pMesh.count = c; pMesh.instanceMatrix.needsUpdate = true; if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true;
   }
 
@@ -7766,6 +7861,7 @@ function boot(SCN, bootData, opts = {}) {
     if (pipeHit(px, pz, r)) return true;
     if (VILLAGE && villageHit(px, pz, r)) return true;
     if (SNOW && (cityHit(px, pz, r) || ltHit(px, pz, r) || sigHit(px, pz, r) || carHit(px, pz, r) || lampHit(px, pz, r) || treeHit(px, pz, r) || trainHit(px, pz, r) || trafficHit(px, pz, r) || platforms.some(pl => boxHit(pl, px, pz, r)))) return true;
+    if (self !== 'helper' && plowHelper && boxHit(plowHelper, px, pz, r)) return true;
     if (self !== 'loader' && loader) for (const [a, b] of loaderPts(loader.x, loader.z, loader.tF, loader.tR)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.2) ** 2) return true;
     if (self !== 'blower' && blower) for (const [a, b] of blowerPts(blower.x, blower.z, blower.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 0.75) ** 2) return true;
     if (self !== 'lorry' && lorry) for (const [a, b] of lorryPts(lorry.x, lorry.z, lorry.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.25) ** 2) return true;
@@ -8187,20 +8283,33 @@ function boot(SCN, bootData, opts = {}) {
     return ok / roadCells.length * 100;
   }
   // ---------------- snow shifts ----------------
-  // A shift runs from 22:00 to 06:00 (16 real minutes) while snow keeps falling, harder and lighter in turns.
-  // Cleared streets fill in again, so the job is keeping the main streets open rather than clearing everything
-  // once. Every five seconds the shift notes how much of the main streets and of all streets is passable; at
+  // A shift runs from 22:00 to 06:00. There are dry cleanup shifts and shifts with one or two snow showers.
+  // Every five seconds the shift notes how much of the main streets and of all streets is passable; at
   // 06:00 that, the truckloads and any plogvallar decide the pay, which goes to the shared account. Free plow
   // (a setting) turns all this off: no new snow, no clock.
   const SHIFT_ON = SNOW && SET.mode !== 'free';
   // game minutes; game minutes per real second (the pace setting); metres of snow a real second at intensity 1,
   // scaled with the pace so a shift brings the same snow however long it takes
-  const SHIFT_LEN = 480, SHIFT_RATE = PACE[SET.pace] || 0.5, SNOW_RATE = 0.00016 * SHIFT_RATE / 0.5;
+  const SHIFT_LEN = 480, SHIFT_RATE = PACE[SET.pace] || 0.5, SNOW_RATE = 0.00012 * SHIFT_RATE / 0.5;
   const PRIORITY = VILLAGE ? ['Storgatan', 'Kyrkvägen', 'Stationsvägen'] : ['Hudson Street', 'Grand Street', 'Montgomery Street', 'Greene Street', 'Christopher Columbus Drive'];
   // What kind of night it is: bitter cold gives light dry powder that sheets far off the blade, mild
   // weather gives wet, heavy snow that flies short, lands in steep windrows and sets into hardpack.
   const drawShiftWeather = () => { const temp = -13 + Math.random() * 15, wet = clamp((temp + 4.5) / 5, 0, 1); return { temp, wet }; };
-  const shift = { n: 1, clock: 0, intensity: 0.7, target: 0.9, wxT: 50, pri: 0, all: 0, samples: 0, sampleT: 0, plog0: 0, loads0: 0, added: 0, done: false, paid: false, manualLight: false, toldStart: false, ...drawShiftWeather() };
+  function drawSnowShowers(pass) {
+    if (pass % 3 === 1 || (pass % 3 === 0 && Math.random() < 0.35)) return [];
+    return pass % 3 === 2 ? [[30, 145, 0.55 + 0.25 * Math.random()]] : [[0, 100, 0.85 + 0.25 * Math.random()], [165, 275, 0.45 + 0.25 * Math.random()]];
+  }
+  function snowIntensityAt(showers, clock) {
+    let intensity = 0;
+    for (const [start, end, strength] of showers) if (clock >= start && clock < end) {
+      intensity = Math.max(intensity, strength * Math.min(1, (clock - start) / 10, (end - clock) / 14));
+    }
+    return intensity;
+  }
+  const shift = { n: 1, clock: 0, intensity: 0, showers: drawSnowShowers(1), pri: 0, all: 0, samples: 0, sampleT: 0, plog0: 0, loads0: 0, added: 0, done: false, paid: false, manualLight: false, toldStart: false, ...drawShiftWeather() };
+  function updateSnowVisibility() {
+    if (SNOW && snowfall) snowfall.pts.geometry.setDrawRange(0, Math.round(snowfall.n * (SHIFT_ON && !shift.done ? clamp(shift.intensity, 0, 1) : 0)));
+  }
   let priCells = null, rowT = null, sweepJ = 0, $shiftRow = null, $priRow = null, priNow = 0;
   function buildPriority() {
     const segs = [];
@@ -8210,23 +8319,21 @@ function boot(SCN, bootData, opts = {}) {
     priCells = Int32Array.from(out);
   }
   const shiftClock = () => { const m = (22 * 60 + shift.clock) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
-  const snowName = () => shift.intensity < 0.15 ? 'snöandet avtar' : shift.intensity < 0.5 ? 'lätt snöfall' : shift.intensity < 1.1 ? 'snöar' : 'kraftigt snöfall';
+  const snowName = () => shift.intensity === 0 || shift.done ? 'uppehåll' : shift.intensity < 0.45 ? 'lätt snöfall' : shift.intensity < 0.9 ? 'snöfall' : 'kraftigt snöfall';
   function priOpen() { let ok = 0; for (const k of priCells) if (h[k] - gnd[k] < 0.06) ok++; return priCells.length ? ok / priCells.length * 100 : 100; }
   function updateShift(dt) {
     if (!SHIFT_ON || shift.done) return;
     if (!priCells) buildPriority();
-    if (!shift.toldStart) { shift.toldStart = true; shift.plog0 = VILLAGE ? vill.plog : 0; shift.loads0 = truck.loads; toast(`Pass ${shift.n}. ${shift.wet > 0.65 ? 'Blöt, tung snö i natt' : shift.wet < 0.3 ? 'Kall, lätt snö i natt' : 'Snö i natt'}`, 2600); }
-    shift.clock += dt * SHIFT_RATE;
-    // the storm: drift toward a new strength every minute or two
-    shift.wxT -= dt; if (shift.wxT <= 0) { shift.wxT = 60 + Math.random() * 90; shift.target = [0.1, 0.4, 0.8, 1.1, 1.6][Math.floor(Math.random() * 5)]; }
-    shift.intensity += (shift.target - shift.intensity) * Math.min(1, dt * 0.05);
+    if (!shift.toldStart) { shift.toldStart = true; shift.plog0 = VILLAGE ? vill.plog : 0; shift.loads0 = truck.loads; toast(`Pass ${shift.n} · ${shift.showers.length ? 'Snöbyar, sedan uppehåll' : 'Uppehåll hela passet'}`, 2600); }
+    shift.clock = Math.min(SHIFT_LEN, shift.clock + dt * SHIFT_RATE);
+    shift.intensity = snowIntensityAt(shift.showers, shift.clock);
     const rate = SNOW_RATE * shift.intensity;
     shift.added += rate * dt;
     // the new snow goes down a band of rows each frame, a full sweep about every second and a half
-    if (!rowT) { rowT = new Float32Array(ROW).fill(time); sweepJ = 0; }
+    if (!rowT) { rowT = new Float64Array(ROW).fill(shift.added - rate * dt); sweepJ = 0; }
     const R = Math.ceil(ROW / 90), j0 = sweepJ, j1 = Math.min(N, sweepJ + R - 1);
     for (let j = j0; j <= j1; j++) {
-      const add = (time - rowT[j]) * rate; rowT[j] = time; if (add <= 0) continue;
+      const add = shift.added - rowT[j]; rowT[j] = shift.added; if (add <= 0) continue;
       const sinter = pack ? lerp(0.7, 0.94, shift.wet) : 0; // lying snow sets firmer through the shift, the milder the night
       for (let i = 0, k = j * ROW; i <= N; i++, k++) {
         const kd = kind[k]; if (kd >= 7) continue;
@@ -8236,7 +8343,7 @@ function boot(SCN, bootData, opts = {}) {
       }
     }
     snowBand = [j0, j1]; sweepJ = j1 >= N ? 0 : j1 + 1;
-    if (snowfall) snowfall.pts.geometry.setDrawRange(0, Math.round(snowfall.n * clamp(0.2 + 0.55 * shift.intensity, 0.15, 1)));
+    updateSnowVisibility();
     // night until 04:00, then the grey of dawn, unless T has been pressed
     if (!shift.manualLight) { const want = shift.clock < 360 ? 2 : 1; if (want !== timeIdx) { timeIdx = want; applyTime(want); } }
     shift.sampleT -= dt;
@@ -8251,6 +8358,7 @@ function boot(SCN, bootData, opts = {}) {
   function addMoney(n) { const p = loadProfile(); p.wallet += n; p.earned += n; saveProfile(p); Object.assign(PROF, p); }
   function showShiftSummary() {
     shift.done = true;
+    updateSnowVisibility();
     const R = shiftPay();
     if (!shift.paid) { shift.paid = true; addMoney(R.pay); }
     haptic('heavy');
@@ -8265,8 +8373,9 @@ function boot(SCN, bootData, opts = {}) {
     autosave(true);
   }
   function nextShift() {
-    Object.assign(shift, { n: shift.n + 1, clock: 0, pri: 0, all: 0, samples: 0, sampleT: 0, done: false, paid: false, manualLight: false, toldStart: false, target: 1.2, wxT: 40, ...drawShiftWeather() });
-    toast(`Pass ${shift.n}. ${shift.wet > 0.65 ? 'Blöt, tung snö i natt' : shift.wet < 0.3 ? 'Kall, lätt snö i natt' : 'Mer snö på väg'}`, 2600);
+    const n = shift.n + 1;
+    Object.assign(shift, { n, clock: 0, intensity: 0, showers: drawSnowShowers(n), pri: 0, all: 0, samples: 0, sampleT: 0, done: false, paid: false, manualLight: false, toldStart: false, ...drawShiftWeather() });
+    updateSnowVisibility();
   }
   function shiftHud() {
     if (!SHIFT_ON) return;
@@ -8288,7 +8397,7 @@ function boot(SCN, bootData, opts = {}) {
   const TIPS = [
     { id: 'drive', text: { key: 'W / S kör, A / D styr', touch: 'Vänster spak: kör och styr', pad: 'RT kör, LT bromsar och backar, vänster spak styr' },
       done: b => Math.hypot(M().x - b.x, M().z - b.z) > 6 },
-    { id: 'angle', when: () => SNOW && active === 'loader' && loader.tool === 'plow', text: { key: 'J / L vinklar bladet. B byter: plog → skopa → slunga', touch: 'Höger spak vinklar bladet. REDSKAP byter verktyg', pad: 'Håll LB, höger spak vinklar. A byter verktyg' },
+    { id: 'angle', when: () => SNOW && active === 'loader' && loader.tool === 'plow', text: { key: 'J / L vinklar bladet. B byter: plog → skopa → storskopa → slunga', touch: 'Höger spak vinklar bladet. REDSKAP byter verktyg', pad: 'Håll LB, höger spak vinklar. A byter verktyg' },
       done: b => Math.abs(loader.plowAng - b.plow) > 0.2 },
     { id: 'boom', when: () => !SNOW && active === 'loader', text: { key: 'I / K höjer och sänker armen, J / L vinklar in och tippar skopan', touch: 'Höger spak: upp / ner för armen, vänster / höger för skopan', pad: 'Håll LB och använd höger spak för arm och skopa' },
       done: b => Math.abs(loader.a - b.a) > 0.3 },
@@ -8361,7 +8470,15 @@ function boot(SCN, bootData, opts = {}) {
   }
 
   const $gearSpans = document.querySelectorAll('#gearTxt span');
+  let $helperStatus = null;
   function hud() {
+    if (plowHelper) {
+      if (!$helperStatus) {
+        $helperStatus = document.createElement('div'); $helperStatus.innerHTML = '<span>Ploglaget</span><b></b>';
+        $grade.parentNode.parentNode.appendChild($helperStatus);
+      }
+      $helperStatus.lastChild.textContent = !plowHelper.enabled ? 'Pausat' : plowHelper.waiting ? 'Väntar' : 'Plogar';
+    }
     stickLabels(); shiftHud();
     $gearSpans.forEach((e, i) => e.classList.toggle('on', i + 1 === gearOf[active]));
     const L = M(), f = L.load / (active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP);
@@ -8385,7 +8502,7 @@ function boot(SCN, bootData, opts = {}) {
       $fillTxt.textContent = `Plog ${plog} · Vinge ${S.wingDown ? 'ut' : 'in'} · Salt ${S.on ? (S.v > 0.8 && S.tank > 0 ? 'sprider' : 'på') : 'av'} ${Math.round(S.tank * 100)}%`;
       $fillBar.style.width = (S.tank * 100).toFixed(0) + '%';
     } else {
-    $fillLbl.textContent = plowing ? 'Plogblad' : 'Skopan';
+    $fillLbl.textContent = plowing ? 'Plogblad' : SNOW && active === 'loader' && loader.bucketLarge ? 'Storskopa' : 'Skopan';
     if (active === 'loader' && loader.tool === 'blower') { const deg = Math.round(loader.chuteA * 57.3); $fillLbl.textContent = 'Snöslunga'; $fillTxt.textContent = `utkast ${Math.abs(deg) < 20 ? 'framåt' : Math.abs(deg) > 160 ? 'bakåt' : `${Math.abs(deg)}° ${deg > 0 ? 'vänster' : 'höger'}`}`; $fillBar.style.width = (clamp(loader.blowBuf / 2, 0, 1) * 100).toFixed(0) + '%'; }
     else
     if (plowing) {
@@ -8778,6 +8895,7 @@ function boot(SCN, bootData, opts = {}) {
       if (saltPile) { const [px, py] = toMap(saltPile.x, saltPile.z, size); ctx.fillStyle = '#e8eef5'; ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 4 * s, 0, 6.3); ctx.fill(); ctx.stroke(); if (big) label('Salt', saltPile.x, saltPile.z - 6.5, Math.max(9, size / 85), '#e8eef5', 700); }
       for (const c of traffic) if (c.wait <= 0) { const [px, py] = toMap(c.x, c.z, size); ctx.fillStyle = '#' + c.g.children[0].material.color.getHexString?.() || '#888'; ctx.beginPath(); ctx.arc(px, py, 2.2 * s, 0, 6.3); ctx.fill(); }
       if (train) for (const p of train.pos) drawMarker(ctx, p.x, p.z, p.yaw, size, '#e4e7ea', s * 0.9, 'long');
+      if (plowHelper) drawMarker(ctx, plowHelper.x, plowHelper.z, plowHelper.yaw, size, plowHelper.enabled ? '#69e6b0' : '#7a9996', s, 'arrow');
       if (saltTruck) {
         drawMarker(ctx, saltTruck.x, saltTruck.z, saltTruck.yaw, size, active === 'salt' ? '#ff8a2a' : '#e8692c', s, active === 'salt' ? 'arrow' : 'box');
         if (!saltTruck.plowAttached) {
@@ -9242,22 +9360,20 @@ function boot(SCN, bootData, opts = {}) {
     if (code === 'KeyB' && active === 'loader' && RURAL) { if (Math.hypot(loader.x - RRACK.x, loader.z - (RRACK.z - 4)) < 9) toolAction(); else coneAction(); } // at the rack B swaps tools
     else if (code === 'KeyB' && active === 'loader' && !SNOW) toolAction();
     else if (code === 'KeyB' && active === 'loader') {
-      if (loader.load > 0.05) { toast('Töm skopan först', 1400); return; }
-      // cycle: plog → skopa → slunga → plog
-      if (loader.tool === 'plow') {
-        loader.tool = 'bucket'; toast('Skopa', 1200);
-      } else if (loader.tool === 'bucket') {
-        loader.tool = 'blower'; toast('Snöslunga', 1200);
-      } else {
-        loader.tool = 'plow'; toast('Plogblad (3,4 m)', 1200);
-      }
-      const nm = loader.tool === 'plow' ? ' · plog' : loader.tool === 'blower' ? ' · snöslunga' : '';
-      document.getElementById('machineTxt').textContent = 'Hjullastare' + nm;
+      if (loader.load > 1e-6) { toast('Töm skopan först', 1400); return; }
+      // Both bucket sizes use the same bucket physics, transformed by the tool scale.
+      if (loader.tool === 'plow') { loader.tool = 'bucket'; loader.bucketLarge = false; }
+      else if (loader.tool === 'bucket' && !loader.bucketLarge) loader.bucketLarge = true;
+      else { loader.tool = loader.tool === 'bucket' ? 'blower' : 'plow'; loader.bucketLarge = false; }
+      applySnowBucketSize();
+      const toolName = snowLoaderToolName();
+      toast(toolName, 1200);
+      document.getElementById('machineTxt').textContent = 'Hjullastare · ' + toolName.toLowerCase();
     }
     if (code === 'KeyX' && SNOW) {
       active = active === 'loader' ? 'salt' : active === 'salt' ? 'blower' : 'loader'; camYaw = null; lookYaw = lookPitch = 0;
       prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld);
-      const nm = active === 'salt' ? 'Saltbil · plog' : active === 'blower' ? 'Snöslunga' : 'Hjullastare' + (loader.tool === 'plow' ? ' · plog' : '');
+      const nm = active === 'salt' ? 'Saltbil · plog' : active === 'blower' ? 'Snöslunga' : 'Hjullastare · ' + snowLoaderToolName().toLowerCase();
       document.getElementById('machineTxt').textContent = nm;
       toast(nm, 1200);
       return;
@@ -9270,7 +9386,8 @@ function boot(SCN, bootData, opts = {}) {
       document.getElementById('machineTxt').textContent = nm; toast(nm, 1200);
     }
     if (code === 'KeyG') { gradeView = !gradeView; dj0 = 0; dj1 = N; toast(gradeView ? (SNOW ? 'Visar det som är kvar att ploga' : RURAL ? 'Rött = för lågt, blått = för högt, grönt = jämnt' : 'Grönt = det bilen vill ha, rött = blandat material') : 'Normal vy', 2200); }
-    if (code === 'KeyH' && RURAL) { if (inHall() && rur.leftHall && !document.getElementById('dayChoice')) showRurEvening(); else if (!inHall()) toast('Parkera lastaren i maskinhallen för att avsluta dagen', 2000); }
+    if (code === 'KeyH' && VILLAGE) togglePlowHelper();
+    else if (code === 'KeyH' && RURAL) { if (inHall() && rur.leftHall && !document.getElementById('dayChoice')) showRurEvening(); else if (!inHall()) toast('Parkera lastaren i maskinhallen för att avsluta dagen', 2000); }
     else if (code === 'KeyH' && !SNOW && $endDay && !$endDay.hidden) showSummary(); // in the evening H ends the day
     else if (code === 'KeyH' && !SNOW) {
       const V = pitFocus();
@@ -9410,7 +9527,7 @@ function boot(SCN, bootData, opts = {}) {
     const on = i => !!(p.buttons[i] && p.buttons[i].pressed);
     // Laid out like Farming Simulator's controller defaults: A attach / detach (the tool coupler), Y get in and
     // out (switch machine), right stick click changes camera, View the map. The bumpers are held as modifiers.
-    const ACT = { 0: 'KeyB', 3: 'KeyX', 11: 'KeyC', 2: SNOW ? 'KeyG' : 'KeyH', 1: 'KeyG', 8: 'KeyP', 9: 'KeyT' };
+    const ACT = { 0: 'KeyB', 3: 'KeyX', 11: 'KeyC', 2: SNOW && !VILLAGE ? 'KeyG' : 'KeyH', 1: 'KeyG', 8: 'KeyP', 9: 'KeyT' };
     for (let i = 0; i < p.buttons.length; i++) {
       const down = on(i);
       if (down && !padPrev[i]) {
@@ -9460,6 +9577,7 @@ function boot(SCN, bootData, opts = {}) {
     parts.length = 0; moved = 0; celebrated = false;
     Object.assign(loader, { x: LOADER_HOME.x, z: LOADER_HOME.z, yaw: LOADER_HOME.yaw, tF: LOADER_HOME.yaw, tR: LOADER_HOME.yaw, phi: 0, v: 0, a: LOADER_HOME.a, b: 0.15, load: 0 });
     clearTracks();
+    if (plowHelper) restorePlowHelper({});
     loader.y = heightAt(loader.x, loader.z);
     Object.assign(truck, { load: 0, loads: 0, state: 'parked', x: TRUCK_PARK.x, z: TRUCK_PARK.z, yaw: TRUCK_PARK.yaw, v: 0, path: null });
     if (!SNOW) { loader.mix.fill(0); exc.mix.fill(0); for (const V of fleet) { freeBody(V); V.tag.remove(); } fleet.length = 0; for (const pl of PLANTS) { pl.load = 0; pl.mix.fill(0); } Object.assign(pit, { earned: 0, served: 0, refused: 0, gaveUp: 0, day: 1, clock: 7 * 60, dayStats: newDayStats(), spawnT: 3, summaryShown: false, choose: true, closed: false, eveningToast: false, closedToast: false }); truck.state = 'away'; truck.g.visible = false; }
@@ -9549,7 +9667,7 @@ function boot(SCN, bootData, opts = {}) {
     if (SNOW && saltTruck) updateTracks(saltTruck.spots, 4, 0.3);
 
     if (active === 'lorry' && lorry) updateTracks(lorry.spots, 4, 0.3); else if (FOREST) updateTracks((FM() || harv).spots, 4, 0.45); else updateTracks(exc.spots, 4, 0.31);
-    if (SNOW) { updateSalt(dt); updateTrain(dt); updateTraffic(dt); updateWindows(dt); updateClock(); updateShift(dt); if (VILLAGE) { updateVillage(dt); updateVillageClock(); } }
+    if (SNOW) { updateSalt(dt); updateTrain(dt); updateTraffic(dt); updateWindows(dt); updateClock(); updateShift(dt); if (VILLAGE) { updateVillage(dt); updatePlowHelper(dt); updateVillageClock(); } }
     else if (RURAL) { updateRural(dt); updateRuralTraffic(dt); updateWeather(dt); }
     else if (FOREST) { updateForest(dt); updateWeather(dt); }
     else { updateCrusher(dt); updateDay(dt); updateWeather(dt); }
@@ -9562,7 +9680,11 @@ function boot(SCN, bootData, opts = {}) {
       // (about 27 m round it; 18 m on a phone, where the grid is coarser too)
       const P = M(), ci = Math.round((P.x + HALF) / CS), cj = Math.round((P.z + HALF) / CS), r = Math.round((MOBILE ? 18 : 27) / CS);
       const a = [clamp(ci - r, 2, N - 2), clamp(ci + r, 2, N - 2), clamp(cj - r, 2, N - 2), clamp(cj + r, 2, N - 2)];
-      relaxOnce(true, ...a); relaxOnce(true, ...a);
+      snowSettleTime += dt;
+      while (snowSettleTime >= 1 / 60) {
+        snowSettleTime -= 1 / 60;
+        relaxOnce(true, ...a, ++snowSettleStep % 2 === 0);
+      }
     } else { const P = M(), a = relaxBox(P.x, P.z, Math.round((MOBILE ? 12 : 16) / CS)); relaxOnce(true, ...a); relaxOnce(true, ...a); }
     updateTruck(dt);
     updateSmoke(dt, thr);
@@ -9612,14 +9734,14 @@ function boot(SCN, bootData, opts = {}) {
     ...(FOREST ? { forest: fstSave(), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } } : {}),
     ...(RURAL ? { ruralLayout: RURAL_LAYOUT, rural: rurSave(), lmix: Array.from(loader.mix), emix: Array.from(exc.mix), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } } : {}),
     ...(!PIT ? {} : { pitLayout: 2, pit: { ...pit, dayStats: pit.dayStats && { ...pit.dayStats } }, lmix: Array.from(loader.mix), emix: Array.from(exc.mix), plants: PLANTS.map(pl => ({ load: pl.load, mix: Array.from(pl.mix) })), wx: { kind: weather.kind, cloud: weather.cloud, rain: weather.rain, snow: weather.snow, wet: weather.wet } }),
-    loader: { x: loader.x, z: loader.z, y: loader.y, yaw: loader.yaw, tF: loader.tF, tR: loader.tR, phi: loader.phi, a: loader.a, b: loader.b, load: loader.load, engineOn: loader.engineOn ?? true, lights: loader.lights ?? true, ...(SNOW ? { tool: loader.tool, plowAng: loader.plowAng } : {}) },
+    loader: { x: loader.x, z: loader.z, y: loader.y, yaw: loader.yaw, tF: loader.tF, tR: loader.tR, phi: loader.phi, a: loader.a, b: loader.b, load: loader.load, engineOn: loader.engineOn ?? true, lights: loader.lights ?? true, ...(SNOW ? { tool: loader.tool, plowAng: loader.plowAng, bucketLarge: !!loader.bucketLarge } : {}) },
     truck: { load: truck.load, loads: truck.loads }, hopper: { load: hopper.load }, trench: trench.state,
     lorry: lorry ? { x: lorry.x, z: lorry.z, yaw: lorry.yaw, load: lorry.load, mix: Array.from(lorry.mix), spread: lorry.spread, layer: lorry.layer, tip: lorry.tip } : null,
     salt: saltTruck ? { x: saltTruck.x, z: saltTruck.z, yaw: saltTruck.yaw, tank: saltTruck.tank, on: saltTruck.on, width: saltTruck.width, plowAttached: saltTruck.plowAttached, plowPark: { ...saltTruck.plowPark }, plowAng: saltTruck.plowAng, plowDown: saltTruck.plowDown, wingDown: saltTruck.wingDown, engineOn: saltTruck.engineOn ?? true, lights: saltTruck.lights ?? true } : null,
 
     blower: blower ? { x: blower.x, z: blower.z, yaw: blower.yaw, on: blower.on, chuteA: blower.chuteA, engineOn: blower.engineOn ?? true, lights: blower.lights ?? true } : null,
     exc: { x: exc.x, z: exc.z, y: exc.y, yaw: exc.yaw, sw: exc.sw, bA: exc.bA, sR: exc.sR, bR: exc.bR, load: exc.load },
-    village: VILLAGE ? { told: vill.drives.map(d => d.told), plog: vill.plog, rinkDone: vill.rinkDone, pondToast: vill.pondToast } : null,
+    village: VILLAGE ? { told: vill.drives.map(d => d.told), plog: vill.plog, rinkDone: vill.rinkDone, pondToast: vill.pondToast, helper: { enabled: plowHelper.enabled, patrol: plowHelper.patrol, s: plowHelper.s } } : null,
     shift: SHIFT_ON ? { ...shift } : null,
   });
   window.claude?.hot?.snapshot?.(() => ({
@@ -9857,7 +9979,7 @@ function boot(SCN, bootData, opts = {}) {
     else if (active === 'lorry') { line = `FLAK ${lorry.load.toFixed(1)} M³ · SPRIDARE ${lorry.spread ? `+${Math.round(lorry.layer * 100)} CM` : 'AV'}`; frac = lorryFill(); }
     else if (active === 'salt' && saltTruck) { const deg = Math.round(saltTruck.plowAng * 57.3); const plog = !saltTruck.plowAttached ? 'LÖS' : `${saltTruck.plowDown ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : `${Math.abs(deg)}° ${deg > 0 ? 'V' : 'H'}`}`; line = `PLOG ${plog} · VINGE ${saltTruck.wingDown ? 'UT' : 'IN'} · SALT ${saltTruck.on ? 'PÅ' : 'AV'}`; frac = saltTruck.tank; }
 
-    else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `SKOPA ${(M0.load || 0).toFixed(2)} M³`; }
+    else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `${SNOW && active === 'loader' && loader.bucketLarge ? 'STORSKOPA' : 'SKOPA'} ${(M0.load || 0).toFixed(2)} M³`; }
     // Engine / lights status overlay
     if (M0.engineOn === false) { x.fillStyle = '#ff6060'; x.font = '700 28px "Barlow Condensed", sans-serif'; x.textAlign = 'right'; x.fillText('MOTOR AV', W - 26, 262); x.textAlign = 'left'; }
     if (M0.lights === false) { x.fillStyle = '#ffb040'; x.font = '600 22px "Barlow Condensed", sans-serif'; x.textAlign = 'right'; x.fillText('BLINK. AV', W - 26, M0.engineOn === false ? 294 : 262); x.textAlign = 'left'; }
@@ -9995,7 +10117,7 @@ function boot(SCN, bootData, opts = {}) {
     else if (FOREST) { buildTufts(); buildMeadow(); buildForest(); }
     else { buildTufts(); buildMeadow(); buildTrees(); buildRocks(); buildPit(); }
     buildHopper(); buildTrench(); buildLoader(); buildTruck(); buildExcavator();
-    if (SNOW) { buildSaltTruck(); buildBlower(); }
+    if (SNOW) { buildSaltTruck(); buildBlower(); if (VILLAGE) buildPlowHelper(); }
     else { loader.mix = new Float32Array(MATS.length); exc.mix = new Float32Array(MATS.length); }
     if (LORRY_ON) buildLorry();
     applyModels();
@@ -10018,7 +10140,7 @@ function boot(SCN, bootData, opts = {}) {
     // Menu: save, then back to the start screen
     document.getElementById('changeJob').addEventListener('click', () => { toast('Sparar…', 3000); autosave(true).finally(() => location.reload()); });
     { const tk = document.getElementById('touchStock'); if (tk) { tk.hidden = SNOW; if (RURAL) tk.textContent = 'JOBB'; if (FOREST) tk.textContent = 'TRAKTER'; } }
-    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) ts.hidden = SNOW || RURAL || FOREST; if (tb) tb.textContent = SNOW ? 'BLAD' : RURAL ? 'KONER' : FOREST ? 'FÄLL' : 'REDSKAP'; }
+    { const ts = document.getElementById('touchSend'), tb = document.querySelector('#touch [data-k="KeyB"]'); if (ts) { ts.hidden = (SNOW && !VILLAGE) || RURAL || FOREST; if (VILLAGE) ts.textContent = 'PLOGLAG'; } if (tb) tb.textContent = SNOW ? 'BLAD' : RURAL ? 'KONER' : FOREST ? 'FÄLL' : 'REDSKAP'; }
     if (data && data.timeIdx !== undefined) timeIdx = data.timeIdx;
     applyTime(timeIdx);
     if (restored) {
@@ -10039,12 +10161,18 @@ function boot(SCN, bootData, opts = {}) {
       if (data.trench && data.trench !== 'dig') { trench.state = data.trench === 'laying' ? 'backfill' : data.trench; trench.g.position.copy(trench.to); }
       if (data.blower && blower) Object.assign(blower, data.blower);
       if (data.gears) Object.assign(gearOf, data.gears);
-      if (SNOW && data.loader && data.loader.tool) $('machineTxt').textContent = 'Hjullastare' + (loader.tool === 'plow' ? ' · plog' : loader.tool === 'blower' ? ' · snöslunga' : '');
+      if (SNOW) { applySnowBucketSize(); $('machineTxt').textContent = 'Hjullastare · ' + snowLoaderToolName().toLowerCase(); }
       if (VILLAGE && data.village) {
         const V = data.village; (V.told || []).forEach((t, i) => { if (vill.drives[i]) vill.drives[i].told = !!t; });
         vill.plog = V.plog || 0; vill.rinkDone = !!V.rinkDone; vill.pondToast = !!V.pondToast;
+        if (V.helper) restorePlowHelper(V.helper);
       }
-      if (SHIFT_ON && data.shift) { Object.assign(shift, data.shift); if (shift.done) setTimeout(showShiftSummary, 800); }
+      if (SHIFT_ON && data.shift) {
+        Object.assign(shift, data.shift);
+        if (!Array.isArray(data.shift.showers)) shift.showers = drawSnowShowers(shift.n);
+        shift.intensity = snowIntensityAt(shift.showers, shift.clock);
+        if (shift.done) setTimeout(showShiftSummary, 800);
+      }
       if (data.v === 3) setTimeout(() => toast(`Välkommen tillbaka · ${saveSummary()}`, 2600), 600);
       lastSaveMoved = -1;
     }
@@ -10078,6 +10206,7 @@ function boot(SCN, bootData, opts = {}) {
     prevEdge.set(0, -0.57, 1.2).applyMatrix4(loader.bucket.matrixWorld);
     updateExcavator(NOINPUT, 0.016, false);
     prevTeeth.set(0, -0.05, 1.25).applyMatrix4(exc.bucketG.matrixWorld);
+    updateSnowVisibility();
     updateTruck(0); updateCamera(1); hud();
     document.getElementById('loading').hidden = true;
     requestAnimationFrame(loop);

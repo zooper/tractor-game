@@ -23,13 +23,17 @@ A low-poly 3D earthmoving and snow-plowing game in one web app, also packaged as
 | **Granbacka** | Road jobs | Gravel roads through field and forest, laid out in `RROADS` in `boot()`. The municipality posts pothole and rut jobs each morning (`rurNewDay`); set out cones at both ends (B), fill and back-drag level with gravel from the heap at the machine hall, take the cones in to get paid. Park in the machine hall to end the day. Seasons of five days; the day's weather is drawn for the season and decides what breaks (issue #1). |
 | **Kvarnby** | Snow | A made-up Swedish village laid out in `villageData()`, in the same shape as the OSM data. Houses with driveways (a plogvall across one triggers a complaint), a church with a clock, a mill pond, an ice rink, a level crossing with barriers, snow poles. |
 
-The snow maps share: plow, bucket and snow blower on the loader, a salt truck with a 4.7 m quick-attach front plow, a sidewalk blower,
-a dump truck to the snow tip, and **shifts** (22:00–06:00 with snow that keeps falling, a summary
+The snow maps share: plow, standard bucket, 2.8 m³ light-material bucket and snow blower on the loader (cycle with `B`), a salt truck with a 4.7 m quick-attach front plow, a sidewalk blower,
+a dump truck to the snow tip, and **shifts** (22:00–06:00, either dry throughout or with showers ending well before dawn, a summary
 and pay at 06:00), or **free plow** as a setting. In Kvarnby, Kommunförrådet houses the three
 playable snow machines in a four-bay garage. The overhead doors open on approach from either side;
 the snow-hauling truck loads outside, off the garage frontage. The garage roof is hidden in chase view near the building or when it blocks the view of the active vehicle; it remains visible in cab view. The salt truck's blade starts uncoupled beside its hitch. Stop and press `U` to couple or drop it, `B` to raise/lower, and `R` to toggle the rear spreader independently. A dropped blade stays where it was left, including through saves. The salt truck also has an independent fold-out right-side wing (`Y`, `RB + Y`, or the `VINGE` touch button). It casts snow outside the widened pass and its deployed state persists.
 
 ## Systems
+
+- **Kvarnby plow helper:** `H` (controller `X`, touch `PLOGLAG`) starts or pauses an independent truck in the fourth depot bay. It follows a fixed loop on Stationsvägen, Storgatan and Ängsvägen, cuts public-road cells with the shared truck blade, and yields to obstructions and the railway crossing. Its current route position and enabled state are saved with the village.
+
+- **Snow flow:** angled front blades and the salt truck's wing collect cut snow and discharge it past the trailing tip. Speed and wetness affect throw distance and spread. The windrow is deposited independently of visual spray, then settles along straight and diagonal grid edges at a fixed simulation cadence. The snow bucket collects from the lip inward, moves overflow after the cut, and keeps its load when there are no particle slots available for tipping.
 
 - **Start screen** (`showMenu`, outside `boot`): map cards, Continue / New game, Garage,
   Settings, Controls (with a live controller check). It works with touch, mouse and controller
