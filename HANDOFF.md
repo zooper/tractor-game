@@ -1,6 +1,6 @@
 # Backlot Loader: handoff
 
-Where the project stands and what comes next. Last updated with the Granbacka map (issue #1).
+Where the project stands and what comes next.
 For how to play see [README.md](README.md); the coding rules for agents are in [AGENTS.md](AGENTS.md).
 
 ## What it is
@@ -25,13 +25,15 @@ A low-poly 3D earthmoving and snow-plowing game in one web app, also packaged as
 
 The snow maps share: plow, bucket and snow blower on the loader, a salt truck, a sidewalk blower,
 a dump truck to the snow tip, and **shifts** (22:00–06:00 with snow that keeps falling, a summary
-and pay at 06:00), or **free plow** as a setting.
+and pay at 06:00), or **free plow** as a setting. In Kvarnby, Kommunförrådet houses the three
+playable snow machines in a four-bay garage. The overhead doors open on approach from either side;
+the snow-hauling truck loads outside, off the garage frontage.
 
 ## Systems
 
 - **Start screen** (`showMenu`, outside `boot`): map cards, Continue / New game, Garage,
   Settings, Controls (with a live controller check). It works with touch, mouse and controller
-  (spatial d-pad navigation).
+  (spatial d-pad navigation). `?` opens Controls in the menu and pauses an active game to show the bindings.
 - **Saves** (`SaveStore`, IndexedDB, one per map, only on the device): `makeSave()` /
   `stateCore()` decide what is saved and `start()` restores it. Autosave runs every 45 s, on
   hide, and on Menu. A save keeps its own grid size `N`. Pit saves carry `pitLayout: 2`; older

@@ -110,7 +110,9 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
   body.pad-nav #menu button:focus { outline: 3px solid var(--good); outline-offset: 3px; }
   .note { margin: 0; color: var(--muted); font-size: 13px; max-width: 60ch; text-align: center; }
   .panel { max-height: 100%; overflow-y: auto; box-sizing: border-box; }
-  #helpPanel { max-width: 860px; }
+  #helpPanel, .controls-dialog .panel { max-width: 860px; }
+  .controls-dialog { width: min(860px, 94vw); max-height: 88dvh; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; }
+  .controls-dialog::backdrop { background: rgba(14,20,26,.72); }
   .panel { max-width: 620px; background: rgba(27,25,20,.92); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
   .panel h3 { margin: 0; font-family: "Barlow Condensed", sans-serif; font-size: 24px; letter-spacing: .08em; text-transform: uppercase; color: #fff; }
   .opt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
@@ -261,6 +263,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
         <h3>Kontroller</h3>
         <p class="note" id="padStatus" style="text-align:left;font-family:ui-monospace,monospace;font-size:12px;max-width:none"></p>
         <div class="keys">
+          <div><kbd>?</kbd> visa / dölj kontroller</div>
           <div><kbd>W</kbd><kbd>S</kbd> kör</div>
           <div><kbd>A</kbd><kbd>D</kbd> styr / sväng på banden</div>
           <div><kbd>1</kbd>–<kbd>4</kbd> växel</div>
@@ -395,7 +398,7 @@ function villageData() {
   const SJ = road('Sjövägen', 6, [[160, -8], [155, -35], [145, -58]], { nm: true });
   road('Badplatsen', 10, [[128, -64], [146, -64]], { nm: true, sw: 1.5 });
   road('Industrivägen', 7, [[38, 150], [75, 148], [112, 142]], { nm: true });
-  road('Kommunförrådet', 22, [[112, 142], [142, 142]], { nm: true, nocount: true, sw: 1.5 });
+  road('Kommunförrådet', 36, [[111, 144], [141, 144]], { nm: true, nocount: true, sw: 0 });
   road('Butiksinfarten', 8, [[40, 0], [40, -18]], { nm: true });
   road('Butiksparkeringen', 20, [[26, -28], [62, -28]], { nm: true, sw: 1.5 });
   road('Kyrkans parkering', 8, [[-90, -164], [-66, -164]], { nm: true, sw: 1.5 });
@@ -434,7 +437,7 @@ function villageData() {
   bld('Kvarnby kyrka', rect(-86, -150, 26, 12), 7.5, { st: 'church', roof: 'gable', pitch: 48 });
   bld(undefined, rect(-102, -150, 7, 7), 17, { st: 'tower' });
   bld('Stationshuset', rect(-22, 99, 15.2, 8.2), 3.3, { st: 'red', roof: 'gable', pitch: 34, chimney: true });
-  bld('Kommunförrådet', rect(161, 142, 24, 12, 0, 1), 6.5, { st: 'depot', roof: 'gable', pitch: 14 });
+  bld('Kommunförrådet', rect(154, 144, 38, 20, 0, 1), 6.5, { st: 'depot', roof: 'gable', pitch: 14 });
   bld(undefined, rect(150, 31, 10, 7), 3.6, { st: 'shop', roof: 'flat', kiosk: true });
   // the mill stands on the west shore with its wheel in the water
   const mw = 11.7, md = 8.2, mcx = mill[0] - 1 - md / 2;
@@ -470,7 +473,7 @@ function villageData() {
   let SEGS = allSegs();
   const railDist = (x, z) => Math.abs(z - railZ(x) - 2.2);
   // keep-out areas for houses: the rink, the school yard, the churchyard, the depot, the gas station
-  const keepOut = [rect(RINK.x, RINK.z, RINK.w + 8, RINK.d + 8), rect(80, 50, 46, 44), rect(-86, -140, 34, 14), rect(140, 140, 64, 40), rect(140, 20, 44, 36), rect(-4, -22, 40, 26)];
+  const keepOut = [rect(RINK.x, RINK.z, RINK.w + 8, RINK.d + 8), rect(80, 50, 46, 44), rect(-86, -140, 34, 14), rect(132, 144, 72, 44), rect(140, 20, 44, 36), rect(-4, -22, 40, 26)];
   const hitsBuilding = (pts, pad) => buildings.some(b => {
     for (let q = 0; q < pts.length; q += 2) if (inPoly(pts[q], pts[q + 1], b.grow || (b.grow = growPoly(b.p, pad)))) return true;
     for (let q = 0; q < b.p.length; q += 2) if (inPoly(b.p[q], b.p[q + 1], pts)) return true;
@@ -597,7 +600,7 @@ function boot(SCN, bootData, opts = {}) {
   const LOOP_E = Math.atan2(30.9, 4.3); // heading east along the loop's eastern straight
   // Kvarnby: the machines start in the municipal depot yard in the south-east, facing west toward the gate
   // Granbacka: parked in the machine hall, facing out of the door
-  const LOADER_HOME = FOREST ? { x: 58, z: 126, yaw: Math.PI, a: 0.05 } : RURAL ? { x: 50, z: -31, yaw: 0, a: 0.05 } : VILLAGE ? { x: 105, z: 146, yaw: -Math.PI / 2, a: -0.63 } : SNOW ? { x: 58, z: 134.17, yaw: LOOP_E, a: -0.63 } : { x: -8, z: 28, yaw: Math.PI, a: 0.05 }; // gravel pit: on the open floor near the middle
+  const LOADER_HOME = FOREST ? { x: 58, z: 126, yaw: Math.PI, a: 0.05 } : RURAL ? { x: 50, z: -31, yaw: 0, a: 0.05 } : VILLAGE ? { x: 155, z: 139.25, yaw: -Math.PI / 2, a: -0.63 } : SNOW ? { x: 58, z: 134.17, yaw: LOOP_E, a: -0.63 } : { x: -8, z: 28, yaw: Math.PI, a: 0.05 }; // gravel pit: on the open floor near the middle
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -814,7 +817,7 @@ function boot(SCN, bootData, opts = {}) {
       for (let q = 0; q < p.length; q += 2) { x0 = Math.min(x0, p[q]); x1 = Math.max(x1, p[q]); z0 = Math.min(z0, p[q + 1]); z1 = Math.max(z1, p[q + 1]); }
       for (let j = Math.max(0, Math.floor((z0 + HALF) / CS)); j <= Math.min(N, Math.ceil((z1 + HALF) / CS)); j++)
         for (let i = Math.max(0, Math.floor((x0 + HALF) / CS)); i <= Math.min(N, Math.ceil((x1 + HALF) / CS)); i++)
-          if (inPolyXZ(wx(i), wz(j), p)) { const k = idx(i, j); kind[k] = 7; gnd[k] = 0.15; mark[k] = 0; }
+          if (inPolyXZ(wx(i), wz(j), p)) { const k = idx(i, j); kind[k] = 7; gnd[k] = b.st === 'depot' ? 0 : 0.15; mark[k] = b.st === 'depot' ? 8 : 0; }
     }
     placeCars();
     placeStreetlights();
@@ -1015,7 +1018,7 @@ function boot(SCN, bootData, opts = {}) {
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const k = idx(i, j), x = wx(i), z = wz(j);
       nz[k] = (Math.sin(x * 1.7 + z * 0.9) * 0.5 + Math.sin(x * 0.4 - z * 1.3) * 0.3 + Math.random() * 0.4 + 0.4) / 1.6;
-      let snow = kind[k] === 8 ? 0 : 0.3 + 0.05 * Math.sin(x * 0.11 + 1) * Math.cos(z * 0.13) + 0.03 * Math.random();
+      let snow = kind[k] === 8 || mark[k] === 8 ? 0 : 0.3 + 0.05 * Math.sin(x * 0.11 + 1) * Math.cos(z * 0.13) + 0.03 * Math.random();
       if (kind[k] !== 7 && kind[k] !== 8) { // drifts pile up against walls
         let near = 0;
         for (const o of [3, -3, 3 * ROW, -3 * ROW, 2, -2, 2 * ROW, -2 * ROW]) { const n = k + o; if (n >= 0 && n < NV && kind[n] === 7) near++; }
@@ -3694,6 +3697,7 @@ function boot(SCN, bootData, opts = {}) {
         else if (mark[k] === 7) { r = 0.72 + 0.04 * n; g = 0.82 + 0.04 * n; b = 0.9 + 0.03 * n; } // the rink's ice
         else { // grass / yard: winter lawn — straw-yellow dormant turf, not grey
           const v = 0.84 + 0.14 * n; r = 0.69 * v; g = 0.62 * v; b = 0.42 * v; }
+        if (mark[k] === 8) { r = 0.40 + 0.035 * n; g = 0.41 + 0.035 * n; b = 0.42 + 0.035 * n; } // depot's concrete floor
         const cover = kd === 8 ? 0 : clamp(depth / 0.07, 0, 1);
         const worked = dist[k];                       // pushed or packed snow is greyer than fresh powder
         const sr = lerp(0.95, 0.83, worked) - 0.03 * n, sg = lerp(0.97, 0.85, worked) - 0.03 * n, sb = lerp(1.0, 0.9, worked) - 0.02 * n;
@@ -3975,7 +3979,7 @@ function boot(SCN, bootData, opts = {}) {
   // Wooden houses with snowy gable roofs, chimneys that smoke, lit windows after dark, a white church with a
   // clock in its tower, the mill on the pond, an ice rink by the school, a level crossing on the railway and a
   // Christmas tree on the square. All of it static and merged into a few meshes per material.
-  const vill = { smoke: [], chim: [], wheel: null, xing: null, drives: [], rinkCells: null, rinkDone: false, plog: 0, pondToast: false, lights: [], hands: [], props: [], boards: [], tag: null };
+  const vill = { smoke: [], chim: [], wheel: null, xing: null, drives: [], rinkCells: null, rinkDone: false, plog: 0, pondToast: false, lights: [], hands: [], props: [], boards: [], depotDoors: [], tag: null };
   let vseed = 99; const vr = () => (vseed = (vseed * 16807) % 2147483647) / 2147483647;
   // ground work, called from buildSnowGround: the rink's ice, and the cells at each driveway's mouth
   function villageGround(offRoad) {
@@ -4103,11 +4107,14 @@ function boot(SCN, bootData, opts = {}) {
     const F = rectFrame(b.p), { L, W, m4 } = F, H = b.h, st = b.st;
     const plain = vMat(st, 'plain'), wall = b.plain ? plain : b.house ? vWallMat(st, n) : vMat(st, 'wall');
     const vs = st === 'church' ? 3.3 / H : 1; // the church has one row of tall windows the height of the nave
-    vAdd(wall, put(wallQuad(L, 0, H, bayU0(L), vs), 0, 0, W / 2, 0, 0, 0), m4);
-    vAdd(wall, put(wallQuad(L, 0, H, bayU0(L), vs), 0, 0, -W / 2, 0, Math.PI, 0), m4);
-    vAdd(wall, put(wallQuad(W, 0, H, bayU0(W), vs), L / 2, 0, 0, 0, Math.PI / 2, 0), m4);
-    vAdd(wall, put(wallQuad(W, 0, H, bayU0(W), vs), -L / 2, 0, 0, 0, -Math.PI / 2, 0), m4);
-    vBox(VM.plinth, L + 0.14, 0.56, W + 0.14, 0, 0.28, 0, m4);
+    if (st === 'depot') buildDepotBays(F, H, wall);
+    else {
+      vAdd(wall, put(wallQuad(L, 0, H, bayU0(L), vs), 0, 0, W / 2, 0, 0, 0), m4);
+      vAdd(wall, put(wallQuad(L, 0, H, bayU0(L), vs), 0, 0, -W / 2, 0, Math.PI, 0), m4);
+      vAdd(wall, put(wallQuad(W, 0, H, bayU0(W), vs), L / 2, 0, 0, 0, Math.PI / 2, 0), m4);
+      vAdd(wall, put(wallQuad(W, 0, H, bayU0(W), vs), -L / 2, 0, 0, 0, -Math.PI / 2, 0), m4);
+      vBox(VM.plinth, L + 0.14, 0.56, W + 0.14, 0, 0.28, 0, m4);
+    }
     let ridge = H;
     if (b.roof === 'gable') {
       const p = (b.pitch || 32) * Math.PI / 180, oh = 0.45, th = 0.16, sn = 0.24, R = H + W / 2 * Math.tan(p), Ls = (W / 2 + oh) / Math.cos(p);
@@ -4141,7 +4148,7 @@ function boot(SCN, bootData, opts = {}) {
       vBox(VM.snow, 1.6, 0.1, 0.9, along, 2.83, sd * (W / 2 + 0.5), m4, -sd * 0.25, 0, 0);
       vBox(VM.lamp, 0.16, 0.22, 0.12, along + 0.85, 2.15, zf + sd * 0.06, m4);
     }
-    city.push(cityRec(b.p, b.n, ridge));
+    if (st !== 'depot') city.push(cityRec(b.p, b.n, ridge)); // depot uses separate wall sections, not a solid footprint
     return { F, ridge };
   }
   const cityRec = (p, n, h) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let q = 0; q < p.length; q += 2) { x0 = Math.min(x0, p[q]); x1 = Math.max(x1, p[q]); z0 = Math.min(z0, p[q + 1]); z1 = Math.max(z1, p[q + 1]); } return { p, x0, x1, z0, z1, n, h }; };
@@ -4441,15 +4448,15 @@ function boot(SCN, bootData, opts = {}) {
       const r = vBuilding(b, n++);
       const F = r.F;
       if (b.mill) buildMill(b, F);
-      if (b.st === 'fire' || b.st === 'depot') {
-        // big doors on the street (or yard) side, and the name over them
+      if (b.st === 'fire') {
+        // big doors on the street side, with the name over them
         const sd = streetSide(F), dw = Math.min(4.2, F.L / 2 - 1.2);
         for (const ox of [-F.L / 4, F.L / 4]) {
-          vBox(b.st === 'fire' ? VM.redP : VM.white, dw, 4.2, 0.12, ox, 2.1, sd * (F.W / 2 + 0.06), F.m4);
+          vBox(VM.redP, dw, 4.2, 0.12, ox, 2.1, sd * (F.W / 2 + 0.06), F.m4);
           for (let k = 1; k < 5; k++) vBox(VM.dark, dw, 0.04, 0.13, ox, k * 0.84, sd * (F.W / 2 + 0.07), F.m4);
         }
         const face = sd;
-        signMesh(b.st === 'fire' ? 'RÄDDNINGSTJÄNSTEN' : 'KOMMUNFÖRRÅDET', b.st === 'fire' ? { sign: '#f2eee4', ink: '#a8261c' } : { sign: '#1f3550', ink: '#ffffff' }, 6, 0.8, F.m4, 0, b.h - 1.0, face * (F.W / 2 + 0.1), face > 0 ? 0 : Math.PI);
+        signMesh('RÄDDNINGSTJÄNSTEN', { sign: '#f2eee4', ink: '#a8261c' }, 6, 0.8, F.m4, 0, b.h - 1.0, face * (F.W / 2 + 0.1), face > 0 ? 0 : Math.PI);
       }
       if (b.n === 'Stationshuset') {
         const face = streetSide(F) * -1; // the sign faces the tracks
@@ -4501,6 +4508,7 @@ function boot(SCN, bootData, opts = {}) {
   function villageHit(px, pz, r) {
     for (const p of vill.props) if (p.r && (p.x - px) ** 2 + (p.z - pz) ** 2 < (p.r + r) ** 2) return true;
     for (const [x0, z0, x1, z1] of vill.boards) if (distSeg(px, pz, x0, z0, x1, z1) < r + 0.12) return true;
+    for (const d of vill.depotDoors) if (d.travel < d.clear && distSeg(px, pz, d.x, d.z - d.width / 2, d.x, d.z + d.width / 2) < r + 0.10) return true;
     return false;
   }
   // driveways, the rink and the pond: checked every second or so
@@ -4508,6 +4516,7 @@ function boot(SCN, bootData, opts = {}) {
   const _sm = new T.Matrix4(), _sq = new T.Quaternion(), _ss = new T.Vector3(), _sp = new T.Vector3();
   function updateVillage(dt) {
     updateCrossing(dt);
+    updateDepotDoors(dt);
     if (vill.wheel) vill.wheel.rotation.x -= dt * 0.35;
     // smoke: each puff rises, swells, drifts downwind and fades, then starts over at its chimney
     if (vill.smokeMesh) {
@@ -5852,10 +5861,10 @@ function boot(SCN, bootData, opts = {}) {
   // legal way into the loop (Essex is westbound only), so the truck makes the last 12 m from Hudson against it.
   // Kvarnby: the dump truck waits in the depot yard facing east; it loops round the yard, takes Industrivägen
   // west and Stationsvägen south out of the village to the snow tip, and comes back the same way
-  const TRUCK_PARK = VILLAGE ? { x: 128, z: 150, yaw: Math.PI / 2 } : SNOW ? { x: 22, z: 129.1, yaw: Math.atan2(24.4, 3.5) } : { x: 40, z: 175, yaw: Math.PI }; // gravel pit: off the map down the entry road until the first truck comes in
+  const TRUCK_PARK = VILLAGE ? { x: 114, z: 155, yaw: Math.PI / 2 } : SNOW ? { x: 22, z: 129.1, yaw: Math.atan2(24.4, 3.5) } : { x: 40, z: 175, yaw: Math.PI }; // gravel pit: off the map down the entry road until the first truck comes in
   const TRUCK_ROUTE = VILLAGE ? {
-    leave: [[128, 150], [144, 149], [148, 142], [141, 137], [112, 140.5], [75, 146.5], [38.5, 148.2], [35.5, 160], [34.5, 200], [31.5, 300], [31, 340]],
-    back: [[34.5, 340], [34.5, 300], [37.5, 200], [39.5, 152], [75, 149.5], [112, 145], [120, 149], [128, 150]], yaw: Math.PI }
+    leave: [[114, 155], [128, 154], [134, 149], [132, 142], [112, 140.5], [75, 146.5], [38.5, 148.2], [35.5, 160], [34.5, 200], [31.5, 300], [31, 340]],
+    back: [[34.5, 340], [34.5, 300], [37.5, 200], [39.5, 152], [75, 149.5], [95, 150], [105, 154], [114, 155]], yaw: Math.PI }
     : SNOW ? {
     leave: [[TRUCK_PARK.x, TRUCK_PARK.z], [34.5, 130.9], [36.6, 116.8], [6.6, 112.0], [-4.0, 110.5], [-10.0, 112.1], HUDSON[3], HUDSON[2], HUDSON[1], HUDSON[0], [-33, 210]],
     back: [[-33, 210], HUDSON[0], HUDSON[1], HUDSON[2], HUDSON[3], [-10.0, 112.1], [10.1, 127.4], [TRUCK_PARK.x, TRUCK_PARK.z]], yaw: Math.PI }
@@ -6012,7 +6021,7 @@ function boot(SCN, bootData, opts = {}) {
   // A compact municipal tractor with a front blower: the auger takes the snow right down to the pavement
   // across 1.5 m and the chute throws it 6-9 m. J / L swing the chute, B turns the blower on and off.
   // Narrow enough for the sidewalks and the waterfront walkway.
-  const BLOWER_HOME = VILLAGE ? { x: 110, z: 135, yaw: -Math.PI / 2 } : { x: 70, z: 135.9, yaw: LOOP_E };
+  const BLOWER_HOME = VILLAGE ? { x: 155, z: 148.75, yaw: -Math.PI / 2 } : { x: 70, z: 135.9, yaw: LOOP_E };
   let blower = null;
   const blowerPts = (x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); return [[x + s * 1.7, z + c * 1.7], [x, z], [x - s * 1.0, z - c * 1.0]]; };
   function buildBlower() {
@@ -6131,45 +6140,66 @@ function boot(SCN, bootData, opts = {}) {
     return Math.abs(thr);
   }
 
-  // ---------------- salt spreader (snow job) ----------------
-  // ---- depot garage shed (Kvarnby only) ----
-  function buildDepotGarage() {
-    const galv  = std({ color: 0x607880, roughness: 0.75, metalness: 0.5 });
-    const galvL = std({ color: 0x7a9298, roughness: 0.70, metalness: 0.55 });
-    const conc  = std({ color: 0x909090, roughness: 0.9,  metalness: 0.1  });
-    const trim  = std({ color: 0x8ea4aa, roughness: 0.60, metalness: 0.65 });
-    const glow  = std({ color: 0xfff8e8, roughness: 0.5,  emissive: 0xfff8e8, emissiveIntensity: 0.35 });
-    // Shed footprint: open west (x=X0), back wall east (x=X1), south wall z=Z0, north wall z=Z1
-    const X0 = 99, X1 = 133, Z0 = 127, Z1 = 153, H = 5.5;
-    const W = X1 - X0, D = Z1 - Z0, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
-    // Roof (1.5 m front overhang, 0.5 m side overhang)
-    const roofMesh = rbox(W + 2, 0.28, D + 1, 0.06, galvL, cx - 0.75, H + 0.14, cz, scene); roofMesh.castShadow = true; roofMesh.receiveShadow = false;
-    // Roof purlins (I-beam spans front-to-back, spaced 5.5 m)
-    for (let bx = X0 + 2; bx <= X1 - 1; bx += 5.5) rbox(0.28, 0.42, D + 1, 0.03, trim, bx, H - 0.12, cz, scene);
-    // Back wall — split to leave a 10 m gap at z=138–148 for the access road
-    rbox(0.28, H, 11, 0.06, galv, X1, H / 2, Z0 + 5.5, scene);     // south section z=127–138
-    rbox(0.28, H,  5, 0.06, galv, X1, H / 2, Z1 - 2.5, scene);     // north section z=148–153
-    // Side walls — rear two-thirds only, front open for manoeuvring
-    rbox(W * 0.60, H, 0.26, 0.06, galv, X1 - W * 0.30, H / 2, Z0, scene);
-    rbox(W * 0.60, H, 0.26, 0.06, galv, X1 - W * 0.30, H / 2, Z1, scene);
-    // Concrete pillars front + back; plinths at base
-    for (const pz of [Z0, Z0+5, Z0+11, Z0+17, Z0+22, Z1]) {
-      for (const px of [X0, X1]) {
-        const p = cyl(0.22, H + 0.3, conc, scene); p.position.set(px, (H + 0.3) / 2, pz);
-        rbox(0.56, 0.28, 0.56, 0.05, conc, px, 0.14, pz, scene);
-      }
+  // The original depot shell has four full-size bays. The front faces the yard to the west.
+  function buildDepotBays(F, H, wall) {
+    const { L, W, m4 } = F, front = W / 2, pitch = L / 4, width = 6.8, ht = 4.8, thick = 0.28;
+    const slab = (w, h, d, x, y, z, mat = wall) => vBox(mat, w, h, d, x, y, z, m4);
+    const solid = (w, d, x, z) => {
+      const p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => {
+        const u = x + a * w / 2, v = z + b * d / 2;
+        return [F.cx + F.ex * u - F.ez * v, F.cz + F.ez * u + F.ex * v];
+      });
+      city.push(cityRec(p, '', H));
+    };
+    slab(L, H, thick, 0, H / 2, -front); solid(L, thick, 0, -front);
+    for (const end of [-L / 2, L / 2]) { slab(thick, H, W, end, H / 2, 0); solid(thick, W, end, 0); }
+    slab(L, H - ht, thick, 0, (H + ht) / 2, front);
+    const pier = pitch - width;
+    for (let i = 0; i <= 4; i++) {
+      const w = i === 0 || i === 4 ? pier / 2 : pier, ox = -L / 2 + i * pitch + (i === 0 ? w / 2 : i === 4 ? -w / 2 : 0);
+      slab(w, ht, thick, ox, ht / 2, front); solid(w, thick, ox, front);
     }
-    // Mid-span support posts
-    for (const pz of [Z0 + 11, Z0 + 17]) { const p = cyl(0.18, H + 0.3, conc, scene); p.position.set(cx + 1, (H + 0.3) / 2, pz); }
-    // Rain gutter along the front edge
-    rbox(0.11, 0.15, D + 1, 0.02, trim, X0 - 1.6, H + 0.22, cz, scene);
-    // Interior strip lights on the ceiling
-    for (let lz = Z0 + 4; lz < Z1 - 2; lz += 7) rbox(W - 2, 0.04, 0.32, 0.01, glow, cx, H - 0.07, lz, scene);
-    // Hazard stripe band on the two front entrance pillars
-    rbox(0.3, 0.16, 0.3, 0.02, hazardMat, X0, 1.1, Z0, scene);
-    rbox(0.3, 0.16, 0.3, 0.02, hazardMat, X0, 1.1, Z1, scene);
+    signMesh('KOMMUNFÖRRÅDET', { sign: '#1f3550', ink: '#ffffff' }, 8, 0.85, m4, 0, 5.65, front + 0.2);
+    for (let i = 0; i < 4; i++) {
+      const ox = (i - 1.5) * pitch, root = new T.Group(), radius = 0.55, count = 10, step = ht / count;
+      root.applyMatrix4(m4); scene.add(root);
+      const panels = Array.from({ length: count }, () => {
+        const panel = box(width, step - 0.02, 0.11, VM.white, ox, 0, front, root);
+        panel.castShadow = true; panel.receiveShadow = true;
+        box(width - 0.12, 0.035, 0.02, VM.dark, 0, -step / 2 + 0.025, 0.06, panel);
+        return panel;
+      });
+      for (const side of [-1, 1]) slab(0.11, ht, 0.24, ox + side * (width / 2 + 0.06), ht / 2, front, VM.dark);
+      slab(0.3, 0.06, 4.5, ox, 5.5, -3, VM.lamp);
+      const d = { x: F.cx - F.ez * front, z: F.cz + F.ez * ox, width, front, ht, radius, step, panels, clear: 4.35, max: ht + radius * Math.PI / 2, travel: 0, hold: 0 };
+      vill.depotDoors.push(d); poseDepotDoor(d);
+    }
   }
-  const SALT_HOME = VILLAGE ? { x: 124, z: 133, yaw: -Math.PI / 2 } : { x: 46, z: 132.5, yaw: LOOP_E }; // on the service loop between the dump truck and the loader, facing east
+  function poseDepotDoor(d) {
+    const bend = d.radius * Math.PI / 2;
+    d.panels.forEach((panel, i) => {
+      const s = d.travel + (i + 0.5) * d.step, along = Math.max(0, s - d.ht), a = Math.min(Math.PI / 2, along / d.radius);
+      panel.position.y = Math.min(s, d.ht) + d.radius * Math.sin(a);
+      panel.position.z = d.front - d.radius * (1 - Math.cos(a)) - Math.max(0, along - bend);
+      panel.rotation.x = -a;
+    });
+  }
+  function updateDepotDoors(dt) {
+    const driver = M(), vehicles = [loader, saltTruck, blower, truck];
+    for (const d of vill.depotDoors) {
+      const dx = driver.x - d.x, dz = Math.abs(driver.z - d.z);
+      const insideRange = Math.abs(driver.v || 0) > 0.05 ? 15 : 9;
+      const approaching = dx > -18 && dx < insideRange && dz < d.width / 2 + 0.65;
+      // Keep the door up while any vehicle occupies the threshold, including after switching vehicles.
+      const occupied = vehicles.some(v => v && Math.abs(v.x - d.x) < 7 && Math.abs(v.z - d.z) < d.width / 2 + 1.5);
+      d.hold = approaching || occupied ? 1.8 : Math.max(0, d.hold - dt);
+      const next = clamp(d.travel + (d.hold > 0 ? 6 : -3.4) * dt, 0, d.max);
+      if (next !== d.travel) { d.travel = next; poseDepotDoor(d); }
+    }
+  }
+
+  // ---------------- salt spreader (snow job) ----------------
+  const SALT_HOME = VILLAGE ? { x: 155, z: 129.75, yaw: -Math.PI / 2 } : { x: 46, z: 132.5, yaw: LOOP_E }; // on the service loop between the dump truck and the loader, facing east
   let saltTruck = null, saltPile = null, saltMap = null;
   const salted = new Set();
   const SALT_N = 360;
@@ -6257,7 +6287,7 @@ function boot(SCN, bootData, opts = {}) {
     saltTruck = { g, spinner, saltTop, front, rear, cab: cabS, operator: [], glass: glassS, mount, blade: bladeGrp, x: SALT_HOME.x, z: SALT_HOME.z, y: 0, yaw: SALT_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spinA: 0, tank: 1, on: true, width: 6, load: 0, plowAng: 0.3, plowDown: true, plowY: 0, spots: [], engineOn: true, lights: true };
     saltTruck.y = sampleAt(gnd, saltTruck.x, saltTruck.z);
     // the salt pile the truck reloads from
-    saltPile = VILLAGE ? findPileSpot(128, 161) : findPileSpot(14, 128);
+    saltPile = VILLAGE ? findPileSpot(111, 165) : findPileSpot(14, 128);
     const pile = new T.Mesh(new T.ConeGeometry(3.4, 2.4, 14), saltMat); pile.position.set(saltPile.x, sampleAt(gnd, saltPile.x, saltPile.z) + 1.2, saltPile.z); pile.castShadow = true; pile.receiveShadow = true; scene.add(pile);
     // salt grains in flight
     grains = { mesh: new T.InstancedMesh(new T.BoxGeometry(0.05, 0.05, 0.05), new T.MeshBasicMaterial({ color: 0xe8eef5 }), SALT_N), list: [], acc: 0 };
@@ -9107,7 +9137,24 @@ function boot(SCN, bootData, opts = {}) {
       else { lastN = now; toast('Tryck N igen för att börja om', 1800); }
     }
   }
-  addEventListener('keydown', e => { if (!GAME.has(e.code)) return; lastInputKind = 'key'; e.preventDefault(); if (!keys.has(e.code)) press(e.code); keys.add(e.code); });
+  let controlsDialog;
+  function toggleControls() {
+    if (!controlsDialog) {
+      controlsDialog = document.createElement('dialog'); controlsDialog.className = 'controls-dialog';
+      controlsDialog.setAttribute('aria-label', 'Kontroller');
+      const panel = document.getElementById('helpPanel').cloneNode(true);
+      panel.removeAttribute('id'); panel.hidden = false; panel.querySelector('#padStatus').remove();
+      panel.querySelector('[data-close]').addEventListener('click', () => controlsDialog.close());
+      controlsDialog.append(panel); document.body.append(controlsDialog);
+    }
+    keys.clear();
+    if (controlsDialog.open) controlsDialog.close(); else controlsDialog.showModal();
+  }
+  addEventListener('keydown', e => {
+    if (e.key === '?') { e.preventDefault(); if (!e.repeat) toggleControls(); return; }
+    if (controlsDialog?.open || !GAME.has(e.code)) return;
+    lastInputKind = 'key'; e.preventDefault(); if (!keys.has(e.code)) press(e.code); keys.add(e.code);
+  });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   for (const b of document.querySelectorAll('#touch button')) {
@@ -9369,7 +9416,9 @@ function boot(SCN, bootData, opts = {}) {
   if ($fps) screen.querySelector('.hud').appendChild($fps);
   let fpsN = 0, fpsT = 0, simMs = 0, drawMs = 0;
   function loop(ts) {
-    const raw = last ? (ts - last) / 1000 : 0, dt = Math.min(0.05, raw || 0.016); last = ts; time += dt;
+    const raw = last ? (ts - last) / 1000 : 0, dt = Math.min(0.05, raw || 0.016); last = ts;
+    if (controlsDialog?.open) { requestAnimationFrame(loop); return; }
+    time += dt;
     if ($fps) { fpsN++; fpsT += raw; if (fpsT >= 0.5) { $fps.textContent = `${Math.round(fpsN / fpsT)} fps · sim ${(simMs / fpsN).toFixed(1)} ms · draw ${(drawMs / fpsN).toFixed(1)} ms · ${MOBILE ? 'mobile' : 'desktop'} · ${quality} · grid ${N}`; fpsN = 0; fpsT = 0; simMs = drawMs = 0; } }
     const t0 = performance.now();
     tick(dt);
@@ -9778,6 +9827,7 @@ function boot(SCN, bootData, opts = {}) {
       } catch (e) { restored = false; }
     }
     if (!restored) gen();
+    else if (VILLAGE) for (let k = 0; k < NV; k++) if (mark[k] === 8) { h[k] = orig[k] = gnd[k]; dist[k] = 0; if (pack) pack[k] = 0; }
     if (RURAL) computeRoadAcross();
     buildTerrain();
     if (SNOW) { buildRoadMarkings(); buildCity(); buildShops(); buildCars(); buildStreetlights(); buildRail(); buildStreetTrees(); buildTraffic(); if (!VILLAGE) { buildBackdrop(); buildColgateClock(); } else buildSnowPoles(); buildSnowfall(); }
@@ -9785,13 +9835,11 @@ function boot(SCN, bootData, opts = {}) {
     else if (FOREST) { buildTufts(); buildMeadow(); buildForest(); }
     else { buildTufts(); buildMeadow(); buildTrees(); buildRocks(); buildPit(); }
     buildHopper(); buildTrench(); buildLoader(); buildTruck(); buildExcavator();
-    if (SNOW) { buildSaltTruck(); buildBlower(); if (VILLAGE) buildDepotGarage(); }
+    if (SNOW) { buildSaltTruck(); buildBlower(); }
     else { loader.mix = new Float32Array(MATS.length); exc.mix = new Float32Array(MATS.length); }
     if (LORRY_ON) buildLorry();
     applyModels();
     if (SNOW) buildLoaderBlower(); // after the models: a custom loader model hides whatever hangs on the code-built arm
-    // plow wings upgrade: start with the wing plow equipped
-    // wings upgrade now gives plow truck its side wing
     if (!restored) Object.assign(loader, { x: LOADER_HOME.x, z: LOADER_HOME.z, yaw: LOADER_HOME.yaw, tF: LOADER_HOME.yaw, tR: LOADER_HOME.yaw, a: LOADER_HOME.a });
     if (FOREST) { $('gradeLbl').textContent = 'Trakt'; $('loadsLbl').textContent = 'På avlägget'; $('trenchLbl').textContent = 'Fällt'; $('movedLbl').textContent = 'Intjänat'; $('machineTxt').textContent = 'Skördare'; active = 'harv'; }
     else if (RURAL) { $('gradeLbl').textContent = 'Jobb'; $('loadsLbl').textContent = 'Klara jobb'; $('trenchLbl').textContent = 'Framsteg'; $('movedLbl').textContent = 'Intjänat'; $('machineTxt').textContent = 'Hjullastare · skopa'; }
@@ -10010,7 +10058,11 @@ function showMenu() {
   $('garageBtn').addEventListener('click', () => { renderGarage(); openPanel('garage'); });
   const openPanel = k => { splash.hidden = !!k; for (const [n, el] of Object.entries(panels)) el.hidden = n !== k; const f = k ? panels[k].querySelector('[data-close], .opt button') : $('newBtn'); f && f.focus({ preventScroll: true }); if (k) panels[k].scrollTop = 0; menu.scrollTop = 0; };
   $('settingsBtn').addEventListener('click', () => openPanel('settings'));
-  $('helpBtn').addEventListener('click', () => { padStatus(); openPanel('help'); });
+  $('helpBtn').addEventListener('click', () => { openPanel('help'); padStatus(); });
+  addEventListener('keydown', e => {
+    if (started || e.key !== '?') return;
+    e.preventDefault(); if (!e.repeat) openPanel(panels.help.hidden ? 'help' : null); padStatus();
+  });
   // Browsers only show controllers to secure pages (https://, or localhost); plain http:// on a network
   // address hides them, silently. Say so, and say what the browser can see.
   // a live controller check: what the browser reports, refreshed while the Controls panel is open
