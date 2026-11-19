@@ -271,7 +271,8 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
           <div><kbd>J</kbd><kbd>L</kbd> vinkla skopan in / tippa · vinkla plogen · utkastaren · saltspridningen · hur högt över vägen spridaren fyller (lastbilen)</div>
           <div><kbd>Q</kbd><kbd>E</kbd> sväng · <kbd>R</kbd><kbd>F</kbd> sticka ut / in (grävmaskin)</div>
           <div><kbd>B</kbd> plogblad på saltbilen (ner / upp) · plogblad / skopa / snöslunga på lastaren · koppla redskap (Granbacka) · koner (Granbacka)</div>
-          <div><kbd>R</kbd> spridare på / av (saltbilen)</div>
+          <div><kbd>U</kbd> koppla på / av saltbilens plog vid stillastående · <kbd>R</kbd> spridare på / av</div>
+          <div class="wide">Saltbil: kör fram med fästet mot den lösa plogen och stanna. Koppla plogen (U), sänk den (B eller K) och slå på spridaren (R) för att ploga och salta i samma körning. Handkontroll: RB + A kopplar, A höjer / sänker, RB + X styr spridaren.</div>
           <div><kbd>X</kbd> byt maskin</div>
           <div><kbd>C</kbd> hyttvy · <kbd>Z</kbd><kbd>V</kbd> titta åt vänster / höger</div>
           <div><kbd>P</kbd> karta · <kbd>G</kbd> oplogad snö / beställt grus / höga och låga partier</div>
@@ -324,6 +325,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.tar
     <button data-k="KeyX">BYT</button><button data-k="KeyB">BLAD</button><button data-k="Gear">VÄXEL</button>
     <button data-k="KeyC">HYTT</button><button data-k="KeyZ">TITTA ◀</button><button data-k="KeyV">TITTA ▶</button>
     <button data-k="KeyG">NIVÅ</button><button data-k="KeyH" id="touchSend">SKICKA</button><button data-k="KeyU" id="touchStock">LAGER</button>
+    <button data-k="KeyU" id="touchSaltHitch" hidden>KOPPLA</button><button data-k="KeyR" id="touchSaltSpread" hidden>SALT</button>
     <button data-k="KeyP">KARTA</button><button data-k="KeyT">TID</button><button data-k="KeyM">LJUD</button>
   </div>
 
@@ -6200,6 +6202,12 @@ function boot(SCN, bootData, opts = {}) {
 
   // ---------------- salt spreader (snow job) ----------------
   const SALT_HOME = VILLAGE ? { x: 155, z: 129.75, yaw: -Math.PI / 2 } : { x: 46, z: 132.5, yaw: LOOP_E }; // on the service loop between the dump truck and the loader, facing east
+  const SALT_PLOW_HW = 2.35, SALT_PLOW_HITCH_Z = 4.75, SALT_PLOW_PIVOT_Z = 1.1, SALT_PLOW_PIVOT_Y = -0.22;
+  const SALT_PLOW_ARC = { r: 1.1, z: 1.5, y: 0.18, top: 2.5, bottom: 3.65 };
+  const SALT_PLOW_EDGE_Z = SALT_PLOW_ARC.z + Math.cos(SALT_PLOW_ARC.bottom) * SALT_PLOW_ARC.r + 0.02;
+  const SALT_PLOW_EDGE_Y = SALT_PLOW_ARC.y + Math.sin(SALT_PLOW_ARC.bottom) * SALT_PLOW_ARC.r - 0.07;
+  const saltPlowHitch = (x, z, yaw) => ({ x: x + Math.sin(yaw) * SALT_PLOW_HITCH_Z, z: z + Math.cos(yaw) * SALT_PLOW_HITCH_Z, yaw });
+  const SALT_PLOW_HOME = saltPlowHitch(SALT_HOME.x, SALT_HOME.z, SALT_HOME.yaw);
   let saltTruck = null, saltPile = null, saltMap = null;
   const salted = new Set();
   const SALT_N = 360;
@@ -6256,8 +6264,11 @@ function boot(SCN, bootData, opts = {}) {
     addBeacon(g, 0, 2.98, 2.6, 0.8);
     addHeadlight(g, 0, 1.5, 4.6, 18);
     const cabS = buildInterior(g, { eye: [0.5, 2.55, 2.45], cab: { cx: 0, half: 1.2, zF: 3.5, zB: 1.72, floor: 1.25, roof: 2.85 }, wheel: true, wheelR: 0.23, truck: true, shifter: [0.05, 1.95, 2.6], spreaderLamp: true });
-    // ---- front plow (salt truck attachment: same A-frame + moldboard as the standalone plog) ----
-    const mount = new T.Group(); mount.position.set(0, 0.85, 4.75); g.add(mount);
+    // Quick hitch stays on the truck; the push frame and blade travel together as a separate implement.
+    const hitch = new T.Group(); g.add(hitch);
+    rbox(1.18, 0.42, 0.21, 0.03, frame, 0, 0.85, SALT_PLOW_HITCH_Z - 0.13, hitch);
+    for (const x of [-0.43, 0.43]) rbox(0.18, 0.35, 0.16, 0.02, galv, x, 0.85, SALT_PLOW_HITCH_Z, hitch);
+    const mount = new T.Group();
     for (const ax of [-0.65, 0.65]) {
       tube([[ax, 0.08, -0.1], [ax, -0.05, 0.4], [ax * 1.35, -0.22, 0.85]], 0.055, frame, mount);
       tube([[ax * 1.35, -0.22, 0.85], [ax * 1.35, -0.22, 1.15]], 0.045, frame, mount);
@@ -6265,9 +6276,9 @@ function boot(SCN, bootData, opts = {}) {
     rbox(2.7, 0.12, 0.1, 0.03, frame, 0, -0.22, 1.0, mount); rbox(1.3, 0.1, 0.08, 0.02, frame, 0, 0.0, 0.3, mount);
     for (const ax of [-0.4, 0.4]) tube([[ax, 0.4, -0.15], [ax, 0.15, 0.6]], 0.04, chromeMat, mount);
     tube([[-0.6, -0.12, 0.85], [0.6, -0.12, 0.85]], 0.03, chromeMat, mount);
-    const bladeGrp = new T.Group(); bladeGrp.position.set(0, -0.22, 1.1); mount.add(bladeGrp);
-    const BHW_S = PLOWTK_BLADE_HW, BW_S = BHW_S * 2;
-    const MB_R2 = 1.1, MB_C2 = [1.5, 0.18], MB_T02 = 2.5, MB_T12 = 3.65;
+    const bladeGrp = new T.Group(); bladeGrp.position.set(0, SALT_PLOW_PIVOT_Y, SALT_PLOW_PIVOT_Z); mount.add(bladeGrp);
+    const BHW_S = SALT_PLOW_HW, BW_S = BHW_S * 2;
+    const { r: MB_R2, z: arcZ, y: arcY, top: MB_T02, bottom: MB_T12 } = SALT_PLOW_ARC, MB_C2 = [arcZ, arcY];
     const arcAt2 = th => [MB_C2[0] + Math.cos(th) * MB_R2, MB_C2[1] + Math.sin(th) * MB_R2];
     const arc2 = []; for (let k = 0; k <= 16; k++) arc2.push(arcAt2(MB_T02 + (MB_T12 - MB_T02) * k / 16));
     const [tz2, ty2] = arc2[0], [bz2, by2] = arc2[16];
@@ -6284,8 +6295,9 @@ function boot(SCN, bootData, opts = {}) {
     for (const ax of [-BHW_S, BHW_S]) { cyl(0.012, 1.1, std({ color: 0x111111 }), bladeGrp).position.set(ax, ty2 + 0.56, T_b2[0] + 0.05); cyl(0.03, 0.18, std({ color: 0xff7a1a, emissive: 0xff5a00, emissiveIntensity: 0.4 }), bladeGrp).position.set(ax, ty2 + 1.15, T_b2[0] + 0.05); }
     rbox(0.9, 0.42, 0.4, 0.06, frame, 0, 0.1, -0.22, bladeGrp);
     scene.add(g);
-    saltTruck = { g, spinner, saltTop, front, rear, cab: cabS, operator: [], glass: glassS, mount, blade: bladeGrp, x: SALT_HOME.x, z: SALT_HOME.z, y: 0, yaw: SALT_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spinA: 0, tank: 1, on: true, width: 6, load: 0, plowAng: 0.3, plowDown: true, plowY: 0, spots: [], engineOn: true, lights: true };
+    saltTruck = { g, spinner, saltTop, front, rear, cab: cabS, operator: [], glass: glassS, hitch, mount, blade: bladeGrp, x: SALT_HOME.x, z: SALT_HOME.z, y: 0, yaw: SALT_HOME.yaw, pitch: 0, roll: 0, v: 0, steer: 0, spin: 0, spinA: 0, tank: 1, on: true, width: 6, load: 0, plowAttached: false, plowPark: SALT_PLOW_HOME, plowAng: 0.3, plowDown: false, plowY: 0.85, spots: [], engineOn: true, lights: true };
     saltTruck.y = sampleAt(gnd, saltTruck.x, saltTruck.z);
+    placeSaltPlow(saltTruck);
     // the salt pile the truck reloads from
     saltPile = VILLAGE ? findPileSpot(111, 165) : findPileSpot(14, 128);
     const pile = new T.Mesh(new T.ConeGeometry(3.4, 2.4, 14), saltMat); pile.position.set(saltPile.x, sampleAt(gnd, saltPile.x, saltPile.z) + 1.2, saltPile.z); pile.castShadow = true; pile.receiveShadow = true; scene.add(pile);
@@ -6293,7 +6305,40 @@ function boot(SCN, bootData, opts = {}) {
     grains = { mesh: new T.InstancedMesh(new T.BoxGeometry(0.05, 0.05, 0.05), new T.MeshBasicMaterial({ color: 0xe8eef5 }), SALT_N), list: [], acc: 0 };
     grains.mesh.count = 0; grains.mesh.frustumCulled = false; scene.add(grains.mesh);
   }
-  const saltPts = (x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); return [[x + s * 4.5, z + c * 4.5], [x, z], [x - s * 3.2, z - c * 3.2]]; }; // front extends to blade tip
+  function saltPlowEdge(hitch, angle, side = 0) {
+    const a = hitch.yaw + angle, f = SALT_PLOW_EDGE_Z, l = side * SALT_PLOW_HW;
+    return [hitch.x + Math.sin(hitch.yaw) * SALT_PLOW_PIVOT_Z + Math.sin(a) * f + Math.cos(a) * l,
+      hitch.z + Math.cos(hitch.yaw) * SALT_PLOW_PIVOT_Z + Math.cos(a) * f - Math.sin(a) * l];
+  }
+  function placeSaltPlow(S) {
+    if (S.plowAttached) {
+      S.g.add(S.mount); S.mount.rotation.set(0, 0, 0); S.mount.position.set(0, S.plowY, SALT_PLOW_HITCH_Z);
+      S.blade.rotation.y = S.plowAng;
+    } else {
+      const p = S.plowPark, [x, z] = saltPlowEdge(p, 0);
+      scene.add(S.mount); S.mount.rotation.set(0, p.yaw, 0);
+      S.mount.position.set(p.x, sampleAt(gnd, x, z) - SALT_PLOW_PIVOT_Y - SALT_PLOW_EDGE_Y + 0.02, p.z);
+      S.blade.rotation.y = 0;
+    }
+    S.mount.updateWorldMatrix(true, true);
+  }
+  function toggleSaltPlow() {
+    const S = saltTruck;
+    if (Math.abs(S.v) > 0.25) { toast('Stanna saltbilen för att koppla plogen', 1600); return; }
+    const hitch = saltPlowHitch(S.x, S.z, S.yaw);
+    if (S.plowAttached) {
+      S.plowPark = hitch; S.plowAttached = false; S.plowDown = false;
+    } else {
+      const p = S.plowPark, a = S.yaw - p.yaw;
+      if (Math.hypot(hitch.x - p.x, hitch.z - p.z) > 1.6 || Math.cos(a) < Math.cos(0.45)) {
+        toast('Rikta saltbilens fäste mot plogen och kör närmare', 2100); return;
+      }
+      S.plowAttached = true; S.plowDown = false; S.plowY = 1.25;
+    }
+    placeSaltPlow(S); toast(S.plowAttached ? 'Plogen kopplad' : 'Plogen frånkopplad', 1400);
+  }
+  const saltPts = (x, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); return [[x + s * 3.6, z + c * 3.6], [x, z], [x - s * 3.2, z - c * 3.2]]; };
+  const saltPlowPts = (x, z, yaw, a) => { const p = saltPlowHitch(x, z, yaw); return [-1, 0, 1].map(side => saltPlowEdge(p, a, side)); };
   function updateSaltTruck(inp, dt, active) {
     const S = saltTruck; if (!S) return 0;
     const thr = active && S.engineOn !== false ? inp.fwd - inp.back : 0;
@@ -6301,12 +6346,15 @@ function boot(SCN, bootData, opts = {}) {
     S.v = capSpeed(S.v, -3, gearTop('salt'), dt);
     if (Math.abs(S.v) < 0.03 && !thr) S.v = 0;
     S.steer += ((active ? inp.left - inp.right : 0) * 0.55 - S.steer) * Math.min(1, dt * 3);
+    let forwardTravel = 0;
     if (S.v !== 0) {
       const ny = S.yaw + S.v * Math.tan(S.steer) / 4.8 * dt, nx = S.x + Math.sin(ny) * S.v * dt, nz = S.z + Math.cos(ny) * S.v * dt;
-      const hitAt = (x, z, y) => saltPts(x, z, y).some(([a, b]) => obstacleHit(a, b, 1.25 * jamR('salt'), 'salt'));
-      const hitS = hitAt(nx, nz, ny) && !hitAt(S.x, S.z, S.yaw) || crossesBoards(saltPts(S.x, S.z, S.yaw), saltPts(nx, nz, ny)); if (active) jamTick('salt', hitS, !!thr, dt);
+      const pts = (x, z, y) => S.plowAttached ? [...saltPts(x, z, y), ...saltPlowPts(x, z, y, S.plowAng)] : saltPts(x, z, y);
+      const before = pts(S.x, S.z, S.yaw), after = pts(nx, nz, ny);
+      const hitAt = points => points.some(([a, b], i) => obstacleHit(a, b, i < 3 ? 1.25 * jamR('salt') : 0.25, 'salt'));
+      const hitS = (hitAt(after) && !hitAt(before)) || crossesBoards(before, after); if (active) jamTick('salt', hitS, !!thr, dt);
       if (hitS) { thump(0.08); S.v *= -0.2; }
-      else { S.x = nx; S.z = nz; S.yaw = ny; S.spin += S.v * dt / 0.55; }
+      else { S.x = nx; S.z = nz; S.yaw = ny; S.spin += S.v * dt / 0.55; forwardTravel = Math.max(0, S.v * dt); }
     }
     const c = Math.cos(S.yaw), s = Math.sin(S.yaw);
     const hc = [[-1.1, 3.6], [1.1, 3.6], [-1.1, -1.9], [1.1, -1.9]].map(([lx, lz]) => supportAt(S.x + c * lx + s * lz, S.z - s * lx + c * lz));
@@ -6314,17 +6362,16 @@ function boot(SCN, bootData, opts = {}) {
     S.y = lerp(S.y, (hc[0] + hc[1] + hc[2] + hc[3]) / 4, k);
     S.pitch = lerp(S.pitch, Math.atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, 5.5), k);
     S.roll = lerp(S.roll, Math.atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.2), k);
-    // plow angle: J/L when plow is down; spreader width: J/L when plow is raised
-    if (active && S.plowDown) S.plowAng = clamp(S.plowAng + (inp.curl - inp.dump) * 0.8 * dt, -0.6, 0.6);
+    // I/K lifts the attached plow; J/L angles it when lowered, or sets spreader width otherwise.
+    if (active && S.plowAttached) { if (inp.up) S.plowDown = false; if (inp.down) S.plowDown = true; }
+    if (active && S.plowAttached && S.plowDown) S.plowAng = clamp(S.plowAng + (inp.curl - inp.dump) * 0.8 * dt, -0.6, 0.6);
     else if (active) S.width = clamp(S.width + (inp.dump - inp.curl) * 3 * dt, 3, 10);
-    // plow lift: I / K
-    if (active) { if (inp.up) S.plowDown = false; if (inp.down) S.plowDown = true; }
     // reload at the salt pile
     if (saltPile && Math.abs(S.v) < 0.5 && Math.hypot(S.x - saltPile.x, S.z - saltPile.z) < 9 && S.tank < 1) {
       S.tank = Math.min(1, S.tank + dt * 0.2);
       if (S.tank >= 1) toast('Salttanken är full', 1300);
     }
-    const spreading = S.on && S.tank > 0 && S.v > 0.8;
+    const spreading = S.on && S.tank > 0 && forwardTravel > 0.8 * dt;
     if (spreading) S.tank = Math.max(0, S.tank - dt * 0.011 * (S.width / 6) * (UP('tank') ? 0.625 : 1));
     S.spinA += (spreading ? 40 : 0) * dt;
     S.g.position.set(S.x, S.y, S.z); S.g.rotation.set(-S.pitch, S.yaw, S.roll);
@@ -6332,21 +6379,18 @@ function boot(SCN, bootData, opts = {}) {
     for (const w of S.rear) w.rotation.x = S.spin;
     S.spinner.rotation.y = S.spinA;
     S.saltTop.position.y = 1.55 + 1.0 * S.tank; S.saltTop.visible = S.tank > 0.02; S.saltTop.scale.x = 0.42 + 0.58 * S.tank; // narrower as it sinks into the V
-    // plow pose: blade follows terrain when down, lifts clear when up
-    if (S.mount) {
-      if (S.plowDown) {
-        _v.set(0, 0, PLOWTK_BLADE_Z).applyMatrix4(S.g.matrixWorld);
-        const groundY = heightAt(_v.x, _v.z);
-        const bladeWorldY = S.mount.getWorldPosition(_v).y + S.blade.position.y;
-        S.plowY = lerp(S.plowY, groundY - bladeWorldY + 0.02, Math.min(1, dt * 12));
-      } else {
-        S.plowY = lerp(S.plowY, 0.6, Math.min(1, dt * 4));
-      }
-      S.mount.position.y = 0.85 + S.plowY;
-      S.blade.rotation.y = S.plowAng;
-    }
     S.g.updateMatrixWorld(true);
-    if (S.plowDown && Math.abs(S.v) > 0.05 && S.mount) truckPlowWork(S, dt);
+    if (S.plowAttached) {
+      // Fit the cutting edge against the road surface, not the top of the snow about to be cut.
+      const mw = S.g.matrixWorld, a = S.plowAng;
+      _v.set(Math.sin(a) * SALT_PLOW_EDGE_Z, SALT_PLOW_PIVOT_Y + SALT_PLOW_EDGE_Y, SALT_PLOW_HITCH_Z + SALT_PLOW_PIVOT_Z + Math.cos(a) * SALT_PLOW_EDGE_Z).applyMatrix4(mw);
+      const groundY = sampleAt(gnd, _v.x, _v.z);
+      const wanted = S.plowDown ? clamp((groundY - _v.y + 0.025) / Math.max(0.7, mw.elements[5]), 0.2, 1.4) : 1.25;
+      S.plowY = lerp(S.plowY, wanted, Math.min(1, dt * 10));
+      S.mount.position.y = S.plowY; S.blade.rotation.y = S.plowAng;
+      S.mount.updateMatrixWorld(true);
+      if (S.plowDown && forwardTravel > 0.05 * dt && Math.abs(wanted - S.plowY) < 0.16) truckPlowWork(S, forwardTravel);
+    }
     S.spots = [[S.x - c * 1.12 - s * 1.9, S.z + s * 1.12 - c * 1.9, S.yaw], [S.x + c * 1.12 - s * 1.9, S.z - s * 1.12 - c * 1.9, S.yaw]];
     roosterTail(S.spots, S.v, S.yaw, dt);
     // throw salt off the spinner in a fan behind the truck
@@ -6394,20 +6438,18 @@ function boot(SCN, bootData, opts = {}) {
     }
   }
 
-  const PLOWTK_BLADE_HW = 1.85, PLOWTK_BLADE_Z = 4.95; // blade half-width and cutting edge local z
-    // The truck's blade sweep: same physics as the loader plow, adapted for the truck's geometry.
+  // The truck's blade sweep follows the visible cutting edge.
   const _te1 = new T.Vector3(), _te2 = new T.Vector3(), _tpf = new T.Vector3();
-  function truckPlowWork(P, dt) {
+  function truckPlowWork(P, travel) {
     const mw = P.blade.matrixWorld;
-    _te1.set(-PLOWTK_BLADE_HW, -0.14, 0).applyMatrix4(mw);
-    _te2.set(PLOWTK_BLADE_HW, -0.14, 0).applyMatrix4(mw);
+    _te1.set(-SALT_PLOW_HW, SALT_PLOW_EDGE_Y, SALT_PLOW_EDGE_Z).applyMatrix4(mw);
+    _te2.set(SALT_PLOW_HW, SALT_PLOW_EDGE_Y, SALT_PLOW_EDGE_Z).applyMatrix4(mw);
     _tpf.set(0, 0, 1).transformDirection(mw); _tpf.y = 0; _tpf.normalize();
     const ux = _te2.x - _te1.x, uz = _te2.z - _te1.z, len = Math.hypot(ux, uz), dx = ux / len, dz = uz / len;
     const hx = Math.sin(P.yaw), hz = Math.cos(P.yaw);
     const lead = ux * hx + uz * hz;
     const sx = Math.abs(lead) < 0.25 ? 0 : (lead > 0 ? -dx : dx), sz = Math.abs(lead) < 0.25 ? 0 : (lead > 0 ? -dz : dz);
     // the sweep must cover the distance the blade travels this frame so it can't skip over snow walls
-    const travel = Math.abs(P.v) * dt;
     const dFront = 0.6 + travel; // how far ahead of the edge line to sweep
     const pad = 1 + travel;
     const x0 = Math.min(_te1.x, _te2.x) - pad, x1 = Math.max(_te1.x, _te2.x) + pad;
@@ -7663,7 +7705,19 @@ function boot(SCN, bootData, opts = {}) {
     if (self !== 'loader' && loader) for (const [a, b] of loaderPts(loader.x, loader.z, loader.tF, loader.tR)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.2) ** 2) return true;
     if (self !== 'blower' && blower) for (const [a, b] of blowerPts(blower.x, blower.z, blower.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 0.75) ** 2) return true;
     if (self !== 'lorry' && lorry) for (const [a, b] of lorryPts(lorry.x, lorry.z, lorry.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.25) ** 2) return true;
-    if (self !== 'salt' && saltTruck) for (const [a, b] of saltPts(saltTruck.x, saltTruck.z, saltTruck.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.25) ** 2) return true;
+    if (saltTruck) {
+      const S = saltTruck;
+      if (self !== 'salt') {
+        for (const [a, b] of saltPts(S.x, S.z, S.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.25) ** 2) return true;
+      }
+      if (!S.plowAttached || self !== 'salt') {
+        const p = S.plowAttached ? saltPlowHitch(S.x, S.z, S.yaw) : S.plowPark;
+        if (Math.abs(px - p.x) < r + 4 && Math.abs(pz - p.z) < r + 4) {
+          const angle = S.plowAttached ? S.plowAng : 0;
+          if (distSeg(px, pz, ...saltPlowEdge(p, angle, -1), ...saltPlowEdge(p, angle, 1)) < r + 0.18) return true;
+        }
+      }
+    }
 
     if (saltPile && (saltPile.x - px) ** 2 + (saltPile.z - pz) ** 2 < (r + saltPile.r - 0.6) ** 2) return true;
     if (self !== 'exc' && exc) for (const [a, b] of excPts(exc.x, exc.z, exc.yaw)) if ((a - px) ** 2 + (b - pz) ** 2 < (r + 1.6) ** 2) return true;
@@ -8160,7 +8214,7 @@ function boot(SCN, bootData, opts = {}) {
     { id: 'shift', when: () => SHIFT_ON, text: { all: 'Snön faller till 06:00. Håll huvudgatorna öppna: ' + PRIORITY.slice(0, 3).join(', ') }, done: b => time - b.t > 8 },
     { id: 'plogvall', when: () => VILLAGE, text: { all: 'Akta uppfarterna: en plogvall tvärs över en får familjen att klaga' }, done: b => time - b.t > 7 },
     { id: 'hardpack', when: () => SNOW, text: { all: 'Trafiken kör fast snön: bladet lämnar ett tunt, hårt lager — salt lossar det' }, done: b => time - b.t > 8 },
-    { id: 'plowtruck', when: () => SNOW && active === 'salt', text: { key: 'B höjer/sänker plogen · J/L vinklar bladet · R slår på/av spridaren', touch: 'PLOG höjer/sänker plogen, höger spak vinklar bladet', pad: 'A höjer/sänker plogen, håll LB och vänster/höger vinklar bladet' }, done: b => time - b.t > 8 },
+    { id: 'saltHitch', when: () => SNOW && active === 'salt', text: { key: 'Stanna med fästet mot plogen och tryck U för att koppla. B sänker plogen, R styr saltet.', touch: 'Stanna med fästet mot plogen. Tryck KOPPLA, sedan PLOG för att sänka och SALT för att sprida.', pad: 'Stanna med fästet mot plogen. RB + A kopplar, A sänker, RB + X styr saltet.' }, done: b => saltTruck.plowAttached || time - b.t > 12 },
     { id: 'gravel', when: () => RURAL && !rur.choose && rur.jobs.length > 0, text: { all: 'Fyll skopan vid grushögen bredvid maskinhallen och kör sedan ut till ett jobb' }, done: () => loader.load > 0.4 },
     { id: 'cones', when: () => RURAL && !rur.choose && rur.jobs.some(J => Math.hypot(J.x - loader.x, J.z - loader.z) < J.len / 2 + 25),
       text: { key: 'B vid en orange ring ställer ut konerna: spärra av vägen i båda ändar innan du jobbar', touch: 'KONER vid en orange ring ställer ut dem: spärra av vägen i båda ändar innan du jobbar', pad: 'A vid en orange ring ställer ut konerna: spärra av vägen i båda ändar innan du jobbar' },
@@ -8245,8 +8299,9 @@ function boot(SCN, bootData, opts = {}) {
       $fillTxt.textContent = `${Lo.load > 0.02 ? `${tonnesOf(Lo.mix).toFixed(1)} t` : 'tomt'} · ${Math.round(f * 100)}%${tip > 3 ? ` · ${tip}°` : ''}${Lo.spread ? ` · spridare +${Math.round(Lo.layer * 100)} cm` : ''}`;
       $fillBar.style.width = (f * 100).toFixed(0) + '%';
     } else if (active === 'salt') {
-      const S = saltTruck, deg = Math.round((S.plowAng ?? 0) * 57.3); $fillLbl.textContent = 'Saltbil';
-      $fillTxt.textContent = `Plog ${S.plowDown ? 'nere' : 'uppe'} · ${Math.abs(deg) < 3 ? 'rakt' : `${Math.abs(deg)}° ${deg > 0 ? 'V' : 'H'}`} · Salt ${S.on ? (S.v > 0.8 && S.tank > 0 ? 'ON' : 'på') : 'av'} ${Math.round(S.tank * 100)}%`;
+      const S = saltTruck, deg = Math.round(S.plowAng * 57.3); $fillLbl.textContent = 'Saltbil';
+      const plog = !S.plowAttached ? 'lös' : `${S.plowDown ? 'nere' : 'uppe'} · ${Math.abs(deg) < 3 ? 'rakt' : `${Math.abs(deg)}° ${deg > 0 ? 'V' : 'H'}`}`;
+      $fillTxt.textContent = `Plog ${plog} · Salt ${S.on ? (S.v > 0.8 && S.tank > 0 ? 'sprider' : 'på') : 'av'} ${Math.round(S.tank * 100)}%`;
       $fillBar.style.width = (S.tank * 100).toFixed(0) + '%';
     } else {
     $fillLbl.textContent = plowing ? 'Plogblad' : 'Skopan';
@@ -8642,7 +8697,13 @@ function boot(SCN, bootData, opts = {}) {
       if (saltPile) { const [px, py] = toMap(saltPile.x, saltPile.z, size); ctx.fillStyle = '#e8eef5'; ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 4 * s, 0, 6.3); ctx.fill(); ctx.stroke(); if (big) label('Salt', saltPile.x, saltPile.z - 6.5, Math.max(9, size / 85), '#e8eef5', 700); }
       for (const c of traffic) if (c.wait <= 0) { const [px, py] = toMap(c.x, c.z, size); ctx.fillStyle = '#' + c.g.children[0].material.color.getHexString?.() || '#888'; ctx.beginPath(); ctx.arc(px, py, 2.2 * s, 0, 6.3); ctx.fill(); }
       if (train) for (const p of train.pos) drawMarker(ctx, p.x, p.z, p.yaw, size, '#e4e7ea', s * 0.9, 'long');
-      if (saltTruck) drawMarker(ctx, saltTruck.x, saltTruck.z, saltTruck.yaw, size, active === 'salt' ? '#ff8a2a' : '#e8692c', s, active === 'salt' ? 'arrow' : 'box');
+      if (saltTruck) {
+        drawMarker(ctx, saltTruck.x, saltTruck.z, saltTruck.yaw, size, active === 'salt' ? '#ff8a2a' : '#e8692c', s, active === 'salt' ? 'arrow' : 'box');
+        if (!saltTruck.plowAttached) {
+          const [x, z] = saltPlowEdge(saltTruck.plowPark, 0);
+          drawMarker(ctx, x, z, saltTruck.plowPark.yaw, size, '#ffb347', s * 0.62, 'box');
+        }
+      }
       if (blower) drawMarker(ctx, blower.x, blower.z, blower.yaw, size, active === 'blower' ? '#ff8a2a' : '#f0a24a', s * 0.7, active === 'blower' ? 'arrow' : 'box');
 
       for (const sg of signals) { const [px, py] = toMap(sg.node.x, sg.node.z, size), st0 = sigState(sg, 0); ctx.fillStyle = st0 === 'green' ? '#2ad16a' : st0 === 'yellow' ? '#ffb000' : '#ff3b2a'; ctx.beginPath(); ctx.arc(px, py, Math.max(1.5, 0.9 * s), 0, 6.3); ctx.fill(); }
@@ -9085,7 +9146,11 @@ function boot(SCN, bootData, opts = {}) {
     if (code === 'KeyB' && active === 'harv') harvAction();
     if (code === 'KeyB' && active === 'fwd') fwdAction();
     if (code === 'KeyB' && active === 'lorry') { lorry.spread = !lorry.spread; toast(lorry.spread ? `Spridaren på · fyller till ${Math.round(lorry.layer * 100)} cm över vägen` : 'Spridaren av', 1500); }
-    if (code === 'KeyB' && active === 'salt') { saltTruck.plowDown = !saltTruck.plowDown; toast(saltTruck.plowDown ? 'Plogen nere' : 'Plogen uppe', 1100); }
+    if (code === 'KeyU' && active === 'salt') toggleSaltPlow();
+    if (code === 'KeyB' && active === 'salt') {
+      if (!saltTruck.plowAttached) toast('Ingen plog kopplad', 1200);
+      else { saltTruck.plowDown = !saltTruck.plowDown; toast(saltTruck.plowDown ? 'Plogen nere' : 'Plogen uppe', 1100); }
+    }
     if (code === 'KeyR' && active === 'salt') { saltTruck.on = !saltTruck.on; toast(saltTruck.on ? 'Spridaren på' : 'Spridaren av', 1100); }
     if (code === 'KeyB' && active === 'blower') { blower.on = !blower.on; toast(blower.on ? 'Snöslungan på' : 'Snöslungan av', 1100); }
 
@@ -9158,7 +9223,7 @@ function boot(SCN, bootData, opts = {}) {
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   for (const b of document.querySelectorAll('#touch button')) {
-    const k = b.dataset.k, tap = ['KeyC', 'KeyG', 'KeyX', 'KeyB', 'KeyT', 'KeyP', 'KeyH', 'KeyM', 'KeyU', 'Gear'].includes(k);
+    const k = b.dataset.k, tap = ['KeyC', 'KeyG', 'KeyX', 'KeyB', 'KeyT', 'KeyP', 'KeyH', 'KeyM', 'KeyU', 'KeyR', 'Gear'].includes(k);
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); press(k); if (!tap) keys.add(k); try { b.setPointerCapture(e.pointerId); } catch (_) {} });
     const up = () => { b.classList.remove('on'); keys.delete(k); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
@@ -9193,6 +9258,7 @@ function boot(SCN, bootData, opts = {}) {
   if ($stickMode) $stickMode.addEventListener('pointerdown', e => { e.preventDefault(); digMode = !digMode; $stickMode.classList.toggle('on', digMode); toast(digMode ? (FM() ? 'Vänster spak: sväng och räckvidd' : 'Vänster spak: sväng och sticka') : 'Vänster spak: kör', 1200); });
   // what each stick does right now, under its ring
   const $touchB = document.querySelector('#touch [data-k="KeyB"]');
+  const $touchSaltHitch = document.getElementById('touchSaltHitch'), $touchSaltSpread = document.getElementById('touchSaltSpread');
   function stickLabels() {
     if (!$stickLL) return;
     const exc0 = active === 'exc';
@@ -9201,7 +9267,9 @@ function boot(SCN, bootData, opts = {}) {
     if (RURAL && $touchB) $touchB.textContent = active === 'lorry' ? 'SPRIDARE' : Math.hypot(loader.x - RRACK.x, loader.z - (RRACK.z - 4)) < 9 ? 'REDSKAP' : 'KONER';
     if (FOREST && $touchB) $touchB.textContent = FM() ? (active === 'harv' ? 'FÄLL' : 'GRIP') : 'B';
     if (SNOW && $touchB) $touchB.textContent = active === 'salt' ? 'PLOG' : active === 'blower' ? 'SLUNGA' : active === 'loader' ? 'REDSKAP' : 'B';
-    $stickRL.textContent = FM() ? 'Lyft · sväng' : active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? 'Plog vinkel' : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
+    $touchSaltHitch.hidden = $touchSaltSpread.hidden = active !== 'salt';
+    if (active === 'salt') $touchSaltHitch.textContent = saltTruck.plowAttached ? 'LOSSA' : 'KOPPLA';
+    $stickRL.textContent = FM() ? 'Lyft · sväng' : active === 'lorry' ? 'Tippa · lager' : active === 'salt' ? (saltTruck.plowDown ? 'Plog · vinkel' : 'Spridarbredd') : active === 'blower' ? 'Utkast' : active === 'loader' && loader.tool === 'plow' ? 'Arm · vinkel' : active === 'loader' && loader.tool === 'blower' ? 'Arm · utkast' : active === 'loader' && loader.tool === 'forks' ? 'Arm · lutning' : 'Arm · skopa';
   }
   const K = c => keys.has(c) ? 1 : 0;
   const input = () => {
@@ -9264,6 +9332,7 @@ function boot(SCN, bootData, opts = {}) {
         else if (i === 1 && alt) alt.click(); // B: a production day
         else if (i === 1 && bigMapOpen) toggleBigMap(false);
         else if (i === 10) horn(0.5);
+        else if (active === 'salt' && on(5) && (i === 0 || i === 2)) press(i === 0 ? 'KeyU' : 'KeyR');
         else if (ACT[i]) press(ACT[i]);
         else if (i === 12 || i === 13) press('Digit' + clamp(gearOf[active] + (i === 12 ? 1 : -1), 1, 4));
       }
@@ -9310,7 +9379,10 @@ function boot(SCN, bootData, opts = {}) {
     Object.assign(exc, { x: EXC_HOME.x, z: EXC_HOME.z, yaw: EXC_HOME.yaw, v: 0, sw: 0, bA: 0.55, sR: 1.7, bR: 1.4, load: 0 }); exc.y = heightAt(exc.x, exc.z);
     if (blower) Object.assign(blower, { x: BLOWER_HOME.x, z: BLOWER_HOME.z, yaw: BLOWER_HOME.yaw, v: 0, buf: 0 });
     if (lorry) { Object.assign(lorry, { x: LORRY_HOME.x, z: LORRY_HOME.z, yaw: LORRY_HOME.yaw, v: 0, tip: 0, load: 0, spread: false }); lorry.mix.fill(0); }
-    if (saltTruck) { Object.assign(saltTruck, { x: SALT_HOME.x, z: SALT_HOME.z, yaw: SALT_HOME.yaw, v: 0, tank: 1, plowAng: 0.3, plowDown: true }); saltMap.fill(0); salted.clear(); }
+    if (saltTruck) {
+      Object.assign(saltTruck, { x: SALT_HOME.x, z: SALT_HOME.z, yaw: SALT_HOME.yaw, v: 0, tank: 1, plowAttached: false, plowPark: SALT_PLOW_HOME, plowAng: 0.3, plowDown: false });
+      placeSaltPlow(saltTruck); saltMap.fill(0); salted.clear();
+    }
     const sp = trenchPipeSpots(); Object.assign(trench, { state: 'dig', t: 0, from: sp.from, to: sp.to, pct: 0 }); trench.g.position.copy(sp.from);
     if (RURAL) { document.getElementById('dayChoice')?.remove(); clearRuralTraffic(); rurReset(); seedRuralTraffic(); }
     if (FOREST) {
@@ -9455,7 +9527,7 @@ function boot(SCN, bootData, opts = {}) {
     loader: { x: loader.x, z: loader.z, y: loader.y, yaw: loader.yaw, tF: loader.tF, tR: loader.tR, phi: loader.phi, a: loader.a, b: loader.b, load: loader.load, engineOn: loader.engineOn ?? true, lights: loader.lights ?? true, ...(SNOW ? { tool: loader.tool, plowAng: loader.plowAng } : {}) },
     truck: { load: truck.load, loads: truck.loads }, hopper: { load: hopper.load }, trench: trench.state,
     lorry: lorry ? { x: lorry.x, z: lorry.z, yaw: lorry.yaw, load: lorry.load, mix: Array.from(lorry.mix), spread: lorry.spread, layer: lorry.layer, tip: lorry.tip } : null,
-    salt: saltTruck ? { x: saltTruck.x, z: saltTruck.z, yaw: saltTruck.yaw, tank: saltTruck.tank, on: saltTruck.on, width: saltTruck.width, plowAng: saltTruck.plowAng ?? 0.3, plowDown: saltTruck.plowDown ?? true, engineOn: saltTruck.engineOn ?? true, lights: saltTruck.lights ?? true } : null,
+    salt: saltTruck ? { x: saltTruck.x, z: saltTruck.z, yaw: saltTruck.yaw, tank: saltTruck.tank, on: saltTruck.on, width: saltTruck.width, plowAttached: saltTruck.plowAttached, plowPark: { ...saltTruck.plowPark }, plowAng: saltTruck.plowAng, plowDown: saltTruck.plowDown, engineOn: saltTruck.engineOn ?? true, lights: saltTruck.lights ?? true } : null,
 
     blower: blower ? { x: blower.x, z: blower.z, yaw: blower.yaw, on: blower.on, chuteA: blower.chuteA, engineOn: blower.engineOn ?? true, lights: blower.lights ?? true } : null,
     exc: { x: exc.x, z: exc.z, y: exc.y, yaw: exc.yaw, sw: exc.sw, bA: exc.bA, sR: exc.sR, bR: exc.bR, load: exc.load },
@@ -9531,7 +9603,7 @@ function boot(SCN, bootData, opts = {}) {
     // the forestry machines, modelled with the crane straight out (boom and stick level, pointing ahead)
     if (harv) R.harvester = { v: harv, roots: [harv.g], parts: { frame_front: harv.g, frame_rear: harv.rear, crane_column: harv.crane.col, crane_boom: harv.crane.boom, crane_stick: harv.crane.stick, crane_tele: harv.crane.tele, head: harv.crane.tip }, wheels: harv.wheels, keep: [] };
     if (fwd) R.forwarder = { v: fwd, roots: [fwd.g], parts: { frame_front: fwd.g, frame_rear: fwd.rear, crane_column: fwd.crane.col, crane_boom: fwd.crane.boom, crane_stick: fwd.crane.stick, crane_tele: fwd.crane.tele, grapple: fwd.crane.tip }, wheels: fwd.wheels, keep: [] };
-    if (saltTruck) R.salttruck = { v: saltTruck, roots: [saltTruck.g], parts: { body: saltTruck.g, spinner: saltTruck.spinner, salt: saltTruck.saltTop }, wheels: [...saltTruck.front.map(f => f.w), ...saltTruck.rear], keep: [] };
+    if (saltTruck) R.salttruck = { v: saltTruck, roots: [saltTruck.g], parts: { body: saltTruck.g, spinner: saltTruck.spinner, salt: saltTruck.saltTop }, wheels: [...saltTruck.front.map(f => f.w), ...saltTruck.rear], keep: [saltTruck.hitch, saltTruck.mount] };
 
     return R;
   }
@@ -9695,7 +9767,7 @@ function boot(SCN, bootData, opts = {}) {
     }
     else if (FM()) { line = active === 'harv' ? `KRAN ${FM().crane.reach.toFixed(1)} M · ${fst.felled} FÄLLDA` : `LAST ${fwdLoadVol().toFixed(1)} M³ · ${Math.round(bunkFill() * 100)} %`; frac = active === 'fwd' ? bunkFill() : null; }
     else if (active === 'lorry') { line = `FLAK ${lorry.load.toFixed(1)} M³ · SPRIDARE ${lorry.spread ? `+${Math.round(lorry.layer * 100)} CM` : 'AV'}`; frac = lorryFill(); }
-    else if (active === 'salt' && saltTruck) { const deg = Math.round(saltTruck.plowAng * 57.3); line = `PLOG ${saltTruck.plowDown ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : (deg > 0 ? `${deg}° V` : `${-deg}° H`)} · SALT ${saltTruck.on ? 'PÅ' : 'AV'}`; frac = saltTruck.tank; }
+    else if (active === 'salt' && saltTruck) { const deg = Math.round(saltTruck.plowAng * 57.3); const plog = !saltTruck.plowAttached ? 'LÖS' : `${saltTruck.plowDown ? 'NERE' : 'UPPE'} · ${Math.abs(deg) < 3 ? 'RAK' : `${Math.abs(deg)}° ${deg > 0 ? 'V' : 'H'}`}`; line = `PLOG ${plog} · SALT ${saltTruck.on ? 'PÅ' : 'AV'}`; frac = saltTruck.tank; }
 
     else { const cap = active === 'loader' ? (loader.cap || BUCKET_CAP) : EXC_CAP; frac = M0.load / cap; line = `SKOPA ${(M0.load || 0).toFixed(2)} M³`; }
     // Engine / lights status overlay
@@ -9868,7 +9940,11 @@ function boot(SCN, bootData, opts = {}) {
       if (!SNOW) { if (data.lmix) loader.mix.set(data.lmix); if (data.emix) exc.mix.set(data.emix); if (data.plants) data.plants.forEach((q, i) => { if (PLANTS[i]) { PLANTS[i].load = q.load; PLANTS[i].mix.set(q.mix); } }); else if (data.crusher) { crusher.load = data.crusher.load; crusher.mix.set(data.crusher.mix); } if (data.wx) Object.assign(weather, data.wx); }
       if (data.hopper) hopper.load = data.hopper.load || 0;
       if (data.exc) Object.assign(exc, data.exc);
-      if (data.salt && saltTruck) Object.assign(saltTruck, data.salt);
+      if (data.salt && saltTruck) {
+        Object.assign(saltTruck, data.salt);
+        saltTruck.plowDown = saltTruck.plowAttached && saltTruck.plowDown;
+        placeSaltPlow(saltTruck);
+      }
 
       if (data.lorry && lorry) { const { mix, ...rest } = data.lorry; Object.assign(lorry, rest); if (mix) lorry.mix.set(mix); lorry.y = heightAt(lorry.x, lorry.z); }
       if (data.trench && data.trench !== 'dig') { trench.state = data.trench === 'laying' ? 'backfill' : data.trench; trench.g.position.copy(trench.to); }
