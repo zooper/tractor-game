@@ -103,6 +103,30 @@ namespace Backlot
                 Log($"forwarder load {F.load.Count} logs, {G.FLOGS.FindAll(L => L.state == 0).Count} on the ground");
                 yield return Shot("forwarder");
             }
+            if (name == "rural")
+            {
+                yield return Shot("rural_morning");
+                Hud.I.Default();
+                Log($"day {G.rur.day}, jobs {G.rur.jobs.Count}: {string.Join("; ", G.rur.jobs.ConvertAll(j => $"{j.kind} {j.road} {j.pay} kr, defect {j.d0:F2}"))}");
+                var J = G.rur.jobs.Count > 0 ? G.rur.jobs[0] : null;
+                if (J != null)
+                {
+                    var L = G.loader;
+                    for (int c = 0; c < 2; c++)
+                    {
+                        var s = Game.TestConeSpot(J, c); L.tF = L.tR = L.yaw = Mathf.Atan2(J.ux, J.uz); L.x = s.x - Mathf.Sin(L.yaw) * 2; L.z = s.y - Mathf.Cos(L.yaw) * 2; L.y = G.heightAt(L.x, L.z);
+                        G.TestCone(); yield return null;
+                    }
+                    G.camOff = 0.4f; G.camDist = 18; G.camPitch = 0.6f; yield return new WaitForSeconds(1); yield return Shot("rural_cones");
+                    foreach (var k in J.cells) { if (G.h[k] < G.orig[k]) G.h[k] = G.orig[k]; G.dirtyCell(k); } // the repair, done by hand here
+                    yield return new WaitForSeconds(1.2f);
+                    Log($"job state {J.state}, progress {J.prog:F2}");
+                    float e0 = G.rur.earned;
+                    for (int c = 0; c < 2; c++) { var s = Game.TestConeSpot(J, c); L.x = s.x - Mathf.Sin(L.yaw) * 2; L.z = s.y - Mathf.Cos(L.yaw) * 2; G.TestCone(); yield return null; }
+                    Log($"earned {G.rur.earned - e0} kr, jobs left {G.rur.jobs.Count}");
+                }
+                G.camOff = 2.4f; G.camDist = 26; G.camPitch = 0.5f; G.loader.x = 50; G.loader.z = -20; yield return new WaitForSeconds(1.2f); yield return Shot("rural_hall");
+            }
             if (name == "save")
             {
                 Hud.I.Default();

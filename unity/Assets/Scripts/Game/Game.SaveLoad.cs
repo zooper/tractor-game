@@ -18,6 +18,8 @@ namespace Backlot
                 foreach (var it in pitItems) if (it.state == "ground") { var s = it.t.localScale; c.items.Add(new ItemSave { kind = it.kind, x = it.x, z = it.z, y = it.t.position.y, sx = s.x, sy = s.y, sz = s.z, yaw = it.t.eulerAngles.y * Mathf.Deg2Rad }); }
                 foreach (var kv in tools) if (kv.Value.parked.HasValue) c.tools.Add(new ToolSave { key = kv.Key, x = kv.Value.parked.Value.x, z = kv.Value.parked.Value.y, yaw = kv.Value.parked.Value.z });
             }
+            if (RURAL) c.rur = new RurSave { day = rur.day, nextId = rur.nextId, doneAll = rur.doneAll, seasonSeen = rur.seasonSeen, earned = rur.earned, choose = rur.choose, wx = rur.wx, wet = rur.wet,
+                jobs = rur.jobs.Select(J => new JobSave { id = J.id, holes = J.holes, day = J.day, kind = J.kind, road = J.road, state = J.state, len = J.len, x = J.x, z = J.z, ux = J.ux, uz = J.uz, hw = J.hw, openWork = J.openWork, d0 = J.d0, prog = J.prog, pay = J.pay, c0 = J.conesOut[0], c1 = J.conesOut[1] }).ToList() };
             if (FOREST)
             {
                 c.fAlive = ft.alive; c.fMark = ft.mark; c.fNextId = fst.nextId; c.fFelled = fst.felled; c.fEarned = fst.earned; c.fDelivered = fst.delivered; c.trakts = fst.trakts;
@@ -26,6 +28,18 @@ namespace Backlot
                 c.harvS = new[] { harv.x, harv.z, harv.yaw, harv.phi }; c.fwdS = new[] { fwd.x, fwd.z, fwd.yaw, fwd.phi };
             }
             return c;
+        }
+        [System.Serializable] public class RurSave { public int day, nextId, doneAll, seasonSeen; public float earned, wet; public bool choose; public string wx; public System.Collections.Generic.List<JobSave> jobs; }
+        void RestoreRural(SaveCore c)
+        {
+            var d = c.rur; rur.day = d.day; rur.nextId = d.nextId; rur.doneAll = d.doneAll; rur.seasonSeen = d.seasonSeen; rur.earned = d.earned; rur.wx = d.wx ?? "cloudy"; rur.wet = d.wet; rur.choose = true;
+            foreach (var s in d.jobs)
+            {
+                var J = new Job { id = s.id, holes = s.holes, day = s.day, kind = s.kind, road = s.road, state = s.state, len = s.len, x = s.x, z = s.z, ux = s.ux, uz = s.uz, hw = s.hw, openWork = s.openWork, d0 = s.d0, prog = s.prog, pay = s.pay };
+                J.cells = jobCells(J); rur.jobs.Add(J); jobVisuals(J);
+                if (s.c0) { J.conesOut[0] = true; placeCones(J, 0); } if (s.c1) { J.conesOut[1] = true; placeCones(J, 1); }
+            }
+            rebuildJobMask(); applySeason();
         }
         void RestoreForest(SaveCore c)
         {

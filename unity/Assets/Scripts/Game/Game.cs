@@ -33,22 +33,26 @@ namespace Backlot
             // the gravel pit: 130 m square on a 0.25 m grid (the web version's desktop grid is 520);
             // Skogsskiftet: 400 m on a 0.5 m grid
             if (FOREST) { AllocGrid(800, 400, 0.62f); genForest(); layoutForest(); active = "harv"; }
+            else if (RURAL) { AllocGrid(1100, 550, 0.62f); genRural(); }
             else { AllocGrid(520, 130, 0.62f); genPit(); }
             var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
             if (S != null && S.core.N == N) RestoreGround(S); else S = null;
-            await Models.LoadAll(FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
+            await Models.LoadAll(RURAL ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
             BuildEnv();
             BuildTerrain();
             BuildTufts();
             BuildClumps();
             BuildPitScene();
             if (FOREST) buildForest();
+            if (RURAL) buildRural();
             if (FOREST) { BuildLoader(58, 126, Mathf.PI, 0.05f); BuildExcavator(34, 127, Mathf.PI / 2); }
+            else if (RURAL) { BuildLoader(50, -31, 0, 0.05f); BuildExcavator(58.5f, -36, Mathf.PI); }
             else { BuildLoader(-8, 28, Mathf.PI, 0.05f); BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z); }
             if (PIT) SetupPitTools();
             BuildCamera();
             AddHeadlight(loader.g, 0, 2.95f, 0.25f, 16); AddHeadlight(exc.house, 0.68f, 2.44f, 0.95f, 16);
             if (FOREST) foreach (var M in new[] { harv, fwd }) { var c = FMDEF[M.kind].cab; AddHeadlight(M.g, 0, c[5] - 0.1f, c[2] + 0.1f, 20); }
+            if (RURAL) { if (S != null && S.core.rur != null) RestoreRural(S.core); else rurNewDay(); }
             if (S != null) RestoreState(S);
             Sfx.Init(this);
             Settings.Apply();
@@ -64,7 +68,7 @@ namespace Backlot
             Keys();
             Tick(dt);
             UpdateTerrain();
-            if (FOREST) DrawForest();
+            if (FOREST || RURAL) DrawForest();
             if (time - lastSaveT > 45) { lastSaveT = time; Save.Write(this); }
             tufts?.Flush();
             UpdateCamera(dt);
@@ -104,6 +108,7 @@ namespace Backlot
                 if (FOREST) { updateForestMachine(harv, default, dt, false); updateForestMachine(fwd, default, dt, false); }
             }
             if (FOREST) updateForest(dt);
+            if (RURAL) updateRural(dt);
             if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt); }
             UpdateClumps(dt);
             var P = Me();
@@ -142,6 +147,7 @@ namespace Backlot
             foreach (var t in trees) if ((t.x - px) * (t.x - px) + (t.y - pz) * (t.y - pz) < (t.z + r) * (t.z + r)) return true;
             if (PIT && pitHit(px, pz, r)) return true;
             if (FOREST && forestHit(px, pz, r)) return true;
+            if (RURAL && ruralHit(px, pz, r)) return true;
             if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (self != Mc.kind) foreach (var p in fmPts(Mc, Mc.x, Mc.z, Mc.yaw, Mc.phi)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.3f) * (r + 1.3f)) return true;
             if (PIT) foreach (var V in fleet) { var l = vLocal(V, px, pz); var C = V.body.col; if (Mathf.Abs(l.x) < C.hw + r && Mathf.Abs(l.y - C.cz) < C.hl + r) return true; }
             if (PIT && itemHit(px, pz, r)) return true;

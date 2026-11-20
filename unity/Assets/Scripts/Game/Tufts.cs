@@ -63,6 +63,8 @@ namespace Backlot
             }
         }
 
+        bool shown = true;
+        public void SetTint(Color c, bool visible) { mat.SetColor("_BaseColor", c.linear); shown = visible; }
         public void Hide(int k)
         {
             if (k < 0 || k >= head.Length) return;
@@ -71,6 +73,7 @@ namespace Backlot
         }
         public void Flush()
         {
+            if (!shown) return;
             for (int s = 0; s < boxes.Length; s++)
             {
                 int n = Mathf.Min(1023, count - s * 1023);
@@ -85,6 +88,6 @@ namespace Backlot
     public partial class Game
     {
         public Tufts tufts;
-        void BuildTufts() { tufts = new Tufts(this, FOREST ? 14000 : 9000, FOREST ? new Color(0.5f, 0.88f, 0.38f) : new Color(0.62f, 0.62f, 0.62f)); }
+        void BuildTufts() { tufts = new Tufts(this, FOREST ? 14000 : RURAL ? 45000 : 9000, FOREST || RURAL ? new Color(0.5f, 0.88f, 0.38f) : new Color(0.62f, 0.62f, 0.62f)); }
     }
 }

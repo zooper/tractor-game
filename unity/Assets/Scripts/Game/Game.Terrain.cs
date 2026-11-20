@@ -97,9 +97,20 @@ namespace Backlot
             {
                 float stone = hash(k, 91.7f, 23421.631f), v = 1 + 0.1f * sp + 0.05f * (n - 0.5f);
                 r = 0.6f * v; g = 0.53f * v; b = 0.42f * v;
-                if (kd == 3) { r *= 0.96f; g *= 0.95f; b *= 0.94f; }
+                float t = kd == 1 && rAcross != null && rAcross[k] != 127 ? Mathf.Abs(rAcross[k]) / 100f : -1;
+                if (t >= 0)
+                {
+                    // a grusväg: two packed, paler wheel tracks, looser browner gravel at the edges and down the middle
+                    float track = Mathf.Max(0, 1 - Mathf.Abs(t - 0.48f) / 0.17f), mid = Mathf.Max(0, 1 - t / 0.16f), edge = clamp((t - 0.78f) / 0.22f, 0, 1);
+                    r = lerp(r, 0.66f * v, 0.6f * track); g = lerp(g, 0.6f * v, 0.6f * track); b = lerp(b, 0.5f * v, 0.6f * track);
+                    float loose = Mathf.Max(edge, mid * 0.7f); r = lerp(r, 0.5f * v, loose); g = lerp(g, 0.42f * v, loose); b = lerp(b, 0.31f * v, loose);
+                    if (rNarrow[k] != 0 && !Winter) { float gr = mid * (0.35f + 0.3f * n); r = lerp(r, S[0] * 0.85f, gr); g = lerp(g, S[1] * 0.85f, gr); b = lerp(b, S[2] * 0.85f, gr); }
+                }
+                else if (kd == 3) { r *= 0.96f; g *= 0.95f; b *= 0.94f; }
                 if (stone > 0.86f) { float d = stone > 0.95f ? 1.18f : 0.78f; r *= d; g *= d; b *= d; }
+                if (Winter) { r = lerp(r, 0.8f, 0.25f); g = lerp(g, 0.8f, 0.25f); b = lerp(b, 0.82f, 0.25f); } // frost on the gravel
             }
+            else if (kd == 2 && Winter) { r = 0.88f + 0.04f * n; g = 0.9f + 0.04f * n; b = 0.94f + 0.03f * n; }
             else if (kd == 2) { r = lerp(0.3f, 0.42f, n) * (1 + 0.1f * sp); g = lerp(0.34f, 0.33f, n) * (1 + 0.1f * sp); b = lerp(0.18f, 0.22f, n); }
             else { float v = 0.86f + 0.24f * n + 0.06f * sp; r = S[0] * v; g = S[1] * v; b = S[2] * v; }
             int mm = mat[k]; float dep = h[k] - hMin[k];
@@ -109,9 +120,19 @@ namespace Backlot
             {
                 float t = clamp((low - 0.03f) / 0.08f, 0, 1);
                 r = lerp(r, 0.38f, 0.6f * t); g = lerp(g, 0.32f, 0.6f * t); b = lerp(b, 0.25f, 0.6f * t);
+                if (RURAL && rur.wet > 0.3f && low > 0.06f && !Winter) { float w = clamp((rur.wet - 0.3f) * 2, 0, 1) * clamp((low - 0.06f) / 0.05f, 0, 1); r = lerp(r, 0.32f, w); g = lerp(g, 0.38f, w); b = lerp(b, 0.42f, w); }
+            }
+            // G: the jobs' high and low spots, red too low, blue too high, green right
+            if (gradeView && jobMask != null && jobMask[k] != 0)
+            {
+                float d = h[k] - orig[k];
+                if (d < -0.03f) { r = lerp(r, 0.9f, 0.55f); g = lerp(g, 0.25f, 0.55f); b = lerp(b, 0.2f, 0.55f); }
+                else if (d > 0.05f) { r = lerp(r, 0.25f, 0.55f); g = lerp(g, 0.45f, 0.55f); b = lerp(b, 0.95f, 0.55f); }
+                else { r = lerp(r, 0.4f, 0.45f); g = lerp(g, 0.8f, 0.45f); b = lerp(b, 0.35f, 0.45f); }
             }
         }
         public float[] SEASON_GRASS = { 0.42f, 0.58f, 0.25f };
+        bool Winter => RURAL && seasonIx(rur.day) == 3;
 
         // the gravel pit's ground: packed yard gravel or the road, then whatever material lies on top
         void ShadeGround(int k, int i, int j, float n, Vector3 nrm, out float r, out float g, out float b)

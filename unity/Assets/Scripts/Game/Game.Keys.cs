@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using static Backlot.U;
 using UnityEngine.InputSystem;
@@ -19,6 +20,7 @@ namespace Backlot
             if (kb.xKey.wasPressedThisFrame) SwitchMachine();
             if (kb.bKey.wasPressedThisFrame && active == "loader" && PIT) toolAction();
             if (kb.bKey.wasPressedThisFrame && active == "harv") harvAction();
+            if (kb.bKey.wasPressedThisFrame && active == "loader" && RURAL) coneAction();
             if (kb.bKey.wasPressedThisFrame && active == "fwd") fwdAction();
             if (kb.hKey.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
             if (kb.pKey.wasPressedThisFrame) Hud.I.bigMapOpen = !Hud.I.bigMapOpen;
@@ -29,6 +31,7 @@ namespace Backlot
                 if (p.rightStickButton.wasPressedThisFrame) camMode = camMode == "chase" ? "cab" : "chase";
                 if (p.buttonNorth.wasPressedThisFrame) SwitchMachine();
                 if (p.buttonSouth.wasPressedThisFrame && active == "loader" && PIT && !Hud.I.Blocking) toolAction();
+                if (p.buttonSouth.wasPressedThisFrame && !Hud.I.Blocking && RURAL && active == "loader") coneAction();
                 if (p.buttonSouth.wasPressedThisFrame && !Hud.I.Blocking) { if (active == "harv") harvAction(); else if (active == "fwd") fwdAction(); }
                 if (p.buttonWest.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
                 if (p.dpad.up.wasPressedThisFrame) gearOf[active] = Mathf.Min(4, gearOf[active] + 1);
@@ -70,6 +73,20 @@ namespace Backlot
             }
             else { H.SetMachine("Grävmaskin"); H.SetFill("Skopan", $"{exc.load:0.00} m³ · {tonnesOf(exc.mix):0.0} t", exc.load / EXC_CAP); }
             H.SetGear(gearOf[active]);
+            if (RURAL)
+            {
+                var J = nearestJob(); var S = season();
+                H.SetStats(new[] { ("Granbacka", $"Dag {rur.day} · {S.n} {dayInSeason()}/{SEASON_DAYS} · {WXN[rur.wx]}"), ("Jobb", J != null ? $"{jobName(J)} · {Mathf.RoundToInt(J.prog * 100)} % · {jobNext(J)}" : "inga"), ("Klara", rur.doneAll.ToString()), ("Intjänat", kr(rur.earned)) });
+                if (hudFrame % 30 == 0)
+                {
+                    var rows = new List<(string, string, float, string)>();
+                    foreach (var j in rur.jobs.OrderBy(j => hypot(j.x - loader.x, j.z - loader.z))) rows.Add((jobName(j), "", j.prog, $"{kr(j.pay)} · {hypot(j.x - loader.x, j.z - loader.z):0} m"));
+                    H.Stock(rows, "Jobb");
+                }
+                foreach (var j in rur.jobs) H.Tag(j, $"{jobName(j)} · {Mathf.RoundToInt(j.prog * 100)} %", new Vector3(j.x, heightAt(j.x, j.z) + 3, j.z), cam, true);
+                foreach (var j in taggedJobs) if (!rur.jobs.Contains(j)) H.Untag(j);
+                taggedJobs.Clear(); taggedJobs.AddRange(rur.jobs);
+            }
             if (FOREST)
             {
                 var Tk = traktOf(Me().x, Me().z);
@@ -96,5 +113,6 @@ namespace Backlot
             }
         }
         readonly List<Veh> tagged = new List<Veh>();
+        readonly List<Job> taggedJobs = new List<Job>();
     }
 }

@@ -146,6 +146,16 @@ namespace Backlot
                     var bb = new Bounds((Vector3)b.M[0].GetColumn(3), Vector3.one); foreach (var m in b.M) bb.Encapsulate((Vector3)m.GetColumn(3)); bb.Expand(new Vector3(8, 50, 8)); b.box = bb; treeBatches.Add(b);
                 }
         }
+        // instanced things that never move (Granbacka's trees), in batches of 1023 with a colour each
+        void AddInstanced(Mesh mesh, Material mat, List<Matrix4x4> M, List<Color> C)
+        {
+            for (int s0 = 0; s0 < M.Count; s0 += 1023)
+            {
+                int n = Mathf.Min(1023, M.Count - s0); var b = new TreeBatch { mesh = mesh, mat = mat, M = M.GetRange(s0, n).ToArray(), C = C.GetRange(s0, n).Select(c => (Vector4)c.linear).ToArray(), n = n };
+                var bb = new Bounds((Vector3)b.M[0].GetColumn(3), Vector3.one); foreach (var m in b.M) bb.Encapsulate((Vector3)m.GetColumn(3)); bb.Expand(new Vector3(8, 20, 8)); b.box = bb; treeBatches.Add(b);
+            }
+        }
+        Material InstMat(int hex, float rough) { var m = Mats.New(Hex(hex), rough); m.EnableKeyword("_INSTCOLOR"); m.enableInstancing = true; return m; }
         void SetTree(int i)
         {
             var P = tileParts[ft.tile[i]];
@@ -177,6 +187,7 @@ namespace Backlot
                     Graphics.RenderMeshInstanced(new RenderParams(b.mat) { worldBounds = b.box, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = b.mpb[c] }, b.mesh, 0, b.M, n, s);
                 }
             }
+            if (!FOREST) return;
             DrawList(stumpMesh, stumpMat, stumps, false); DrawList(ringMesh, ringMat, rings, false);
             DrawLogs();
         }

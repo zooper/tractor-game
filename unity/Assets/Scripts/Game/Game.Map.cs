@@ -42,6 +42,7 @@ namespace Backlot
         {
             markers.Clear();
             var me = Me();
+            if (RURAL) foreach (var J in rur.jobs) markers.Add(new Marker { x = J.x, z = J.z, col = Hex(0xff7a1a), size = 9, label = J.road });
             if (PIT) foreach (var V in fleet) markers.Add(new Marker { x = V.x, z = V.z, col = Hex(0xffd04a), size = 7 });
             if (FOREST)
             {

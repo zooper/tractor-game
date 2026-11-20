@@ -10,7 +10,7 @@ namespace Backlot
     {
         public static readonly (string id, string name, string desc, bool ready)[] MAPS = {
             ("dirt", "Grustaget", "Björkåsens grustag. Lasta kundernas bilar med rätt grus, mata krossen och sorteringsverket, gaffla stenblock och storsäckar.", true),
-            ("rural", "Granbacka", "Grusvägar på landet: laga potthål och spår, ploga och sanda efter säsong.", false),
+            ("rural", "Granbacka", "Grusvägar på landet: laga potthål och hjulspår åt kommunen, med koner, vägrus och årstider.", true),
             ("forest", "Skogsskiftet", "Skogsbruk med skördare och skotare. Fäll och kapa i trakterna, skota virket till avlägget.", true),
             ("village", "Kvarnby", "Snöröjning i en liten by: gator, trottoarer och isbanan, med saltbil och snöslunga.", false),
             ("snow", "Paulus Hook", "Snöstorm i Jersey City: ploga gatorna innan rusningen, salta och lasta bort snön.", false),
