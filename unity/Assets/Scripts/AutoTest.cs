@@ -152,6 +152,31 @@ namespace Backlot
                 yield return Hold(new Inp { fwd = 1 }, 5); G.camOff = 2.3f; G.camPitch = 0.45f; G.camDist = 16; yield return new WaitForSeconds(2);
                 Log($"salt truck: load {S.load:F2} t, cleared {G.streetsCleared():P1}"); yield return Shot("salt");
             }
+            if (name == "winter-art")
+            {
+                if (!G.SNOW) { Log("FAIL: requires a snow map"); Application.Quit(1); yield break; }
+                Hud.I.Default(); G.shift.started = true;
+                var L = G.loader;
+                if (G.VILLAGE)
+                {
+                    yield return new WaitForSeconds(1.0f);
+                    if (!G.TestDepotAndBoards()) { Log("FAIL: depot doors or rink board collision"); Application.Quit(1); yield break; }
+                    yield return Hold(new Inp { fwd = 1 }, 6f);
+                    if (L.x >= 144) { Log("FAIL: loader could not leave depot"); Application.Quit(1); yield break; }
+                    Log("passed depot exit and rink board checks");
+                    G.camOff = 1.58f; G.camPitch = .30f; G.camDist = 16;
+                    yield return new WaitForSeconds(1.3f); yield return Shot("depot");
+                }
+                Vector3[] views = G.VILLAGE ? new[] { new Vector3(9,-2,1.25f), new Vector3(100,79,-Mathf.PI/2), new Vector3(-102,-129,-Mathf.PI/2) }
+                    : new[] { new Vector3(48,-122,1.6f), new Vector3(-123,-43,1.4f), new Vector3(79,120,0) };
+                for (int i = 0; i < views.Length; i++)
+                {
+                    var a = views[i]; L.x = a.x; L.z = a.y; L.tF = L.tR = L.yaw = a.z; L.phi = L.v = 0;
+                    G.camOff = i == 0 ? .15f : .48f; G.camPitch = .22f; G.camDist = 12;
+                    yield return new WaitForSeconds(2.4f); yield return Shot($"town_{i}");
+                    Log($"town view {i}: {1f / Time.smoothDeltaTime:F0} fps");
+                }
+            }
             if (name == "save")
             {
                 Hud.I.Default();

@@ -52,9 +52,15 @@ namespace Backlot
         // recompute the changed cells (plus a margin for the normals and the occlusion) and refresh their chunks
         void UpdateTerrain()
         {
-            if (di1 < di0 || dj1 < dj0) return;
-            int i0 = Mathf.Max(0, di0 - 2), i1 = Mathf.Min(N, di1 + 2), j0 = Mathf.Max(0, dj0 - 2), j1 = Mathf.Min(N, dj1 + 2);
+            if (di1 >= di0 && dj1 >= dj0) RefreshTerrain(di0, di1, dj0, dj1);
             di0 = dj0 = int.MaxValue; di1 = dj1 = -1;
+            if (SNOW) RefreshSnowfallRows();
+        }
+
+        void RefreshTerrain(int i0, int i1, int j0, int j1)
+        {
+            i0 = Mathf.Max(0, i0 - 2); i1 = Mathf.Min(N, i1 + 2);
+            j0 = Mathf.Max(0, j0 - 2); j1 = Mathf.Min(N, j1 + 2);
             for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) ShadeVertex(i, j);
             int c0 = Mathf.Max(0, (i0 - 1) / CH), c1 = Mathf.Min(chunksX - 1, i1 / CH), r0 = Mathf.Max(0, (j0 - 1) / CH), r1 = Mathf.Min(chunksX - 1, j1 / CH);
             for (int cj = r0; cj <= r1; cj++) for (int ci = c0; ci <= c1; ci++)

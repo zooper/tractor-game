@@ -18,6 +18,7 @@ namespace Backlot
 
         void BuildCamera()
         {
+            if (VILLAGE) { camOff = 1.73f; camDist = 12; }
             var go = new GameObject("Camera"); go.transform.SetParent(transform, false); go.tag = "MainCamera";
             cam = go.AddComponent<Camera>();
             cam.fieldOfView = 50; cam.nearClipPlane = 0.1f; cam.farClipPlane = 700;
@@ -71,6 +72,7 @@ namespace Backlot
                 float y = followYaw + lookYaw + lookKey, p = (F != null ? -0.18f : isL ? -0.22f : -0.3f) + lookPitch;
                 target = pos + new Vector3(Mathf.Sin(y) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Cos(y) * Mathf.Cos(p));
             }
+            if (VILLAGE) UpdateDepotRoof(pos, new Vector3(P.x, P.y + 1.5f, P.z));
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(target - pos, Vector3.up);
             if (loader.cabInterior) loader.cabInterior.gameObject.SetActive(camMode == "cab" && isL);

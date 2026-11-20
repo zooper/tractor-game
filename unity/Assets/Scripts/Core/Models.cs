@@ -37,6 +37,9 @@ namespace Backlot
             {
                 if (loaded.ContainsKey(n)) continue;
                 var path = Path.Combine(Dir, n + ".glb");
+#if UNITY_EDITOR
+                if (n.EndsWith("_town")) path = Path.Combine(Application.dataPath, "../EnvironmentModels", n + ".glb");
+#endif
                 if (!File.Exists(path)) { Debug.Log($"Models: {n}.glb not found"); continue; }
                 var gltf = new GltfImport(materialGenerator: new GameMaterials());
                 bool ok = await gltf.Load(File.ReadAllBytes(path), new System.Uri(path));
@@ -108,7 +111,7 @@ namespace Backlot
                 var pbr = gm.PbrMetallicRoughness;
                 var baseCol = pbr != null ? pbr.BaseColor : Color.white;
                 var m = new Material(Shader.Find("Backlot/VertexLit")) { name = gm.name };
-                m.SetColor("_BaseColor", baseCol); m.SetFloat("_UseVertexColor", 0);
+                m.SetColor("_BaseColor", baseCol); m.SetFloat("_UseVertexColor", gm.name == "Winter site" || (gm.name ?? "").StartsWith("Winter site.") ? 1 : 0);
                 if (pbr != null && pbr.BaseColorTexture != null && pbr.BaseColorTexture.index >= 0) { var tex = gltf.GetTexture(pbr.BaseColorTexture.index); if (tex) m.SetTexture("_BaseMap", tex); }
                 m.SetFloat("_Roughness", pbr != null ? Mathf.Clamp01(pbr.roughnessFactor) : 0.8f); m.SetFloat("_Metallic", pbr != null ? Mathf.Clamp01(pbr.metallicFactor) : 0);
                 var name = (gm.name ?? "").ToLowerInvariant();

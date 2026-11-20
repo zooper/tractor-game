@@ -28,7 +28,11 @@ namespace Backlot
 
     public static class Save
     {
-        public static string PathFor(string scn) => Path.Combine(Application.persistentDataPath, $"save_{scn}.bin");
+        public static string PathFor(string scn)
+        {
+            string dir = Boot.Arg("-save-dir", Application.persistentDataPath);
+            return Path.Combine(dir, $"save_{scn}.bin");
+        }
         public static bool Exists(string scn) => File.Exists(PathFor(scn));
         public static void Delete(string scn) { if (Exists(scn)) File.Delete(PathFor(scn)); }
 
@@ -38,7 +42,9 @@ namespace Backlot
             try
             {
                 var c = G.MakeCore();
-                using var fs = File.Create(PathFor(G.SCN));
+                string path = PathFor(G.SCN);
+                Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
+                using var fs = File.Create(path);
                 using var gz = new GZipStream(fs, System.IO.Compression.CompressionLevel.Fastest);
                 using var w = new BinaryWriter(gz);
                 var json = JsonUtility.ToJson(new Wrap { core = c, plantMixFlat = Flat(c.plantMix), gearKeys = new List<string>(c.gears.Keys), gearVals = new List<int>(c.gears.Values) });

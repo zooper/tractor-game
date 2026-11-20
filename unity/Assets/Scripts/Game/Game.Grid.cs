@@ -125,6 +125,7 @@ namespace Backlot
         // pushing material from (sx, sz) toward (tx, tz); a target inside a building drops it where it was
         public void pushTo(float sx, float sz, float tx, float tz, float vol, int m)
         {
+            if (SNOW && CrossesRinkBoard(sx, sz, tx, tz)) { depositAt(sx, sz, vol, m); return; }
             if (SNOW) { int k = clamp(Mathf.RoundToInt((tz + HALF) / CS), 3, N - 3) * ROW + clamp(Mathf.RoundToInt((tx + HALF) / CS), 3, N - 3); if (kind[k] == 7) { depositAt(sx, sz, vol, m); return; } }
             depositAt(tx, tz, vol, m);
         }

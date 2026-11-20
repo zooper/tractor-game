@@ -110,7 +110,8 @@ public static class Setup
         var src = Path.GetFullPath(Path.Combine(Application.dataPath, "../../assets/models"));
         var dst = Path.Combine(Application.dataPath, "StreamingAssets/models");
         Directory.CreateDirectory(dst);
-        foreach (var f in Directory.GetFiles(src, "*.glb")) File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
+        foreach (var directory in new[] { src, Path.Combine(Application.dataPath, "../EnvironmentModels") })
+            foreach (var f in Directory.GetFiles(directory, "*.glb")) File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
         AssetDatabase.Refresh();
     }
 

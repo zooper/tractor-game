@@ -21,6 +21,7 @@ namespace Backlot
         {
             var path = Path.Combine(Application.streamingAssetsPath, "data", VILLAGE ? "kvarnby.json" : "paulus_hook.json");
             var root = Json.O(Json.Parse(File.ReadAllText(path)));
+            snowData = root;
             snowMap = Json.O(Json.Get(root, "map"));
             var water = Json.O(Json.Get(root, "water"));
             waterNear = new List<List<float[]>>();
@@ -77,13 +78,14 @@ namespace Backlot
                     for (int i = Mathf.Max(0, Mathf.FloorToInt((x0 + HALF) / CS)); i <= Mathf.Min(N, Mathf.CeilToInt((x1 + HALF) / CS)); i++)
                         if (inPolyXZ(wx(i), wz(j), p)) { int k = idx(i, j); if (depot) { kind[k] = 1; gnd[k] = 0; markS[k] = 8; } else { kind[k] = 7; gnd[k] = 0.15f; } }
             }
+            if (VILLAGE) VillageGround();
             var rc = new List<int>(); for (int k = 0; k < NV; k++) if (kind[k] == 1 && offRoad[k] == 0 && markS[k] != 8) rc.Add(k); roadCells = rc.ToArray();
             // snow: about 30 cm, drifted against the walls
             for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++)
                 {
                     int k = idx(i, j); float x = wx(i), z = wz(j);
                     nz[k] = (Mathf.Sin(x * 1.7f + z * 0.9f) * 0.5f + Mathf.Sin(x * 0.4f - z * 1.3f) * 0.3f + rnd() * 0.4f + 0.4f) / 1.6f;
-                    float snow = kind[k] == 8 || markS[k] == 8 ? 0 : 0.3f + 0.05f * Mathf.Sin(x * 0.11f + 1) * Mathf.Cos(z * 0.13f) + 0.03f * rnd();
+                    float snow = kind[k] == 8 || markS[k] >= 8 ? 0 : 0.3f + 0.05f * Mathf.Sin(x * 0.11f + 1) * Mathf.Cos(z * 0.13f) + 0.03f * rnd();
                     if (kind[k] != 7 && kind[k] != 8) { int near = 0; foreach (var o in new[] { 3, -3, 3 * ROW, -3 * ROW, 2, -2, 2 * ROW, -2 * ROW }) { int n = k + o; if (n >= 0 && n < NV && kind[n] == 7) near++; } snow += Mathf.Min(0.25f, near * 0.06f); }
                     h[k] = gnd[k] + snow;
                 }
@@ -96,10 +98,12 @@ namespace Backlot
             int kd = kind[k]; float depth = h[k] - gnd[k];
             if (kd == 8) { r = 0.17f; g = 0.22f; b = 0.26f; }
             else if (kd == 1) { if (markS[k] == 8) { r = 0.40f + 0.035f * n; g = 0.41f + 0.035f * n; b = 0.42f + 0.035f * n; } else { r = 0.22f + 0.04f * n; g = 0.23f + 0.04f * n; b = 0.25f + 0.04f * n; } }
+            else if (markS[k] == 7) { r = 0.68f; g = 0.80f; b = 0.88f; }
             else if (kd == 5) { r = 0.6f + 0.05f * n; g = 0.6f + 0.05f * n; b = 0.58f + 0.05f * n; }
             else { float v = 0.84f + 0.14f * n; r = 0.69f * v; g = 0.62f * v; b = 0.42f * v; }
             float cover = kd == 8 ? 0 : clamp(depth / 0.07f, 0, 1), worked = dist[k];
             float sr = lerp(0.95f, 0.83f, worked) - 0.03f * n, sg = lerp(0.97f, 0.85f, worked) - 0.03f * n, sb = lerp(1.0f, 0.9f, worked) - 0.02f * n;
+            if (kd == 1) { sr *= .938f; sg *= .951f; sb *= .96f; } // packed-looking road surface reads under fresh snow
             r = lerp(r, sr, cover); g = lerp(g, sg, cover); b = lerp(b, sb, cover);
             if (depth > 0.01f && depth < 0.07f && kd == 1) { r *= 0.85f; g *= 0.86f; b *= 0.9f; } // slush film
             if (saltMap != null && saltMap[k] > 0.02f) { float sa = Mathf.Min(1, saltMap[k] * 2); if (depth < 0.07f && kd < 7) { r *= 1 - 0.28f * sa; g *= 1 - 0.25f * sa; b *= 1 - 0.18f * sa; } else { r = lerp(r, 0.74f, 0.4f * sa); g = lerp(g, 0.73f, 0.4f * sa); b = lerp(b, 0.72f, 0.4f * sa); } }
@@ -143,7 +147,9 @@ namespace Backlot
                     if (!clipped) break;
                 }
             }
-            foreach (var bo in Json.A(Json.Get(snowMap, "buildings")))
+            var town = Models.Instance(SnowTownModel);
+            if (town) SetupTown(town);
+            else foreach (var bo in Json.A(Json.Get(snowMap, "buildings")))
             {
                 var b = Json.O(bo); var p = Json.Floats(Json.Get(b, "p")); string st = Json.S(Json.Get(b, "st")); float hgt = Json.F(Json.Get(b, "h"), 10);
                 int col = st != null && STYLE_COL.TryGetValue(st, out var c) ? c : new[] { 0x8d8780, 0x9c958b, 0x7d7a76, 0xa39a8e, 0x6f6a66 }[Mathf.Abs((Json.S(Json.Get(b, "n")) ?? "").GetHashCode()) % 5];
@@ -151,12 +157,12 @@ namespace Backlot
                 Extrude(p, 0.1f, hgt, col);
                 AddBuildingBox(p);
             }
-            foreach (var po in Json.A(Json.Get(snowMap, "parts")) ?? new List<object>())
+            if (!town) foreach (var po in Json.A(Json.Get(snowMap, "parts")) ?? new List<object>())
             {
                 var b = Json.O(po); var p = Json.Floats(Json.Get(b, "p")); Extrude(p, Json.F(Json.Get(b, "b")), Json.F(Json.Get(b, "h"), 20), 0x7d848c);
             }
             foreach (var kv in walls) kv.Value.Obj(Mats.Std(kv.Key, 0.85f), world, "walls");
-            roofs.Obj(roofSnow, world, "roofs");
+            if (!town) roofs.Obj(roofSnow, world, "roofs");
             // the river and the land beyond the mapped square
             var rv = new MB(); rv.Ground(1400, 1400); rv.Obj(Mats.Std(VILLAGE ? 0x4c5d66 : 0x5d6b76, VILLAGE ? 0.35f : 0.85f), world, "river").transform.position = new Vector3(0, -0.9f, 0);
             void Grid(float ext, float stp, float hole)
@@ -166,7 +172,8 @@ namespace Backlot
                 for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { float x0 = -ext + i * stp, z0 = -ext + j * stp; if (x0 >= -hole - 1e-4f && x0 + stp <= hole + 1e-4f && z0 >= -hole - 1e-4f && z0 + stp <= hole + 1e-4f) continue; int a = j * (n + 1) + i; mb.Tri(a, a + n + 1, a + 1); mb.Tri(a + 1, a + n + 1, a + n + 2); }
                 var m = mb.Mesh("snow land"); m.RecalculateNormals(); MB.Obj(m, Mats.Std(0xeef2f6, 0.9f), world, "land");
             }
-            Grid(HALF + 60, 4, HALF);
+            Grid(HALF + 60, 2, HALF);
+            Grid(HALF + 240, 10, HALF + 60);
         }
         static bool InTri(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
         {
@@ -177,6 +184,7 @@ namespace Backlot
         void AddBuildingBox(float[] p) => cityPolys.Add(p);
         bool cityHit(float px, float pz, float r)
         {
+            if (TownObstacle(px, pz, r)) return true;
             int ci = clamp(Mathf.RoundToInt((px + HALF) / CS), 0, N), cj = clamp(Mathf.RoundToInt((pz + HALF) / CS), 0, N);
             int rr = Mathf.CeilToInt(r / CS);
             for (int dj = -rr; dj <= rr; dj += Mathf.Max(1, rr)) for (int di = -rr; di <= rr; di += Mathf.Max(1, rr)) { int i = clamp(ci + di, 0, N), j = clamp(cj + dj, 0, N); int k = idx(i, j); if (kind[k] == 7 || kind[k] == 8) return true; }
@@ -215,6 +223,7 @@ namespace Backlot
                     float floor = plowRest ? hMin[k] : Mathf.Max(lerp(e1.y, e2.y, t), hMin[k]), ex = snap[(j - j0) * sw + i - i0] - floor;
                     if (ex <= 0.004f) continue;
                     float cut = Mathf.Min(ex, maxCut);
+                    if (CrossesRinkBoard(L.x, L.z, x, z)) continue;
                     h[k] -= cut; disturb(k); Sfx.push += cut * A;
                     if (sx == 0 && sz == 0) { float lat = (t - 0.5f) * 2, side = Mathf.Abs(lat) > 0.4f ? lat * 1.2f : 0; pushTo(x, z, x + dx * side + pf.x * 1.3f, z + dz * side + pf.z * 1.3f, cut * A, -1); }
                     else
@@ -226,6 +235,7 @@ namespace Backlot
                     }
                     pushed += cut * A;
                 }
+            moved += pushed;
             if (pushed > 0) L.v *= Mathf.Max(0.994f, 1 / (1 + pushed * 0.018f));
         }
 
@@ -239,7 +249,17 @@ namespace Backlot
             clearedT = time; int ok = 0; foreach (var k in roadCells) if (h[k] - gnd[k] < 0.06f) ok++;
             return cleared = roadCells.Length > 0 ? (float)ok / roadCells.Length : 0;
         }
-        int snowRow;
+        int snowRow, snowRefreshStart, snowRefreshCount;
+        float snowRefreshAt;
+        void RefreshSnowfallRows()
+        {
+            if (snowRefreshCount == 0 || time < snowRefreshAt) return;
+            int last = snowRefreshStart + snowRefreshCount - 1;
+            RefreshTerrain(0, N, snowRefreshStart, Mathf.Min(last, N));
+            if (last > N) RefreshTerrain(0, N, 0, last - (N + 1));
+            snowRefreshCount = 0;
+            snowRefreshAt = time + .075f;
+        }
         public void TestClearedReset() => clearedT = 0;
         public bool TestPlowRest() => plowRest;
         void updateShift(float dt)
@@ -253,7 +273,9 @@ namespace Backlot
             {
                 snowRow = (snowRow + 1) % (N + 1); int j = snowRow;
                 for (int i = 0; i <= N; i++) { int k = j * ROW + i; if (kind[k] >= 7 || markS[k] == 8) continue; h[k] += add * (0.8f + 0.4f * nz[k]); }
-                if (j < dj0) dj0 = j; if (j > dj1) dj1 = j; di0 = 0; di1 = N;
+                // Do not merge a snowfall row on the other side of the map into the working blade's dirty box.
+                if (snowRefreshCount == 0) snowRefreshStart = j;
+                snowRefreshCount++;
             }
             if (shift.clock >= 7 * 60) endShift();
         }
