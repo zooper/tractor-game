@@ -238,6 +238,7 @@ namespace Backlot
         // a clump caught by something before it lands: a plant's hopper, a parked customer's bed
         bool CatchClump(Clump P)
         {
+            if (lorry != null && P.vol > 0 && lorryCatch(P)) return true;
             if (!PIT) return false;
             if (crusherCatch(P)) { Sfx.hopper += P.vol; return true; }
             foreach (var V in fleet)

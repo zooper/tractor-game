@@ -26,7 +26,7 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 |---|---|
 | `-map dirt` / `-map forest` | start that map directly, skipping the start screen |
 | `-fps` | a frame-rate readout in the corner |
-| `-autotest dig\|pit\|forest -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
+| `-autotest dig\|pit\|forest\|rural\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
 | `-logFile FILE` | where Unity writes the log (the tests write `TEST ...` lines there) |
 | `-screen-width 1280 -screen-height 720 -screen-fullscreen 0` | Unity's own window options |
 
@@ -66,7 +66,7 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 |---|---|
 | Grustaget (`dirt`) | Playable: loader with bucket, big bucket and forks, excavator, customers and orders, weighbridge, plants, boulders and big bags, the working day and its summary, saves. |
 | Skogsskiftet (`forest`) | Playable: the seeded forest, cutting areas, harvester and forwarder with their cranes and assisted work, logs and piles, landing, saves. |
-| Granbacka (`rural`) | Not ported yet (roads and jobs, cones, seasons, traffic, the lorry, the machine hall). |
+| Granbacka (`rural`) | Playable: roads and ground, seasons, the morning's jobs (potholes and ruts) with cones, the lorry with its spreader, the machine hall and end of day, farms, forest, the tjärn, saves. Not yet: traffic, the tool rack (big bucket and plow), rain. |
 | Kvarnby (`village`), Paulus Hook (`snow`) | Not ported yet (snow physics, plows, salt truck, snow blower, city and village, traffic and the train). |
 
 Not yet in the Unity version on any map: tyre tracks, exhaust smoke, beacons and headlights at night, rain and

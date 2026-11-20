@@ -21,6 +21,7 @@ namespace Backlot
             if (kb.bKey.wasPressedThisFrame && active == "loader" && PIT) toolAction();
             if (kb.bKey.wasPressedThisFrame && active == "harv") harvAction();
             if (kb.bKey.wasPressedThisFrame && active == "loader" && RURAL) coneAction();
+            if (kb.bKey.wasPressedThisFrame && active == "lorry") { lorry.spread = !lorry.spread; Toast(lorry.spread ? $"Spridaren på · fyller till {Mathf.RoundToInt(lorry.layer * 100)} cm över vägen" : "Spridaren av", 1.5f); }
             if (kb.bKey.wasPressedThisFrame && active == "fwd") fwdAction();
             if (kb.hKey.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
             if (kb.pKey.wasPressedThisFrame) Hud.I.bigMapOpen = !Hud.I.bigMapOpen;
@@ -40,11 +41,11 @@ namespace Backlot
         }
         void SwitchMachine()
         {
-            var order = FOREST ? new[] { "harv", "fwd", "loader", "exc" } : new[] { "loader", "exc" };
+            var order = FOREST ? new[] { "harv", "fwd", "loader", "exc" } : RURAL ? new[] { "loader", "lorry", "exc" } : new[] { "loader", "exc" };
             active = order[(System.Array.IndexOf(order, active) + 1) % order.Length]; camYaw = null;
             Toast(MachineName(), 1.0f);
         }
-        string MachineName() => active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : "Hjullastare";
+        string MachineName() => active == "lorry" ? "Lastbil med spridare" : active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : "Hjullastare";
         void HudTick()
         {
             var H = Hud.I; if (H == null) return;
@@ -58,7 +59,8 @@ namespace Backlot
             tagged.Clear(); tagged.AddRange(fleet);
             if (++hudFrame % 6 != 0) return;
             UpdateMarkers(); H.UpdateMap(this);
-            if (FMc != null)
+            if (active == "lorry") { H.SetMachine(MachineName()); H.SetFill("Flaket", $"{lorry.load:0.0} / {LORRY_CAP:0} m³ · lager {Mathf.RoundToInt(lorry.layer * 100)} cm{(lorry.spread ? " · sprider" : "")}", lorryFill()); }
+            else if (FMc != null)
             {
                 H.SetMachine(MachineName());
                 if (active == "harv") H.SetFill("Skördaraggregat", $"Kran {harv.crane.reach:0.0} m", harv.crane.reach / (harv.crane.L1 + harv.crane.L2));

@@ -51,7 +51,7 @@ namespace Backlot
 
             var P = Me(); bool isL = active == "loader";
             var F = FMc;
-            float followYaw = F != null ? F.yaw : isL ? loader.tR + loader.phi * 0.5f : exc.yaw + exc.sw;
+            float followYaw = active == "lorry" ? lorry.yaw : F != null ? F.yaw : isL ? loader.tR + loader.phi * 0.5f : exc.yaw + exc.sw;
             Vector3 pos, target;
             if (camMode == "chase")
             {
@@ -67,7 +67,7 @@ namespace Backlot
             else
             {
                 float look = lookYaw + lookKey, lean = Mathf.Sin(look) * 0.13f, fwd = Mathf.Abs(Mathf.Sin(look)) * 0.05f;
-                pos = F != null ? F.g.TransformPoint(new Vector3(F.eye[0] + lean, F.eye[1], F.eye[2] + fwd)) : isL ? loader.g.TransformPoint(new Vector3(lean, 2.75f, -0.45f + fwd)) : exc.house.TransformPoint(new Vector3(0.68f + lean, 1.95f, 0.3f + fwd));
+                pos = active == "lorry" ? lorry.g.TransformPoint(new Vector3(0.5f + lean, 2.55f, 2.45f + fwd)) : F != null ? F.g.TransformPoint(new Vector3(F.eye[0] + lean, F.eye[1], F.eye[2] + fwd)) : isL ? loader.g.TransformPoint(new Vector3(lean, 2.75f, -0.45f + fwd)) : exc.house.TransformPoint(new Vector3(0.68f + lean, 1.95f, 0.3f + fwd));
                 float y = followYaw + lookYaw + lookKey, p = (F != null ? -0.18f : isL ? -0.22f : -0.3f) + lookPitch;
                 target = pos + new Vector3(Mathf.Sin(y) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Cos(y) * Mathf.Cos(p));
             }

@@ -46,7 +46,7 @@ namespace Backlot
             if (FOREST) buildForest();
             if (RURAL) buildRural();
             if (FOREST) { BuildLoader(58, 126, Mathf.PI, 0.05f); BuildExcavator(34, 127, Mathf.PI / 2); }
-            else if (RURAL) { BuildLoader(50, -31, 0, 0.05f); BuildExcavator(58.5f, -36, Mathf.PI); }
+            else if (RURAL) { BuildLoader(50, -31, 0, 0.05f); BuildExcavator(58.5f, -36, Mathf.PI); BuildLorry(); }
             else { BuildLoader(-8, 28, Mathf.PI, 0.05f); BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z); }
             if (PIT) SetupPitTools();
             BuildCamera();
@@ -80,7 +80,11 @@ namespace Backlot
         {
             var inp = Inp.Read(this); lastInp = inp;
             float thr = 0; bool hydOn = false, blocked = false;
-            if (FMc != null)
+            if (active == "lorry")
+            {
+                thr = updateLorry(inp, dt, true); updateLoader(default, dt); updateExcavator(default, dt, false);
+            }
+            else if (FMc != null)
             {
                 thr = updateForestMachine(FMc, inp, dt, true);
                 updateForestMachine(FMc == harv ? fwd : harv, default, dt, false);
@@ -109,6 +113,7 @@ namespace Backlot
             }
             if (FOREST) updateForest(dt);
             if (RURAL) updateRural(dt);
+            if (lorry != null && active != "lorry") updateLorry(default, dt, false);
             if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt); }
             UpdateClumps(dt);
             var P = Me();
@@ -119,7 +124,7 @@ namespace Backlot
 
         // what is being driven: its position, heading and speed (the web version's M())
         public struct Mover { public float x, z, y, yaw, v; }
-        public Mover Me() => FMc != null ? new Mover { x = FMc.x, z = FMc.z, y = FMc.y, yaw = FMc.yaw, v = FMc.v } : active == "exc" ? new Mover { x = exc.x, z = exc.z, y = exc.y, yaw = exc.yaw, v = exc.v } : new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
+        public Mover Me() => active == "lorry" ? new Mover { x = lorry.x, z = lorry.z, y = lorry.y, yaw = lorry.yaw, v = lorry.v } : FMc != null ? new Mover { x = FMc.x, z = FMc.z, y = FMc.y, yaw = FMc.yaw, v = FMc.v } : active == "exc" ? new Mover { x = exc.x, z = exc.z, y = exc.y, yaw = exc.yaw, v = exc.v } : new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
 
         // ---- gears: four, each with its top speed (the number keys or the d-pad change them) ----
         public readonly Dictionary<string, int> gearOf = new Dictionary<string, int> { { "loader", 2 }, { "exc", 2 }, { "salt", 2 }, { "blower", 2 }, { "lorry", 2 }, { "harv", 2 }, { "fwd", 2 } };
@@ -148,6 +153,7 @@ namespace Backlot
             if (PIT && pitHit(px, pz, r)) return true;
             if (FOREST && forestHit(px, pz, r)) return true;
             if (RURAL && ruralHit(px, pz, r)) return true;
+            if (self != "lorry" && lorry != null) foreach (var p in lorryPts(lorry.x, lorry.z, lorry.yaw)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.25f) * (r + 1.25f)) return true;
             if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (self != Mc.kind) foreach (var p in fmPts(Mc, Mc.x, Mc.z, Mc.yaw, Mc.phi)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.3f) * (r + 1.3f)) return true;
             if (PIT) foreach (var V in fleet) { var l = vLocal(V, px, pz); var C = V.body.col; if (Mathf.Abs(l.x) < C.hw + r && Mathf.Abs(l.y - C.cz) < C.hl + r) return true; }
             if (PIT && itemHit(px, pz, r)) return true;

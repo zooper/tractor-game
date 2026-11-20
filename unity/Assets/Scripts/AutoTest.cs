@@ -126,6 +126,16 @@ namespace Backlot
                     Log($"earned {G.rur.earned - e0} kr, jobs left {G.rur.jobs.Count}");
                 }
                 G.camOff = 2.4f; G.camDist = 26; G.camPitch = 0.5f; G.loader.x = 50; G.loader.z = -20; yield return new WaitForSeconds(1.2f); yield return Shot("rural_hall");
+                // the lorry: load it, spread along a job and see it fill
+                var R0 = G.rur.jobs.Find(j => j.kind == "ruts") ?? (G.rur.jobs.Count > 0 ? G.rur.jobs[0] : null);
+                if (R0 != null)
+                {
+                    var Lo = G.lorry; G.active = "lorry"; Lo.load = 6; Lo.mix[Game.GRAVEL] = 6; Lo.spread = true;
+                    Lo.yaw = Mathf.Atan2(R0.ux, R0.uz); Lo.x = R0.x - R0.ux * (R0.len / 2 + 9); Lo.z = R0.z - R0.uz * (R0.len / 2 + 9); Lo.y = G.heightAt(Lo.x, Lo.z);
+                    float p0 = R0.prog; yield return Hold(new Inp { fwd = 0.5f }, 7); yield return new WaitForSeconds(0.6f);
+                    Log($"lorry spread over {R0.kind} {R0.road}: progress {p0:F2} -> {R0.prog:F2}, load left {Lo.load:F2}");
+                    yield return Shot("lorry");
+                }
             }
             if (name == "save")
             {
