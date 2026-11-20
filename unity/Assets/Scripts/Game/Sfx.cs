@@ -8,7 +8,7 @@ namespace Backlot
     {
         public static float scoop, push, ground, truck, hopper;
         static Audio audio;
-        public static void Init(Game G) { if (!audio) audio = new GameObject("Audio").AddComponent<Audio>(); audio.G = G; }
+        public static void Init(Game G) { var go = new GameObject("Audio"); go.transform.SetParent(G.transform, false); audio = go.AddComponent<Audio>(); audio.G = G; }
         public static void Thump(float v) { if (audio) audio.Thump(v); }
         public static void Clang(float v) { if (audio) audio.Clang(v); }
         public static void Update(float dt, float thr, bool hyd, bool stall)

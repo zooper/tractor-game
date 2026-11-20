@@ -24,12 +24,11 @@ namespace Backlot
             foreach (var o in pitBoxes) if (boxHit(o, px, pz, r)) return true;
             return false;
         }
-        // a clump caught by something before it lands (a truck bed, a plant's hopper)
-        bool CatchClump(Clump P) => false;
 
         void BuildPitScene()
         {
             BuildPitSkirt();
+            if (PIT) BuildPitFixtures();
         }
 
         // the land round the pit: the terrain carried on outward at the height of its edge, grass on top of the faces

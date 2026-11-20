@@ -19,17 +19,22 @@ namespace Backlot
         public static Game I;
         public System.Action OnReady;
 
-        public async void Begin(string scn)
+        public bool continueSave;
+        float lastSaveT;
+        public async void Begin(string scn, bool cont = false)
         {
+            continueSave = cont;
             I = this; SCN = scn;
             VILLAGE = scn == "village"; SNOW = scn == "snow" || VILLAGE; RURAL = scn == "rural"; FOREST = scn == "forest"; PIT = !SNOW && !RURAL && !FOREST;
-            world = new GameObject("World").transform;
+            world = U.Node("World", transform); Hud.I?.ResetGame();
             InitPitData();
             MAT_COL = new Color[MATS.Length];
             for (int i = 0; i < MATS.Length; i++) MAT_COL[i] = MATS[i] != null ? Lin(MATS[i].col[0], MATS[i].col[1], MATS[i].col[2]) : Lin(0.4f, 0.3f, 0.2f);
             // the gravel pit: 130 m square on a 0.25 m grid (the web version's desktop grid is 520)
             AllocGrid(520, 130, 0.62f);
             genPit();
+            var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
+            if (S != null && S.core.N == N) RestoreGround(S); else S = null;
             await Models.LoadAll(new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
             BuildEnv();
             BuildTerrain();
@@ -37,7 +42,10 @@ namespace Backlot
             BuildClumps();
             BuildPitScene();
             BuildLoader(-8, 28, Mathf.PI, 0.05f);
+            BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z);
+            if (PIT) SetupPitTools();
             BuildCamera();
+            if (S != null) RestoreState(S);
             Sfx.Init(this);
             ready = true;
             OnReady?.Invoke();
@@ -51,6 +59,7 @@ namespace Backlot
             Keys();
             Tick(dt);
             UpdateTerrain();
+            if (time - lastSaveT > 45) { lastSaveT = time; Save.Write(this); }
             tufts?.Flush();
             UpdateCamera(dt);
             UpdateEnv();
@@ -66,9 +75,21 @@ namespace Backlot
                 float prevA = loader.a, prevB = loader.b;
                 thr = updateLoader(inp, dt);
                 hydOn = loader.a != prevA || loader.b != prevB;
-                blocked = bucketWork(dt, hydOn, loader.b > prevB, inp);
+                if (loader.tool == "bucket") blocked = bucketWork(dt, hydOn, loader.b > prevB, inp);
+                else if (loader.tool == "forks") forkWork(dt, prevA);
                 if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
+                updateExcavator(default, dt, false);
             }
+            else
+            {
+                var E = exc; float sw = E.sw, bA = E.bA, sR = E.sR, bR = E.bR;
+                thr = updateExcavator(inp, dt, true);
+                hydOn = E.sw != sw || E.bA != bA || E.sR != sR || E.bR != bR;
+                blocked = excDig(dt, hydOn, E.bR - bR, E.sR - sR); faceBoulders();
+                if (blocked) { E.sw = sw; E.bA = bA; E.sR = sR; E.bR = bR; setExcPose(); E.prevTeeth = E.bucketG.TransformPoint(new Vector3(0, -0.05f, 1.25f)); }
+                updateLoader(default, dt);
+            }
+            if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt); }
             UpdateClumps(dt);
             var P = Me();
             var (a0, a1, b0, b1) = relaxBox(P.x, P.z, Mathf.RoundToInt(16 / CS));
@@ -78,7 +99,7 @@ namespace Backlot
 
         // what is being driven: its position, heading and speed (the web version's M())
         public struct Mover { public float x, z, y, yaw, v; }
-        public Mover Me() => new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
+        public Mover Me() => active == "exc" ? new Mover { x = exc.x, z = exc.z, y = exc.y, yaw = exc.yaw, v = exc.v } : new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
 
         // ---- gears: four, each with its top speed (the number keys or the d-pad change them) ----
         public readonly Dictionary<string, int> gearOf = new Dictionary<string, int> { { "loader", 2 }, { "exc", 2 }, { "salt", 2 }, { "blower", 2 }, { "lorry", 2 }, { "harv", 2 }, { "fwd", 2 } };
@@ -105,10 +126,15 @@ namespace Backlot
         {
             foreach (var t in trees) if ((t.x - px) * (t.x - px) + (t.y - pz) * (t.y - pz) < (t.z + r) * (t.z + r)) return true;
             if (PIT && pitHit(px, pz, r)) return true;
+            if (PIT) foreach (var V in fleet) { var l = vLocal(V, px, pz); var C = V.body.col; if (Mathf.Abs(l.x) < C.hw + r && Mathf.Abs(l.y - C.cz) < C.hl + r) return true; }
+            if (PIT && itemHit(px, pz, r)) return true;
+            if (self != "loader" && loader != null) foreach (var p in loaderPts(loader.x, loader.z, loader.tF, loader.tR)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.2f) * (r + 1.2f)) return true;
+            if (self != "exc" && exc != null) foreach (var p in excPts(exc.x, exc.z, exc.yaw)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.6f) * (r + 1.6f)) return true;
             float lim = HALF - 3;
             return Mathf.Abs(px) > lim || Mathf.Abs(pz) > lim;
         }
 
         public void Toast(string msg, float secs = 1.6f) => Hud.I?.Toast(msg, secs);
+        void OnApplicationQuit() { if (ready && !Boot.Flag("-autotest")) Save.Write(this); }
     }
 }

@@ -7,12 +7,12 @@ namespace Backlot
     // The on-screen interface, built in code with UI Toolkit (the web version's HTML and CSS): the HUD over the
     // game (machine, load bar, stats, gears, toasts), and the panels (start screen, menus). Colours and type are
     // the web version's: Barlow Condensed in white with a soft shadow, the accent gold #e0b55a, dark panels.
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour
     {
         public static Hud I;
         public UIDocument doc; public VisualElement root, hud;
         public static Font Bold, Semi, Medium, Regular;
-        public static readonly Color Accent = new Color32(0xe0, 0xb5, 0x5a, 255), Ink = new Color32(0xf3, 0xea, 0xd6, 255), Panel = new Color32(0x2b, 0x26, 0x1d, 245);
+        public static readonly Color Accent = (Color)new Color32(0xe0, 0xb5, 0x5a, 255), Ink = (Color)new Color32(0xf3, 0xea, 0xd6, 255), PanelBg = (Color)new Color32(0x2b, 0x26, 0x1d, 245);
         public bool Blocking => blockers > 0;
         public int blockers;
         Label machine, fillLbl, fillTxt, toast, fps, clock; VisualElement fillBar, gears, stats;
@@ -112,6 +112,7 @@ namespace Backlot
 
         void Update()
         {
+            PanelKeys();
             if (toastT > 0) { toastT -= Time.unscaledDeltaTime; if (toastT <= 0) toast.style.display = DisplayStyle.None; }
             fpsN++; fpsT += Time.unscaledDeltaTime;
             if (fpsT > 0.5f) { var G = Game.I; fps.text = $"{Mathf.RoundToInt(fpsN / fpsT)} fps · grid {(G ? G.N : 0)} · {Screen.width}x{Screen.height}"; fpsN = 0; fpsT = 0; }

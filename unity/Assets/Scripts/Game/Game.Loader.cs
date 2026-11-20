@@ -102,7 +102,7 @@ namespace Backlot
         {
             var L = loader; float l = HALF_WB;
             float thr = inp.fwd - inp.back;
-            float top = gearTop("loader"), maxF = top * (1 - L.load * 0.8f / 5.5f), maxR = Mathf.Min(3.2f, top);
+            float top = gearTop("loader") * (PIT ? driveFactor() : 1), maxF = top * (1 - L.load * 0.8f / 5.5f), maxR = Mathf.Min(3.2f, top);
             if (thr != 0) L.v += thr * 4.2f * dt; else L.v *= Mathf.Max(0, 1 - dt * 3);
             if (thr != 0 && Mathf.Sign(thr) != Mathf.Sign(L.v) && Mathf.Abs(L.v) > 0.1f) L.v += thr * 5 * dt;
             L.v = capSpeed(L.v, -maxR, maxF, dt);
@@ -134,7 +134,7 @@ namespace Backlot
             L.pitch = lerp(L.pitch, tp, k);
             L.rollF = lerp(L.rollF, Mathf.Atan2(hw[1] - hw[0], 2.1f), k);
             L.rollR = lerp(L.rollR, Mathf.Atan2(hw[3] - hw[2], 2.1f), k);
-            L.a = clamp(L.a + (inp.up - inp.down) * 0.55f * dt, -0.72f, 0.95f);
+            L.a = clamp(L.a + (inp.up * (inp.up > 0 && PIT ? liftFactor() : 1) - inp.down) * 0.55f * dt, -0.72f, 0.95f);
             L.b = clamp(L.b + (inp.curl - inp.dump) * 1.15f * dt, -1.15f, 0.95f);
             PoseLoader();
             float f = L.load / L.cap;

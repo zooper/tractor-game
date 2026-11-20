@@ -27,11 +27,11 @@ namespace Backlot
             if (test != null) gameObject.AddComponent<AutoTest>().Run(test);
         }
 
-        public static Game StartMap(string scn)
+        public static Game StartMap(string scn, bool cont = false)
         {
             if (Game.I) Destroy(Game.I.gameObject);
             var go = new GameObject("Game"); var g = go.AddComponent<Game>();
-            g.Begin(scn);
+            g.Begin(scn, cont);
             return g;
         }
     }

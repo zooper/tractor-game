@@ -21,7 +21,7 @@ namespace Backlot
 
         void BuildEnv()
         {
-            var sg = new GameObject("Sun"); sunT = sg.transform; sun = sg.AddComponent<Light>();
+            var sg = new GameObject("Sun"); sunT = sg.transform; sunT.SetParent(transform, false); sun = sg.AddComponent<Light>();
             sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.85f; sun.shadowBias = 0.05f; sun.shadowNormalBias = 0.4f;
             // sky dome
             var mb = new MB(); mb.Sphere(450, 24, 12);
@@ -33,7 +33,7 @@ namespace Backlot
             var g = new MB(); g.Ground(700, 700);
             var meadow = g.Obj(Mats.Std(0xd0ab62), world, "meadow"); meadow.transform.position = new Vector3(0, -1.5f, 0);
             // post-processing: ACES tone mapping, exposure, bloom for real lights only
-            var vgo = new GameObject("Volume"); volume = vgo.AddComponent<Volume>(); volume.isGlobal = true;
+            var vgo = new GameObject("Volume"); vgo.transform.SetParent(transform, false); volume = vgo.AddComponent<Volume>(); volume.isGlobal = true;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>(); volume.sharedProfile = prof;
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             colorAdj = prof.Add<ColorAdjustments>(true);
