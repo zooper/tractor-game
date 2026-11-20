@@ -147,6 +147,10 @@ namespace Backlot
                 Log($"plowed: cleared {c0:P1} -> {c1:P1}, loader at {L.x:F0},{L.z:F0} v {L.v:F1}, rest {G.TestPlowRest()}");
                 G.camOff = 2.3f; G.camPitch = 0.45f; G.camDist = 14; yield return new WaitForSeconds(1); yield return Shot("snow_plowed");
                 G.camOff = 0.5f; G.camPitch = 1.0f; G.camDist = 60; yield return new WaitForSeconds(1.5f); yield return Shot("snow_city");
+                // the salt truck down the plowed strip
+                var S = G.saltTruck; G.active = "salt"; S.on = true; S.x = L.x - Mathf.Sin(L.yaw) * 30; S.z = L.z - Mathf.Cos(L.yaw) * 30; S.yaw = L.yaw; S.y = G.heightAt(S.x, S.z);
+                yield return Hold(new Inp { fwd = 1 }, 5); G.camOff = 2.3f; G.camPitch = 0.45f; G.camDist = 16; yield return new WaitForSeconds(2);
+                Log($"salt truck: load {S.load:F2} t, cleared {G.streetsCleared():P1}"); yield return Shot("salt");
             }
             if (name == "save")
             {

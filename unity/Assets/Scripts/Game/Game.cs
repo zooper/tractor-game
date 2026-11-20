@@ -38,7 +38,7 @@ namespace Backlot
             else { AllocGrid(520, 130, 0.62f); genPit(); }
             var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
             if (S != null && S.core.N == N) RestoreGround(S); else S = null;
-            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : RURAL ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
+            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "salttruck", "car_sedan", "car_suv" } : RURAL ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
             BuildEnv();
             BuildTerrain();
             if (!SNOW) BuildTufts();
@@ -49,8 +49,8 @@ namespace Backlot
             if (SNOW) buildCity();
             if (FOREST) { BuildLoader(58, 126, Mathf.PI, 0.05f); BuildExcavator(34, 127, Mathf.PI / 2); }
             else if (RURAL) { BuildLoader(50, -31, 0, 0.05f); BuildExcavator(58.5f, -36, Mathf.PI); BuildLorry(); }
-            else if (VILLAGE) { BuildLoader(155, 139.25f, -Mathf.PI / 2, -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); }
-            else if (SNOW) { BuildLoader(58, 134.17f, Mathf.Atan2(30.9f, 4.3f), -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); }
+            else if (VILLAGE) { BuildLoader(155, 139.25f, -Mathf.PI / 2, -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); BuildSaltTruck(155, 147, -Mathf.PI / 2); }
+            else if (SNOW) { float e = Mathf.Atan2(30.9f, 4.3f); BuildLoader(58, 134.17f, e, -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); BuildSaltTruck(58 - Mathf.Sin(e) * 9, 134.17f - Mathf.Cos(e) * 9, e); }
             else { BuildLoader(-8, 28, Mathf.PI, 0.05f); BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z); }
             if (PIT) SetupPitTools();
             BuildCamera();
@@ -84,7 +84,11 @@ namespace Backlot
         {
             var inp = Inp.Read(this); lastInp = inp;
             float thr = 0; bool hydOn = false, blocked = false;
-            if (active == "lorry")
+            if (active == "salt")
+            {
+                thr = updateSaltTruck(inp, dt, true); updateLoader(default, dt);
+            }
+            else if (active == "lorry")
             {
                 thr = updateLorry(inp, dt, true); updateLoader(default, dt); updateExcavator(default, dt, false);
             }
@@ -118,7 +122,7 @@ namespace Backlot
             }
             if (FOREST) updateForest(dt);
             if (RURAL) updateRural(dt);
-            if (SNOW) updateShift(dt);
+            if (SNOW) { updateShift(dt); updateSalt(dt); if (active != "salt") updateSaltTruck(default, dt, false); }
             if (lorry != null && active != "lorry") updateLorry(default, dt, false);
             if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt); }
             UpdateClumps(dt);
@@ -130,7 +134,7 @@ namespace Backlot
 
         // what is being driven: its position, heading and speed (the web version's M())
         public struct Mover { public float x, z, y, yaw, v; }
-        public Mover Me() => active == "lorry" ? new Mover { x = lorry.x, z = lorry.z, y = lorry.y, yaw = lorry.yaw, v = lorry.v } : FMc != null ? new Mover { x = FMc.x, z = FMc.z, y = FMc.y, yaw = FMc.yaw, v = FMc.v } : active == "exc" ? new Mover { x = exc.x, z = exc.z, y = exc.y, yaw = exc.yaw, v = exc.v } : new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
+        public Mover Me() => active == "salt" ? new Mover { x = saltTruck.x, z = saltTruck.z, y = saltTruck.y, yaw = saltTruck.yaw, v = saltTruck.v } : active == "lorry" ? new Mover { x = lorry.x, z = lorry.z, y = lorry.y, yaw = lorry.yaw, v = lorry.v } : FMc != null ? new Mover { x = FMc.x, z = FMc.z, y = FMc.y, yaw = FMc.yaw, v = FMc.v } : active == "exc" ? new Mover { x = exc.x, z = exc.z, y = exc.y, yaw = exc.yaw, v = exc.v } : new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
 
         // ---- gears: four, each with its top speed (the number keys or the d-pad change them) ----
         public readonly Dictionary<string, int> gearOf = new Dictionary<string, int> { { "loader", 2 }, { "exc", 2 }, { "salt", 2 }, { "blower", 2 }, { "lorry", 2 }, { "harv", 2 }, { "fwd", 2 } };
@@ -160,6 +164,7 @@ namespace Backlot
             if (FOREST && forestHit(px, pz, r)) return true;
             if (RURAL && ruralHit(px, pz, r)) return true;
             if (SNOW && cityHit(px, pz, r)) return true;
+            if (self != "salt" && saltTruck != null) foreach (var p in saltPts(saltTruck.x, saltTruck.z, saltTruck.yaw)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.25f) * (r + 1.25f)) return true;
             if (self != "lorry" && lorry != null) foreach (var p in lorryPts(lorry.x, lorry.z, lorry.yaw)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.25f) * (r + 1.25f)) return true;
             if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (self != Mc.kind) foreach (var p in fmPts(Mc, Mc.x, Mc.z, Mc.yaw, Mc.phi)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.3f) * (r + 1.3f)) return true;
             if (PIT) foreach (var V in fleet) { var l = vLocal(V, px, pz); var C = V.body.col; if (Mathf.Abs(l.x) < C.hw + r && Mathf.Abs(l.y - C.cz) < C.hl + r) return true; }

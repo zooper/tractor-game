@@ -102,6 +102,7 @@ namespace Backlot
             float sr = lerp(0.95f, 0.83f, worked) - 0.03f * n, sg = lerp(0.97f, 0.85f, worked) - 0.03f * n, sb = lerp(1.0f, 0.9f, worked) - 0.02f * n;
             r = lerp(r, sr, cover); g = lerp(g, sg, cover); b = lerp(b, sb, cover);
             if (depth > 0.01f && depth < 0.07f && kd == 1) { r *= 0.85f; g *= 0.86f; b *= 0.9f; } // slush film
+            if (saltMap != null && saltMap[k] > 0.02f) { float sa = Mathf.Min(1, saltMap[k] * 2); if (depth < 0.07f && kd < 7) { r *= 1 - 0.28f * sa; g *= 1 - 0.25f * sa; b *= 1 - 0.18f * sa; } else { r = lerp(r, 0.74f, 0.4f * sa); g = lerp(g, 0.73f, 0.4f * sa); b = lerp(b, 0.72f, 0.4f * sa); } }
             if (gradeView && kd == 1) { if (depth > 0.06f) { r = lerp(r, 0.9f, 0.45f); g = lerp(g, 0.3f, 0.45f); b = lerp(b, 0.25f, 0.45f); } else { r = lerp(r, 0.35f, 0.45f); g = lerp(g, 0.75f, 0.45f); b = lerp(b, 0.35f, 0.45f); } }
         }
 

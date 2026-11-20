@@ -21,6 +21,7 @@ namespace Backlot
             if (kb.bKey.wasPressedThisFrame && active == "loader" && PIT) toolAction();
             if (kb.bKey.wasPressedThisFrame && active == "harv") harvAction();
             if (kb.bKey.wasPressedThisFrame && active == "loader" && RURAL) coneAction();
+            if (kb.bKey.wasPressedThisFrame && active == "salt") { saltTruck.on = !saltTruck.on; Toast(saltTruck.on ? "Spridaren på" : "Spridaren av", 1.1f); }
             if (kb.bKey.wasPressedThisFrame && active == "loader" && SNOW) { SetSnowTool(loader.tool == "plow" ? "bucket" : "plow"); Toast(loader.tool == "plow" ? "Plogblad" : "Skopa", 1.2f); }
             if (kb.hKey.wasPressedThisFrame && SNOW && shift.started && !shift.over) endShift();
             if (kb.bKey.wasPressedThisFrame && active == "lorry") { lorry.spread = !lorry.spread; Toast(lorry.spread ? $"Spridaren på · fyller till {Mathf.RoundToInt(lorry.layer * 100)} cm över vägen" : "Spridaren av", 1.5f); }
@@ -43,12 +44,11 @@ namespace Backlot
         }
         void SwitchMachine()
         {
-            if (SNOW) { Toast("Hjullastare", 1); return; }
-            var order = FOREST ? new[] { "harv", "fwd", "loader", "exc" } : RURAL ? new[] { "loader", "lorry", "exc" } : new[] { "loader", "exc" };
+            var order = SNOW ? new[] { "loader", "salt" } : FOREST ? new[] { "harv", "fwd", "loader", "exc" } : RURAL ? new[] { "loader", "lorry", "exc" } : new[] { "loader", "exc" };
             active = order[(System.Array.IndexOf(order, active) + 1) % order.Length]; camYaw = null;
             Toast(MachineName(), 1.0f);
         }
-        string MachineName() => active == "lorry" ? "Lastbil med spridare" : active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : "Hjullastare";
+        string MachineName() => active == "salt" ? "Saltbil" : active == "lorry" ? "Lastbil med spridare" : active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : "Hjullastare";
         void HudTick()
         {
             var H = Hud.I; if (H == null) return;
@@ -62,7 +62,8 @@ namespace Backlot
             tagged.Clear(); tagged.AddRange(fleet);
             if (++hudFrame % 6 != 0) return;
             UpdateMarkers(); H.UpdateMap(this);
-            if (active == "lorry") { H.SetMachine(MachineName()); H.SetFill("Flaket", $"{lorry.load:0.0} / {LORRY_CAP:0} m³ · lager {Mathf.RoundToInt(lorry.layer * 100)} cm{(lorry.spread ? " · sprider" : "")}", lorryFill()); }
+            if (active == "salt") { H.SetMachine(MachineName()); H.SetFill("Saltet", $"{saltTruck.load:0.0} / {SALT_CAP:0} t · bredd {saltTruck.width:0} m{(saltTruck.on ? " · sprider" : "")}", saltTruck.load / SALT_CAP); }
+            else if (active == "lorry") { H.SetMachine(MachineName()); H.SetFill("Flaket", $"{lorry.load:0.0} / {LORRY_CAP:0} m³ · lager {Mathf.RoundToInt(lorry.layer * 100)} cm{(lorry.spread ? " · sprider" : "")}", lorryFill()); }
             else if (FMc != null)
             {
                 H.SetMachine(MachineName());
