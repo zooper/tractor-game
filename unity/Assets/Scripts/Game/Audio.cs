@@ -10,6 +10,7 @@ namespace Backlot
         {
             public Motor motor;
             public bool recorded;
+            public float rpm, effort;
             public float throttle, speed, hydraulic, stall, gravel, snow, metal, auger, spinner, spreader, saw, feed, track, reverse, cab;
         }
         readonly struct Engine
@@ -69,7 +70,7 @@ namespace Backlot
             var e=Engines[(int)t.motor];
             float dt=1f/sampleRate, crest=0;
             float rev=Mathf.Clamp01(.51f*t.throttle+.30f*t.speed+.25f*t.hydraulic+.31f*t.auger+.20f*t.saw+.30f*t.stall);
-            float targetRpm=Mathf.Lerp(e.idle,e.redline,rev);
+            float targetRpm=t.rpm>0?t.rpm:Mathf.Lerp(e.idle,e.redline,rev);
             for(int i=0;i<data.Length;i+=channels)
             {
                 Approach(ref rpm,targetRpm,dt*3.4f); Approach(ref fireCount,e.cylinders,dt*8);

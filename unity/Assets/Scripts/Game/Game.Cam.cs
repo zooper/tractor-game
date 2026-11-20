@@ -77,6 +77,7 @@ namespace Backlot
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(target - pos, Vector3.up);
             if (loader.cabInterior) loader.cabInterior.gameObject.SetActive(camMode == "cab" && isL);
+            if (camMode == "cab" && isL) UpdateLoaderGauges();
             if (exc.cabInterior) exc.cabInterior.gameObject.SetActive(camMode == "cab" && active == "exc");
             if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (Mc.cabInterior) Mc.cabInterior.gameObject.SetActive(camMode == "cab" && F == Mc);
             // mirror the picture (see the class comment): flip clip-space x

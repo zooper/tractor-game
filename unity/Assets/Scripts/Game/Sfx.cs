@@ -79,6 +79,14 @@ namespace Backlot
                     if(loader.tool=="blower") s.auger=shift.started && !shift.over?.74f+Mathf.Clamp01(loaderBlowerBuffer/LoaderBlowerCapacity)*.24f:0;
                     if(loader.tool=="plow") s.metal=Mathf.Max(s.metal,plowRest?contact*.74f:0);
                     if(loader.tool=="blower" || loader.tool=="plow") s.hydraulic=Mathf.Max(s.hydraulic,Mathf.Abs(input.curl-input.dump)*.60f);
+                    // Material moved by the tool, not falling clumps or throttle alone, loads the engine.
+                    float work = Mathf.Clamp01((Sfx.scoop + Sfx.push) * rate * (SNOW ? .12f : .20f));
+                    if(loader.tool=="blower") work=Mathf.Max(work,Mathf.Clamp01(loaderBlowerBuffer/LoaderBlowerCapacity)*.8f);
+                    float rpmGoal = 710 + 990*throttle + 190*s.speed + 230*s.hydraulic + 180*s.auger;
+                    rpmGoal += work*(throttle>.15f ? -340 : 180); // diesel lugs when the tool bites under throttle
+                    loader.engineRpm = Mathf.Lerp(loader.engineRpm, Mathf.Clamp(rpmGoal,680,2250), 1-Mathf.Exp(-dt*5.5f));
+                    loader.engineEffort = Mathf.Lerp(loader.engineEffort,work,1-Mathf.Exp(-dt*(work>loader.engineEffort?12:5)));
+                    s.rpm=loader.engineRpm; s.effort=loader.engineEffort;
                     break;
             }
             return s;

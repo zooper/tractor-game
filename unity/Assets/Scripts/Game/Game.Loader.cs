@@ -13,6 +13,7 @@ namespace Backlot
         {
             public Transform g, fg, arm, bucket, plow, fill; public List<Transform> wheels = new List<Transform>();
             public Transform cabInterior, steeringWheel, joystick;
+            public float engineRpm = 710, engineEffort;
             public float x, z, y, tF, tR, phi, yaw, pitch, rollF, rollR, v, vy, a = 0.05f, b = 0.15f, load, spin, cap, lastPen;
             public float[] mix = new float[MATS.Length];
             public string tool = "bucket";
@@ -40,6 +41,7 @@ namespace Backlot
             {
                 var rep = Models.Attach(model, new Dictionary<string, Transform> { { "frame_rear", L.g }, { "frame_front", L.fg }, { "arm", L.arm }, { "bucket", L.bucket }, { "plow", L.plow } }, L.wheels);
                 L.cabInterior = FindDeep(L.g, "cab_interior"); L.steeringWheel = FindDeep(L.g, "steering_wheel"); L.joystick = FindDeep(L.g, "joystick");
+                BindLoaderGauges();
                 var shs = new System.Collections.Generic.HashSet<string>(); foreach (var r in L.g.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) shs.Add(m ? m.shader.name + (m.shader.isSupported ? "" : "(unsupported)") : "null");
                 foreach (var r in L.fg.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) shs.Add(m ? m.shader.name + (m.shader.isSupported ? "" : "(unsupported)") : "null");
                 Debug.Log("loader shaders: " + string.Join(", ", shs) + $" renderers {L.g.GetComponentsInChildren<Renderer>(true).Length + L.fg.GetComponentsInChildren<Renderer>(true).Length}");

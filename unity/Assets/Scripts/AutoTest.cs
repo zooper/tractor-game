@@ -24,6 +24,40 @@ namespace Backlot
             Log($"ready in {Time.realtimeSinceStartup - t0:F1} s");
             yield return new WaitForSeconds(1.5f);
             yield return Shot("start");
+            if (name == "loader-gauges")
+            {
+                if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }
+                Hud.I.Default(); G.shift.started=true; G.shift.snowRate=0; G.camMode="cab";
+                var L=G.loader;
+                L.x=122; L.z=139.25f; L.y=L.v=L.vy=L.phi=L.pitch=L.rollF=L.rollR=0;
+                L.tF=L.tR=L.yaw=-Mathf.PI/2; L.a=-.63f;
+                G.SetSnowTool("plow");
+                for(int j=0;j<=G.N;j++) for(int i=0;i<=G.N;i++)
+                {
+                    float x=G.wx(i),z=G.wz(j);
+                    if(x<94 || x>132 || Mathf.Abs(z-L.z)>7) continue;
+                    int k=G.idx(i,j); if(G.kind[k]>=7) continue;
+                    G.gnd[k]=G.hMin[k]=0; G.h[k]=x<108?.66f:0;
+                    G.dirtyCell(k);
+                }
+                yield return Hold(new Inp{down=1},.6f);
+                yield return new WaitForSeconds(.8f);
+                float idle=L.engineRpm;
+                Inp.Override=new Inp{fwd=1,down=1};
+                float free=0, loaded=0, effort=0;
+                for(float t=0;t<7;t+=Time.deltaTime)
+                {
+                    yield return null;
+                    if(L.x>113 && L.x<117) free=Mathf.Max(free,L.engineRpm);
+                    if(L.engineEffort>effort) { effort=L.engineEffort; loaded=L.engineRpm; }
+                }
+                var mix=Sfx.Output.LastMix;
+                Inp.Override=null;
+                Log($"gauges: idle {idle:F0}, free {free:F0}, plowing {loaded:F0} rpm, effort {effort:F2}, instruments {G.LoaderGaugesLive}");
+                if(idle>750 || free<1500 || loaded>free-100 || effort<.4f || !G.LoaderGaugesLive || Mathf.Abs(mix.rpm-L.engineRpm)>.01f)
+                { Log("FAIL: loader load or gauges"); Application.Quit(1); yield break; }
+                yield return Shot("loader_gauges");
+            }
             if (name == "audio")
             {
                 Hud.I.Default();

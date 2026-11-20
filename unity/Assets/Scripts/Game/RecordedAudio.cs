@@ -45,14 +45,17 @@ namespace Backlot
             }
             float rev=Mathf.Clamp01(m.throttle*.55f+m.speed*.32f+m.hydraulic*.17f+m.auger*.16f+m.saw*.16f);
             load=Mathf.Lerp(load,rev,1-Mathf.Exp(-dt*3.2f));
-            float work=Mathf.SmoothStep(0,1,load), gain=m.cab>0?.68f:.88f;
+            bool loader=m.motor==Audio.Motor.Loader;
+            float work=Mathf.SmoothStep(0,1,loader?Mathf.Clamp01(load*.56f+m.effort*.78f):load), gain=m.cab>0?.68f:.88f;
+            if(loader) gain*=1+.24f*m.effort;
             bool proxy=m.motor==Audio.Motor.Blower || m.motor==Audio.Motor.Harvester || m.motor==Audio.Motor.Forwarder;
             for(int i=0;i<2;i++) for(int j=0;j<2;j++)
             {
                 var s=motorVoices[i,j];
                 float volume=!s.clip || i!=bank?0:gain*(j==0?(1-work)*.75f:work);
                 s.volume=Mathf.MoveTowards(s.volume,volume,dt*2.9f);
-                if(i==bank) s.pitch=(j==0?.96f:proxy?1.02f:1f)+load*(j==0?.17f:.14f);
+                if(i==bank) s.pitch=loader ? (j==0?.94f:.98f)+Mathf.Clamp01((m.rpm-710)/1450)*.39f
+                    : (j==0?.96f:proxy?1.02f:1f)+load*(j==0?.17f:.14f);
                 LowPass(s,m.cab);
             }
             SetTool(0,m.hydraulic*.36f+m.stall*.18f,.92f+load*.14f,m,dt);

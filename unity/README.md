@@ -41,7 +41,7 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 |---|---|
 | `-map dirt` / `-map forest` | start that map directly, skipping the start screen |
 | `-fps` | a frame-rate readout in the corner |
-| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|fast-snow\|loader-snow\|snow-machines\|winter-art\|fleet\|audio\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
+| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|fast-snow\|loader-snow\|snow-machines\|winter-art\|fleet\|audio\|loader-gauges\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
 | `-save-dir DIR` | use separate map save files; use this for tests so they do not overwrite your normal saves |
 | `-logFile FILE` | where Unity writes the log (the tests write `TEST ...` lines there) |
 | `-screen-width 1280 -screen-height 720 -screen-fullscreen 0` | Unity's own window options |
@@ -86,4 +86,4 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 | Kvarnby (`village`), Paulus Hook (`snow`) | Playable core: the salt truck (B spreads, J/L width; salt melts the thin snow), the streets, sidewalks, yards, buildings and water from the map data, snow drifted against the walls and falling through the shift, the loader with its angled plow, snow bucket and wide blower attachment (B cycles, I/K lifts or lowers, J/L aims the chute), the shift until 07:00 with the share of streets plowed as the score and pay. Blender buildings and storefronts on both maps; Kvarnby also has a working four-bay depot, rink with boards and a gate, mill, rail scenery, parked cars and winter trees. The drivable snow blower (X to switch, B to toggle, J/L to aim the chute) throws snow back onto the terrain. A three-car passenger train stops at the station on both maps; Kvarnby's crossing has moving gates, alternating lights and a warning bell. Not yet: snow-hauling dump truck, road traffic, rink and driveway job scoring, hardpack and wet snow. |
 
 Not yet in the Unity version on any map: tyre tracks, exhaust smoke, beacons and headlights at night, rain and
-weather, the garage and upgrades, tips, the controls panel, mirrors, the cab instruments' needles and screen.
+weather, the garage and upgrades, tips, the controls panel, and mirrors. The wheel loader now has live RPM and speed needles and an in-cab display; the other machines' instrument panels are not yet live.

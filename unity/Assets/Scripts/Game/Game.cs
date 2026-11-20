@@ -215,6 +215,7 @@ namespace Backlot
             BUCKET_CAP = 2.2f; L.cap = BUCKET_CAP; setArm(); L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));
         }
         public void Toast(string msg, float secs = 1.6f) => Hud.I?.Toast(msg, secs);
+        void OnDestroy() => ReleaseLoaderGauges();
         void OnApplicationQuit() { if (ready && !Boot.Flag("-autotest")) Save.Write(this); }
     }
 }
