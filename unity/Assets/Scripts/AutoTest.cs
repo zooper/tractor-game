@@ -40,7 +40,7 @@ namespace Backlot
                     var m = audio.LastMix;
                     bool tool = machine == "blower" ? m.auger > 0 : machine == "lorry" ? m.spreader > 0 : machine == "salt" ? m.spinner > 0 : m.hydraulic > 0;
                     Log($"audio {machine}: {m.motor}, tool {tool}, cab {m.cab:F0}, peak {audio.Peak:F3}, buffers {audio.RenderedBlocks}");
-                    if (!tool || m.cab != 1 || audio.RenderedBlocks == 0 || !(audio.Peak > .005f && audio.Peak < .99f))
+                    if (!tool || m.cab != 1 || audio.RenderedBlocks == 0 || !m.recorded || !Sfx.PlaysRecording(m.motor))
                     { Log("FAIL: audio mixing"); Application.Quit(1); yield break; }
                 }
             }

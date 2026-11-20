@@ -6,18 +6,27 @@ namespace Backlot
     {
         public static float scoop, push, ground, truck, hopper, saw;
         static Audio audio;
+        static RecordedAudio recordings;
+        internal static bool PlaysRecording(Audio.Motor motor) => recordings != null && recordings.Playing(motor);
         internal static Audio Output => audio;
         public static void Init(Game game)
         {
             var go=new GameObject("Machine audio"); go.transform.SetParent(game.transform,false);
             audio=go.AddComponent<Audio>();
+            recordings=new RecordedAudio(go.transform);
             scoop=push=ground=truck=hopper=saw=0;
         }
         public static void Thump(float v) { if(audio) audio.Thump(v); }
         public static void Clang(float v) { if(audio) audio.Clang(v); }
         public static void Update(Game game,float dt,float thr,bool hyd,bool stall)
         {
-            if(audio) audio.Feed(game.SoundMix(dt,thr,hyd,stall));
+            if(audio)
+            {
+                var mix=game.SoundMix(dt,thr,hyd,stall);
+                mix.recorded=recordings.HasEngine(mix.motor);
+                recordings.Update(mix,dt);
+                audio.Feed(mix);
+            }
             scoop=push=ground=truck=hopper=saw=0;
         }
     }

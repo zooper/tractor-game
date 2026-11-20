@@ -9,6 +9,7 @@ namespace Backlot
         internal struct Mix
         {
             public Motor motor;
+            public bool recorded;
             public float throttle, speed, hydraulic, stall, gravel, snow, metal, auger, spinner, spreader, saw, feed, track, reverse, cab;
         }
         readonly struct Engine
@@ -111,7 +112,7 @@ namespace Backlot
                 float knocks=Tone(impact)*thump*.23f+(Tone(ring)+.41f*Tone(ring*3))*.11f*clang;
                 thump*=1-12*dt; clang*=1-8*dt;
                 float beep=clock%1.12<.30 ? Tone(reverse)*.038f*smooth.reverse : 0;
-                float raw=motor+hydraulics+implements+contact+knocks+beep;
+                float raw=t.recorded ? knocks+beep : motor+hydraulics+implements+contact+knocks+beep;
                 Approach(ref filtered,raw,.084f);
                 float sample=(raw+(filtered-raw)*smooth.cab*.73f)*.78f;
                 sample/=1+.65f*Mathf.Abs(sample);
