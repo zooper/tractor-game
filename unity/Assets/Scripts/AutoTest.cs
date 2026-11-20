@@ -261,6 +261,18 @@ namespace Backlot
                 Log($"loader roll: {roll:F1}° peak plowing across a snow edge; {solidRoll:F1}° at the same height difference on solid ground; plowed {plowed}");
                 if (!plowed || roll >= 5 || solidRoll <= 10) { Log("FAIL: loader snow support"); Application.Quit(1); yield break; }
             }
+            if (name == "snow-flow")
+            {
+                if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }
+                var thin=G.TestSnowDischarge(.15f,60);
+                var deep=G.TestSnowDischarge(2.4f,60);
+                var thin30=G.TestSnowDischarge(.15f,30);
+                Log($"discharge: {thin.count} clumps / {thin.emitted:F3} m3 thin, {deep.count} / {deep.emitted:F3} m3 deep; {thin30.count} thin at 30 Hz");
+                if(deep.count<10*thin.count || Mathf.Abs(thin.count-thin30.count)>1 ||
+                   Mathf.Abs(thin.emitted-.15f)>.001f || Mathf.Abs(deep.emitted-2.4f)>.001f ||
+                   !G.TestWindrow())
+                { Log("FAIL: snow discharge or windrow"); Application.Quit(1); yield break; }
+            }
             if (name == "fast-snow")
             {
                 if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }

@@ -57,6 +57,7 @@ namespace Backlot
                     bool snow=P.m<0;
                     if (snow!=(pass==1)) continue;
                     float scale=snow? .26f+.19f*Mathf.Sin(P.r*3.1f)*Mathf.Sin(P.r*3.1f) : 1;
+                    if (P.snowMachine == 1 || P.snowMachine == 3) scale *= Mathf.Pow(Mathf.Clamp01(P.vol / .012f), 1f/3f);
                     clumpM[n] = Matrix4x4.TRS(P.p, U.XYZ(P.r, P.r * 0.7f, 0), Vector3.one*scale);
                     clumpC[n++] = snow ? Hex(0xebf4fa).linear : MAT_COL[P.m < MAT_COL.Length ? P.m : MIXED];
                 }

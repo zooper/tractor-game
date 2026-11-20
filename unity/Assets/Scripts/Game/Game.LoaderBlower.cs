@@ -10,6 +10,7 @@ namespace Backlot
         Transform loaderBlower, loaderAuger, loaderChute;
         float loaderChuteAngle = -1.4f, loaderBlowerBuffer;
         bool loaderBlowerFloat;
+        SnowDischarge loaderSnowDischarge;
 
         void BuildLoaderBlower()
         {
@@ -54,6 +55,7 @@ namespace Backlot
             if (!shift.started || shift.over) return;
             loaderAuger.localRotation *= Rx(14 * dt);
 
+            float beforeIntake = loaderBlowerBuffer;
             Vector3 mouth = loaderBlower.TransformPoint(new Vector3(0, -.56f, 1.54f));
             var inverse = loaderBlower.worldToLocalMatrix;
             var forward = loaderBlower.forward;
@@ -73,15 +75,43 @@ namespace Backlot
                     h[k]-=vol/A; loaderBlowerBuffer+=vol; disturb(k); Sfx.push+=vol;
                 }
             float put = Mathf.Min(loaderBlowerBuffer, 3.2f * dt);
-            loaderBlowerBuffer -= EmitSnow(loaderChute, new Vector3(0,1.51f,.63f), L.x,L.z,L.tF,L.v,loaderChuteAngle,put,10,4,4.8f,3);
+            loaderBlowerBuffer -= EmitSnow(loaderChute, new Vector3(0,1.51f,.63f), L.x,L.z,L.tF,L.v,loaderChuteAngle,put,loaderBlowerBuffer,loaderBlowerBuffer>beforeIntake,dt,10,4,4.8f,3,ref loaderSnowDischarge);
         }
 
+        internal (int count,float emitted) TestSnowDischarge(float rate, int hz)
+        {
+            int start=parts.Count;
+            var state=new SnowDischarge();
+            float remaining=0, emitted=0, dt=1f/hz;
+            for(int i=0;i<hz*2;i++)
+            {
+                bool taking=i<hz;
+                if(taking) remaining+=rate*dt;
+                float vol=EmitSnow(loaderChute,Vector3.zero,0,0,0,0,0,Mathf.Min(remaining,3.2f*dt),
+                    remaining,taking,dt,10,4,4.8f,3,ref state);
+                remaining-=vol; emitted+=vol;
+            }
+            int count=parts.Count-start;
+            parts.RemoveRange(start,count);
+            return (count,emitted);
+        }
+
+        struct SnowDischarge { public float credit, quiet; }
         // Snow particles retain their source for board collision and save bookkeeping.
         float EmitSnow(Transform chute, Vector3 exit, float x, float z, float yaw, float v, float angle,
-            float volume, float minSpeed, float spread, float lift, int source)
+            float flow, float available, bool taking, float dt, float minSpeed, float spread, float lift, int source, ref SnowDischarge state)
         {
-            int n = Mathf.Min(3, MAXP - parts.Count);
-            if (volume <= 0 || n <= 0) return 0;
+            // Accumulate discharge across frames. Each visible clump represents about the same snow volume,
+            // so a thin scrape throws fewer clumps rather than the same full stream of weightless particles.
+            const float packet = .012f;
+            state.quiet = taking ? 0 : state.quiet + dt;
+            state.credit = Mathf.Min(available, state.credit + flow);
+            int room = MAXP - parts.Count;
+            int n = Mathf.Min(8, Mathf.Min(room, Mathf.FloorToInt(state.credit / packet)));
+            if (n == 0 && state.quiet > .18f && state.credit > 0 && room > 0) n = 1; // discharge the tail
+            if (n <= 0) return 0;
+            float volume = Mathf.Min(state.credit, n * packet);
+            state.credit -= volume;
             for (int i=0; i<n; i++)
             {
                 float dir=yaw+angle+(rnd()-.5f)*.27f, speed=minSpeed+rnd()*spread;

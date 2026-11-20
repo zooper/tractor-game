@@ -253,15 +253,60 @@ namespace Backlot
                     if (sx == 0 && sz == 0) { float lat = (t - 0.5f) * 2, side = Mathf.Abs(lat) > 0.4f ? lat * 1.2f : 0; pushTo(x, z, x + dx * side + pf.x * 1.3f, z + dz * side + pf.z * 1.3f, cut * A, -1); }
                     else
                     {
-                        // Keep the windrow beyond the trailing end, not beneath a different part of the blade.
+                        // Lay an apron beyond the trailing end, widest when cutting a deep drift.
+                        // In tight spaces keep the blocked share on the reachable side of the wall.
                         var end = lead > 0 ? e1 : e2;
                         float beyond = CS * 1.25f + .34f;
-                        pushTo(x, z, end.x + sx*beyond + pf.x*d, end.z + sz*beyond + pf.z*d, cut*A, -1);
+                        float width = 1.25f + Mathf.Min(1.30f, cut * 1.8f);
+                        DepositWindrow(x,z,end.x+pf.x*d,end.z+pf.z*d,sx,sz,beyond,width,cut*A);
                     }
                     pushed += cut * A;
                 }
             moved += pushed;
             if (pushed > 0) L.v *= Mathf.Max(0.994f, 1 / (1 + pushed * 0.018f));
+        }
+
+        void DepositWindrow(float x,float z,float bx,float bz,float sx,float sz,float offset,float width,float volume)
+        {
+            int n = 0;
+            for (int p=0;p<5;p++)
+                if (WindrowTarget(x,z,bx+sx*(offset+width*p/4),bz+sz*(offset+width*p/4))) n++;
+            if (n==0) { depositAt(x,z,volume); return; }
+            for (int p=0;p<5;p++)
+            {
+                float a=offset+width*p/4, tx=bx+sx*a, tz=bz+sz*a;
+                if (WindrowTarget(x,z,tx,tz)) depositAt(tx,tz,volume/n);
+            }
+        }
+        internal bool TestWindrow()
+        {
+            const float x=115, z=139, vol=.38f;
+            var (i0,i1,j0,j1)=relaxBox(x,z,8);
+            void Reset()
+            {
+                for(int j=j0;j<=j1;j++) for(int i=i0;i<=i1;i++)
+                { int k=idx(i,j); h[k]=gnd[k]; dirtyCell(k); }
+            }
+            (float peak,float volume) Measure()
+            {
+                float peak=0,sum=0;
+                for(int j=j0;j<=j1;j++) for(int i=i0;i<=i1;i++)
+                { int k=idx(i,j); float d=h[k]-gnd[k]; peak=Mathf.Max(peak,d); sum+=d*A; }
+                return (peak,sum);
+            }
+            Reset();
+            depositAt(x,z+1,vol);
+            var point=Measure();
+            Reset();
+            DepositWindrow(x,z,x,z,0,1,1,2,vol);
+            var apron=Measure();
+            Debug.Log($"TEST windrow: peak {point.peak:F2} -> {apron.peak:F2} m, retained {apron.volume:F3} m3");
+            return apron.peak < point.peak*.65f && Mathf.Abs(apron.volume-vol)<.001f;
+        }
+        bool WindrowTarget(float x,float z,float tx,float tz)
+        {
+            int i=clamp(Mathf.RoundToInt((tx+HALF)/CS),3,N-3), j=clamp(Mathf.RoundToInt((tz+HALF)/CS),3,N-3);
+            return kind[idx(i,j)]!=7 && !CrossesRinkBoard(x,z,tx,tz);
         }
 
         // ---- the shift: snow keeps falling; the streets cleared is the score ----

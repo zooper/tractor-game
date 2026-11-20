@@ -15,6 +15,7 @@ namespace Backlot
             public Mover Mover => new Mover { x=x,z=z,y=y,yaw=yaw,v=v };
         }
         public Blower blower;
+        SnowDischarge compactSnowDischarge;
         [System.Serializable] public class BlowerSave { public float x,z,yaw,chute,buffer; public bool on; }
         BlowerSave SaveBlower()
         {
@@ -101,6 +102,7 @@ namespace Backlot
             // Cut snow down to the hard floor, bounded by hopper capacity and material feed rate.
             float px=B.x+s*1.97f,pz=B.z+c*1.97f;
             int ix=clamp(Mathf.RoundToInt((px+HALF)/CS),3,N-3),iz=clamp(Mathf.RoundToInt((pz+HALF)/CS),3,N-3);
+            float beforeIntake=B.buffer;
             float budget=.75f-B.buffer;
             int rCells=Mathf.CeilToInt(1.3f/CS);
             for (int j=iz-rCells;j<=iz+rCells && budget>0;j++) for (int i=ix-rCells;i<=ix+rCells && budget>0;i++)
@@ -113,7 +115,7 @@ namespace Backlot
                 if (vol<=0) continue;
                 h[at]-=vol/A; disturb(at); B.buffer+=vol; budget-=vol; Sfx.push+=vol;
             }
-            B.buffer -= EmitSnow(B.chute, new Vector3(0,.79f,.37f), B.x,B.z,B.yaw,B.v,B.chuteAngle,Mathf.Min(B.buffer,1.4f*dt),6.5f,2.3f,3.4f,1);
+            B.buffer -= EmitSnow(B.chute, new Vector3(0,.79f,.37f), B.x,B.z,B.yaw,B.v,B.chuteAngle,Mathf.Min(B.buffer,1.4f*dt),B.buffer,B.buffer>beforeIntake,dt,6.5f,2.3f,3.4f,1,ref compactSnowDischarge);
             return Mathf.Abs(thr);
         }
     }
