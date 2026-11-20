@@ -41,7 +41,7 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 |---|---|
 | `-map dirt` / `-map forest` | start that map directly, skipping the start screen |
 | `-fps` | a frame-rate readout in the corner |
-| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|fast-snow\|loader-snow\|snow-machines\|winter-art\|fleet\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
+| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|fast-snow\|loader-snow\|snow-machines\|winter-art\|fleet\|audio\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
 | `-save-dir DIR` | use separate map save files; use this for tests so they do not overwrite your normal saves |
 | `-logFile FILE` | where Unity writes the log (the tests write `TEST ...` lines there) |
 | `-screen-width 1280 -screen-height 720 -screen-fullscreen 0` | Unity's own window options |
@@ -71,7 +71,7 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 - **Interface.** UI Toolkit, built in code (`Assets/Scripts/UI`): `Hud` (machine, load bar, stats, gears, toasts,
   tags over trucks, the stock card, panels, the minimap), `Menu` (start screen and pause menu), `Settings`.
   Text on signs and the weighbridge display is drawn into textures with the game's fonts (`Core/TextTex.cs`).
-- **Sound** is synthesised sample by sample (`Game/Audio.cs`), like the web version's oscillators.
+- **Sound** is an offline procedural mix (`Game/Audio.cs`, `Game/Sfx.cs`): seven engine profiles follow throttle and speed, with separate voices for hydraulics, material contact, tracked running gear, augers, spreaders and forestry work. The cab filters the mix, and the train's rolling sound and crossing bell are positional. For a recording pass, capture steady idle, medium load and full load for each engine, then independent tool loops and short impacts; use the same gameplay mix controls so recorded layers only play when their mechanisms are active.
 - **Saves** are one file per map in the app's persistent data folder (`~/Library/Application Support/Tomas
   Jonsson/Backlot Loader`): the grids compressed plus a JSON block (`Game/Save.cs`, `Game.SaveLoad.cs`). The account
   is `profile.json` next to them (`Game/Profile.cs`).

@@ -155,7 +155,7 @@ namespace Backlot
             var P = Me();
             var (a0, a1, b0, b1) = relaxBox(P.x, P.z, Mathf.RoundToInt((SNOW ? 27 : 16) / CS));
             relaxOnce(true, a0, a1, b0, b1); relaxOnce(true, a0, a1, b0, b1);
-            Sfx.Update(dt, thr, hydOn && !blocked, blocked);
+            Sfx.Update(this, dt, thr, hydOn && !blocked, blocked);
         }
 
         // what is being driven: its position, heading and speed (the web version's M())

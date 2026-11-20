@@ -44,6 +44,7 @@ namespace Backlot
             public int route, state; // 0 running, 1 dwelling, 2 between trips
             public float s,v,timer;
             public bool served;
+            public AudioSource rolling;
         }
         Train train;
         readonly Transform[] gates=new Transform[2];
@@ -86,12 +87,43 @@ namespace Backlot
                 if(!T.cars[i]) { Debug.LogWarning("Passenger train asset missing"); train=null; return; }
                 T.cars[i].SetParent(world,false); T.cars[i].gameObject.SetActive(false);
             }
+            T.rolling = BuildTrainAudio(T.cars[1]);
             // Spawn upstream of the station rather than making the player wait for the entire off-map run.
             T.s=Mathf.Max(0,T.stop[0]-160);
             if(VILLAGE) BuildCrossing();
             UpdateTrainPose();
         }
 
+        AudioSource BuildTrainAudio(Transform coach)
+        {
+            const int sr = 24000;
+            var samples = new float[sr * 2];
+            uint rng = 3417;
+            float low = 0, middle = 0;
+            // Generate a rolling loop with paired steel-wheel impacts and a continuous bearing bed.
+            for (int i = 0; i < samples.Length; i++)
+            {
+                rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                float noise = (rng & 65535) / 32768f - 1;
+                low += (noise - low) * .044f; middle += (noise - middle) * .23f;
+                float t = (float)i / sr, joint = t % .5f;
+                float a = Mathf.Exp(-joint * 46) * Mathf.Min(1,joint * 200);
+                float b = joint < .107f ? 0 : Mathf.Exp(-(joint - .107f) * 51) * Mathf.Min(1,(joint - .107f) * 200);
+                samples[i] = low * .33f + (middle - low) * .16f + Mathf.Sin(t * 2 * PI * 51) * .055f +
+                    (a + b) * (.17f * Mathf.Sin(t * 2 * PI * 86) + .13f * (noise - middle));
+            }
+            // Smooth the repeating sound's seam to keep the ambient loop click-free.
+            for (int i = 0; i < 240; i++)
+            {
+                float f = Mathf.Min(1,i / 240f);
+                samples[i] *= f; samples[samples.Length - 1 - i] *= f;
+            }
+            var src = coach.gameObject.AddComponent<AudioSource>();
+            src.clip = AudioClip.Create("Rail rolling stock", samples.Length, 1, sr, false);
+            src.clip.SetData(samples, 0); src.loop = true; src.playOnAwake = false;
+            src.spatialBlend = 1; src.minDistance = 12; src.maxDistance = 115; src.volume = 0;
+            return src;
+        }
         void BuildCrossing()
         {
             var data=Json.O(Json.Get(snowData,"crossing"));
@@ -168,6 +200,12 @@ namespace Backlot
                 if(T.s>path.Length+28) { T.state=2; T.timer=10; }
             }
             UpdateTrainPose();
+            if (T.rolling && T.rolling.gameObject.activeInHierarchy)
+            {
+                T.rolling.pitch = Mathf.Lerp(.63f, 1.32f, Mathf.Clamp01(T.v / 9));
+                T.rolling.volume = Mathf.MoveTowards(T.rolling.volume, Mathf.Clamp01(T.v / 9) * .74f, dt * 2);
+                if (!T.rolling.isPlaying) T.rolling.Play();
+            }
             if(!VILLAGE) return;
             float ds=T.crossing[T.route]-T.s;
             crossingClosed=T.state==0 && ds<75 && ds>-34;

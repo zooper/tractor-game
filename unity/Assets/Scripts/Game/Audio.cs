@@ -2,75 +2,123 @@ using UnityEngine;
 
 namespace Backlot
 {
-    // Procedural sound, as in the web version (which built it from Web Audio oscillators and noise): a diesel engine
-    // whose firing rate follows the throttle, the hydraulic pump's whine when the arm moves, a groan when it stalls
-    // against the ground, gravel crunching when the bucket scoops or pours, and knocks. Synthesised sample by sample.
+    // A continuous engine with separate mechanical and material voices. Only the targets cross the audio-thread boundary.
     public class Audio : MonoBehaviour
     {
-        public Game G;
-        const int SR = 48000;
-        float rpm = 750, rpmT = 750, load, hydG, hydT, stallG, stallT, gravelG, gravelT, pourG, pourT;
-        double ph, ph2, phH, phS, tA; float lp1, lp2, lpN, lpP, hpN;
-        float thumpE, thumpF = 60; double thumpPh; float clangE; double clangPh1, clangPh2;
-        uint seed = 22222;
-        readonly object lk = new object();
-        public float master = 0.6f;
+        internal enum Motor { Loader, Excavator, SaltTruck, Blower, Lorry, Harvester, Forwarder }
+        internal struct Mix
+        {
+            public Motor motor;
+            public float throttle, speed, hydraulic, stall, gravel, snow, metal, auger, spinner, spreader, saw, feed, track, reverse, cab;
+        }
+        readonly struct Engine
+        {
+            public readonly float idle, redline, cylinders, bass, clatter, turbo;
+            public Engine(float idle,float redline,float cylinders,float bass,float clatter,float turbo)
+            { this.idle=idle; this.redline=redline; this.cylinders=cylinders; this.bass=bass; this.clatter=clatter; this.turbo=turbo; }
+        }
+        static readonly Engine[] Engines = {
+            new Engine(710,2050,3,.88f,.38f,.33f), // wheel loader
+            new Engine(830,1900,3,.64f,.27f,.46f), // tracked excavator
+            new Engine(625,1750,3,1.08f,.22f,.36f), // salt lorry
+            new Engine(1200,3100,1.5f,.41f,.65f,.11f), // compact blower, three-cylinder
+            new Engine(565,1610,3,1.2f,.27f,.28f), // heavy tipper
+            new Engine(870,2120,3,.67f,.34f,.53f), // harvester
+            new Engine(740,1870,3,.96f,.32f,.26f) // forwarder
+        };
+        readonly object sync = new object();
+        Mix target, smooth;
+        float pendingThump, pendingClang, rpm=710, fireCount=3, thump, clang, sawBurst, filtered;
+        float rumble, body, airLo, airHi, rattle;
+        double firing, crank, pump, turbo, rotor, spinner, saw, feed, track, reverse, impact, ring, clock;
+        uint seed=22222;
+        AudioSource source;
+        int sampleRate;
+        int renderedBlocks;
+        float peak;
+        internal int RenderedBlocks { get { lock(sync) return renderedBlocks; } }
+        internal float Peak { get { lock(sync) return peak; } }
+        internal Mix LastMix { get { lock(sync) return target; } }
 
         void Awake()
         {
-            var src = gameObject.AddComponent<AudioSource>(); src.playOnAwake = true; src.loop = true; src.spatialBlend = 0;
-            // a silent clip keeps the source (and OnAudioFilterRead) running
-            src.clip = AudioClip.Create("synth", SR, 1, SR, false); src.Play();
+            sampleRate=AudioSettings.outputSampleRate;
+            source=gameObject.AddComponent<AudioSource>(); source.playOnAwake=false; source.loop=true;
+            source.clip=AudioClip.Create("Machine audio carrier",sampleRate,1,sampleRate,false);
+            source.Play();
         }
+        void OnDestroy() { if(source && source.clip) Destroy(source.clip); }
+        internal void Feed(Mix mix) { lock(sync) target=mix; }
+        public void Thump(float v) { lock(sync) pendingThump=Mathf.Max(pendingThump,Mathf.Clamp01(v*5)); }
+        public void Clang(float v) { lock(sync) pendingClang=Mathf.Max(pendingClang,Mathf.Clamp01(v*3)); }
+        float Noise() { seed^=seed<<13; seed^=seed>>17; seed^=seed<<5; return (seed & 0xffffff)/8388608f-1; }
+        static float Tone(double ph) => Mathf.Sin((float)(ph*System.Math.PI*2));
+        static float Step(ref double ph,float hz,float dt) { ph+=hz*dt; if(ph>=1) ph-=1; return (float)ph; }
+        static void Approach(ref float x,float y,float k) => x+=(y-x)*k;
 
-        public void Feed(float dt, float thr, bool hyd, bool stall, float scoop, float push, float pour)
+        void OnAudioFilterRead(float[] data,int channels)
         {
-            lock (lk)
+            Mix t;
+            lock(sync)
             {
-                rpmT = 750 + 1350 * Mathf.Clamp01(Mathf.Abs(thr) * 0.85f + (hyd ? 0.35f : 0) + (stall ? 0.4f : 0));
-                hydT = hyd ? 1 : 0; stallT = stall ? 1 : 0;
-                gravelT = Mathf.Clamp01((scoop + push) / Mathf.Max(dt, 0.001f) * 0.6f);
-                pourT = Mathf.Clamp01(pour / Mathf.Max(dt, 0.001f) * 0.5f);
+                t=target; thump=Mathf.Max(thump,pendingThump); clang=Mathf.Max(clang,pendingClang);
+                pendingThump=pendingClang=0;
             }
-        }
-        public void Thump(float v) { lock (lk) { thumpE = Mathf.Max(thumpE, Mathf.Clamp01(v * 5)); thumpF = 55 + Random.value * 20; } }
-        public void Clang(float v) { lock (lk) { clangE = Mathf.Max(clangE, Mathf.Clamp01(v * 3)); } }
-
-        float Noise() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xffffff) / 8388608f - 1; }
-
-        void OnAudioFilterRead(float[] data, int ch)
-        {
-            float rT, hT, sT, gT, pT; lock (lk) { rT = rpmT; hT = hydT; sT = stallT; gT = gravelT; pT = pourT; }
-            float k = 1f / SR;
-            for (int i = 0; i < data.Length; i += ch)
+            sawBurst=Mathf.Max(sawBurst,t.saw);
+            var e=Engines[(int)t.motor];
+            float dt=1f/sampleRate, crest=0;
+            float rev=Mathf.Clamp01(.51f*t.throttle+.30f*t.speed+.25f*t.hydraulic+.31f*t.auger+.20f*t.saw+.30f*t.stall);
+            float targetRpm=Mathf.Lerp(e.idle,e.redline,rev);
+            for(int i=0;i<data.Length;i+=channels)
             {
-                rpm += (rT - rpm) * 2.2f * k; load += ((rT - 750) / 1350 - load) * 3 * k;
-                hydG += (hT - hydG) * 8 * k; stallG += (sT - stallG) * 6 * k; gravelG += (gT - gravelG) * 12 * k; pourG += (pT - pourG) * 10 * k;
-                // engine: six cylinders, three firings a revolution; each firing a short decaying pulse through a lowpass
-                double fire = rpm / 60.0 * 3;
-                ph += fire * k; if (ph >= 1) ph -= 1;
-                float pulse = Mathf.Exp(-(float)ph * 9) * (1 + 0.25f * Noise());
-                ph2 += rpm / 60.0 * 0.5 * k; if (ph2 >= 1) ph2 -= 1;
-                float rumble = Mathf.Sin((float)(ph2 * 2 * System.Math.PI)) * 0.25f;
-                float e = pulse * (0.55f + 0.5f * load) + rumble * 0.4f + Noise() * 0.04f * (0.3f + load);
-                float c1 = 0.06f + 0.12f * load; lp1 += (e - lp1) * c1; lp2 += (lp1 - lp2) * c1;
-                float engine = lp2 * 0.9f;
-                // hydraulic pump whine (rises with rpm) and the relief valve's groan when stalled
-                phH += (rpm / 60.0 * 9) * k; if (phH >= 1) phH -= 1;
-                float whine = (Mathf.Sin((float)(phH * 2 * System.Math.PI)) + 0.3f * Mathf.Sin((float)(phH * 4 * System.Math.PI))) * 0.05f * hydG;
-                tA += k; phS += (90 + 8 * Mathf.Sin((float)(tA * 30))) * k; if (phS >= 1) phS -= 1;
-                float groan = ((float)phS * 2 - 1) * 0.12f * stallG;
-                // gravel: rough noise, band-limited, in bursts
-                float nz = Noise(); lpN += (nz - lpN) * 0.35f; hpN = lpN - lpP; lpP += (lpN - lpP) * 0.05f;
-                float crunch = hpN * (0.5f + 0.5f * Noise()) * (gravelG * 0.9f + pourG * 0.6f);
-                // knocks: a low sine thump and a metallic clang, both decaying
-                thumpPh += thumpF * k; float th = Mathf.Sin((float)(thumpPh * 2 * System.Math.PI)) * thumpE; thumpE *= 1 - 9 * k;
-                clangPh1 += 523 * k; clangPh2 += 1399 * k;
-                float cl = (Mathf.Sin((float)(clangPh1 * 2 * System.Math.PI)) + 0.6f * Mathf.Sin((float)(clangPh2 * 2 * System.Math.PI))) * clangE * 0.25f; clangE *= 1 - 5 * k;
-                float s = (engine + whine + groan + crunch + th + cl) * master;
-                s = s / (1 + Mathf.Abs(s)); // soft clip
-                for (int c = 0; c < ch; c++) data[i + c] = s;
+                Approach(ref rpm,targetRpm,dt*3.4f); Approach(ref fireCount,e.cylinders,dt*8);
+                Approach(ref smooth.hydraulic,t.hydraulic,dt*11); Approach(ref smooth.stall,t.stall,dt*9);
+                Approach(ref smooth.gravel,t.gravel,dt*12); Approach(ref smooth.snow,t.snow,dt*13); Approach(ref smooth.metal,t.metal,dt*13);
+                Approach(ref smooth.auger,t.auger,dt*4); Approach(ref smooth.spinner,t.spinner,dt*6); Approach(ref smooth.spreader,t.spreader,dt*6);
+                Approach(ref smooth.saw,sawBurst,dt*14); sawBurst*=1-5*dt; Approach(ref smooth.feed,t.feed,dt*12); Approach(ref smooth.track,t.track,dt*9);
+                Approach(ref smooth.reverse,t.reverse,dt*15); Approach(ref smooth.cab,t.cab,dt*11);
+
+                float n=Noise(), n2=Noise();
+                Approach(ref airLo,n,.035f); Approach(ref airHi,n,.39f);
+                float grit=airHi-airLo, hiss=n-airHi;
+                float f=Step(ref firing,rpm/60*fireCount,dt);
+                Step(ref crank,rpm/120,dt);
+                float pulse=(1-f)*(1-f)*(1-f)*(1-f);
+                Approach(ref rumble,(pulse-.20f)*(1+.26f*Tone(crank)),.024f);
+                Approach(ref body,pulse-.20f,.145f);
+                Step(ref turbo,210+rpm*.36f,dt);
+                float motor=rumble*(.35f+.20f*rev)*e.bass+body*.21f+grit*(pulse+.13f)*.17f*e.clatter;
+                motor+=(Tone(turbo)+.27f*Tone(turbo*2))*(.012f*rev*rev*e.turbo);
+
+                Step(ref pump,115+rpm*.17f,dt);
+                float hydraulics=(Tone(pump)*.60f+Tone(pump*2)*.24f+grit*.27f)*.095f*smooth.hydraulic;
+                hydraulics+=(Tone(pump*.5)*.09f+.11f*grit)*smooth.stall;
+                float rot=Step(ref rotor,29+smooth.auger*15,dt);
+                float spin=Step(ref spinner,71+smooth.spinner*22,dt);
+                Step(ref saw,90+smooth.saw*67,dt); Step(ref feed,19+smooth.feed*19,dt);
+                float tr=Step(ref track,12+t.speed*47,dt);
+                float implements=(Tone(rotor)*.09f+Tone(rotor*3)*.038f+grit*(.20f+.19f*rot))*smooth.auger;
+                implements+=(Tone(spinner)*.024f+Tone(spinner*4)*.017f+hiss*(.09f+.09f*spin))*smooth.spinner;
+                implements+=(Tone(feed)*.035f+grit*.22f)*smooth.spreader;
+                implements+=(Tone(saw)*.062f+Tone(saw*4)*.048f+(grit+hiss*.65f)*.20f)*smooth.saw;
+                implements+=(Tone(feed*2)*.063f+grit*.14f)*smooth.feed;
+                Approach(ref rattle,(tr<.17f?1f:0f)*n2,.22f);
+                implements+=(rattle*.26f+Tone(track)*.036f)*smooth.track;
+                float contact=grit*(.17f+n2*.09f)*smooth.gravel + (airLo*.43f+grit*.12f)*smooth.snow;
+                contact+=(grit*.22f+Tone(track*5)*.048f)*smooth.metal;
+
+                Step(ref impact,63,dt); Step(ref ring,534,dt); Step(ref reverse,910,dt); clock+=dt;
+                float knocks=Tone(impact)*thump*.23f+(Tone(ring)+.41f*Tone(ring*3))*.11f*clang;
+                thump*=1-12*dt; clang*=1-8*dt;
+                float beep=clock%1.12<.30 ? Tone(reverse)*.038f*smooth.reverse : 0;
+                float raw=motor+hydraulics+implements+contact+knocks+beep;
+                Approach(ref filtered,raw,.084f);
+                float sample=(raw+(filtered-raw)*smooth.cab*.73f)*.78f;
+                sample/=1+.65f*Mathf.Abs(sample);
+                crest=Mathf.Max(crest,Mathf.Abs(sample));
+                for(int ch=0;ch<channels;ch++) data[i+ch]=sample;
             }
+            lock(sync) { renderedBlocks++; peak=Mathf.Max(peak,crest); }
         }
     }
 }

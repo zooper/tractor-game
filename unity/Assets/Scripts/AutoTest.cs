@@ -24,6 +24,26 @@ namespace Backlot
             Log($"ready in {Time.realtimeSinceStartup - t0:F1} s");
             yield return new WaitForSeconds(1.5f);
             yield return Shot("start");
+            if (name == "audio")
+            {
+                Hud.I.Default();
+                var audio = Sfx.Output;
+                var machines = G.SNOW ? new[] { "loader", "salt", "blower" } : G.FOREST ? new[] { "loader", "harv", "fwd", "exc" } : G.RURAL ? new[] { "loader", "lorry", "exc" } : new[] { "loader", "exc" };
+                foreach (string machine in machines)
+                {
+                    G.active = machine;
+                    G.camMode = "cab";
+                    if (machine == "salt") { G.saltTruck.on = true; G.saltTruck.v = 1; }
+                    if (machine == "blower") G.blower.on = true;
+                    if (machine == "lorry") { G.lorry.spread = true; G.lorry.load = 2; G.lorry.v = 1; }
+                    yield return Hold(new Inp { up = 1, fwd = 1 }, .55f);
+                    var m = audio.LastMix;
+                    bool tool = machine == "blower" ? m.auger > 0 : machine == "lorry" ? m.spreader > 0 : machine == "salt" ? m.spinner > 0 : m.hydraulic > 0;
+                    Log($"audio {machine}: {m.motor}, tool {tool}, cab {m.cab:F0}, peak {audio.Peak:F3}, buffers {audio.RenderedBlocks}");
+                    if (!tool || m.cab != 1 || audio.RenderedBlocks == 0 || !(audio.Peak > .005f && audio.Peak < .99f))
+                    { Log("FAIL: audio mixing"); Application.Quit(1); yield break; }
+                }
+            }
             if (name == "dig" || name == "all")
             {
                 var L = G.loader;

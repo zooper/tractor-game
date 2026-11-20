@@ -2,19 +2,77 @@ using UnityEngine;
 
 namespace Backlot
 {
-    // Sound: the game reports what moved this frame (scooped, pushed, poured) and one-shot knocks; Audio.cs turns
-    // that into the engine, the hydraulics and the material sounds.
     public static class Sfx
     {
-        public static float scoop, push, ground, truck, hopper;
+        public static float scoop, push, ground, truck, hopper, saw;
         static Audio audio;
-        public static void Init(Game G) { var go = new GameObject("Audio"); go.transform.SetParent(G.transform, false); audio = go.AddComponent<Audio>(); audio.G = G; }
-        public static void Thump(float v) { if (audio) audio.Thump(v); }
-        public static void Clang(float v) { if (audio) audio.Clang(v); }
-        public static void Update(float dt, float thr, bool hyd, bool stall)
+        internal static Audio Output => audio;
+        public static void Init(Game game)
         {
-            if (audio) audio.Feed(dt, thr, hyd, stall, scoop, push, ground + truck + hopper);
-            scoop = push = ground = truck = hopper = 0;
+            var go=new GameObject("Machine audio"); go.transform.SetParent(game.transform,false);
+            audio=go.AddComponent<Audio>();
+            scoop=push=ground=truck=hopper=saw=0;
+        }
+        public static void Thump(float v) { if(audio) audio.Thump(v); }
+        public static void Clang(float v) { if(audio) audio.Clang(v); }
+        public static void Update(Game game,float dt,float thr,bool hyd,bool stall)
+        {
+            if(audio) audio.Feed(game.SoundMix(dt,thr,hyd,stall));
+            scoop=push=ground=truck=hopper=saw=0;
+        }
+    }
+
+    public partial class Game
+    {
+        internal Audio.Mix SoundMix(float dt,float throttle,bool hydraulics,bool stalled)
+        {
+            var m=Me(); var input=lastInp;
+            float rate=1/Mathf.Max(dt,.001f), contact=Mathf.Clamp01((Sfx.scoop+Sfx.push)*rate*.35f);
+            float speed=Mathf.Abs(m.v);
+            var s=new Audio.Mix {
+                throttle=throttle, speed=Mathf.Clamp01(speed/Mathf.Max(1,gearTop(active))),
+                hydraulic=hydraulics?1:0, stall=stalled?1:0, track=Mathf.Clamp01(speed*.12f)*.22f,
+                reverse=m.v<-.36f?1:0, cab=camMode=="cab"?1:0,
+                metal=Mathf.Clamp01((Sfx.truck+Sfx.hopper)*rate*.6f), saw=Sfx.saw
+            };
+            float pour=Mathf.Clamp01(Sfx.ground*rate*.38f);
+            if(SNOW) s.snow=Mathf.Clamp01(contact+pour*.70f); else s.gravel=Mathf.Clamp01(contact+pour*.65f+s.track*.36f);
+            switch(active)
+            {
+                case "exc": s.motor=Audio.Motor.Excavator; s.track=Mathf.Clamp01(speed*.70f); break;
+                case "salt":
+                    s.motor=Audio.Motor.SaltTruck;
+                    s.spinner=saltTruck.on && saltTruck.load>0 && speed>.3f?.85f:0;
+                    break;
+                case "blower":
+                    s.motor=Audio.Motor.Blower; s.reverse=0;
+                    s.auger=blower.on?.49f+contact*.39f:0;
+                    break;
+                case "lorry":
+                    s.motor=Audio.Motor.Lorry;
+                    s.spreader=lorry.spread && lorry.load>.01f && lorry.v>.4f?.83f:0;
+                    s.hydraulic=Mathf.Max(Mathf.Abs(input.up-input.down)*.82f,s.spreader*.35f);
+                    break;
+                case "harv":
+                case "fwd":
+                    s.motor=active=="harv"?Audio.Motor.Harvester:Audio.Motor.Forwarder;
+                    var machine=FMc;
+                    float manual=Mathf.Max(Mathf.Abs(input.up-input.down)+Mathf.Abs(input.curl-input.dump),Mathf.Abs(input.stickOut-input.stickIn)+Mathf.Abs(input.swingL-input.swingR));
+                    s.hydraulic=Mathf.Clamp01(Mathf.Max(manual,machine.task!=null?.66f:0));
+                    if(active=="harv" && machine.task!=null)
+                    {
+                        if(machine.task.phase=="fell" && machine.task.t<.6f) s.saw=1;
+                        if(machine.task.phase=="process" && machine.task.feed<1) s.feed=.90f;
+                    }
+                    break;
+                default:
+                    s.motor=Audio.Motor.Loader;
+                    if(loader.tool=="blower") s.auger=shift.started && !shift.over?.74f+Mathf.Clamp01(loaderBlowerBuffer/LoaderBlowerCapacity)*.24f:0;
+                    if(loader.tool=="plow") s.metal=Mathf.Max(s.metal,plowRest?contact*.74f:0);
+                    if(loader.tool=="blower" || loader.tool=="plow") s.hydraulic=Mathf.Max(s.hydraulic,Mathf.Abs(input.curl-input.dump)*.60f);
+                    break;
+            }
+            return s;
         }
     }
 }

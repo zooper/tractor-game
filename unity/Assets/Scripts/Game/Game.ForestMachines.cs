@@ -229,7 +229,7 @@ namespace Backlot
                 if ((done && T0.feed >= 1) || T0.t > 2.4f)
                 {
                     int i = T0.tree; var Tk = fst.trakts.FirstOrDefault(o => o.id == ft.mark[i]) ?? traktOf(ft.x[i], ft.z[i]);
-                    placeInPile(sp.x, sp.y, Mc.yaw, spec, Tk != null ? Tk.id : 0); Sfx.Clang(0.12f);
+                    placeInPile(sp.x, sp.y, Mc.yaw, spec, Tk != null ? Tk.id : 0); Sfx.saw = .85f;
                     T0.k++; T0.t = 0; T0.feed = 0;
                     if (T0.k < T0.logs.Count) aimSpot(Mc, T0);
                     else
