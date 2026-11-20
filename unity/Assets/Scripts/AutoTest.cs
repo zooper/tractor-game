@@ -45,6 +45,7 @@ namespace Backlot
                 Log($"after dump load {L.load:F2}, moved {G.moved:F2} m3");
                 yield return Shot("dumped");
                 G.camMode = "cab"; yield return new WaitForSeconds(0.6f); yield return Shot("cab"); G.camMode = "chase";
+                G.ApplyTime(2); yield return new WaitForSeconds(0.6f); yield return Shot("night"); G.ApplyTime(0);
                 G.camOff = 2.2f; G.camPitch = 0.35f; G.camDist = 11; yield return new WaitForSeconds(1.5f); yield return Shot("side");
             }
             if (name == "pit" || name == "all")
