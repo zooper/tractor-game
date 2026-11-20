@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trim credited Freesound HQ recordings into local Unity WAV assets. Requires FFmpeg."""
+"""Trim credited field recordings into local Unity WAV assets. Requires FFmpeg."""
 import array
 import math
 from pathlib import Path
@@ -10,11 +10,11 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'unity/Assets/Resources/MachineAudio'
-CACHE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/tmp/backlot-record')
+CACHE = Path(next((arg for arg in sys.argv[1:] if not arg.startswith('--')), '/tmp/backlot-record'))
 # Unity asset, Freesound ID/uploader ID, source offset/length, high/low-pass in Hz, target RMS.
 CLIPS = [
-    ('loader_idle', '404968_7707368', 3.0, 4.0, 38, 2800, .115),
-    ('loader_work', '404968_7707368', 17.8, 4.2, 38, 3600, .135),
+    ('loader_idle', 'ursus-c342', 8.1, 6.3, 27, 1550, .115),
+    ('loader_work', 'ursus-c342', 20.2, 5.5, 29, 2650, .133),
     ('exc_idle', '425625_4421503', 7, 5.1, 36, 2800, .115),
     ('exc_work', '606943_2175308', 3, 6.0, 38, 3600, .126),
     ('salt_idle', '637517_612689', 5, 5.6, 32, 2800, .117),
@@ -38,10 +38,15 @@ SR = 32000
 CACHE.mkdir(parents=True, exist_ok=True)
 DEST.mkdir(parents=True, exist_ok=True)
 for name, identifier, start, length, hi, lo, target in CLIPS:
+    if '--loader-only' in sys.argv and not name.startswith('loader_'):
+        continue
     id = identifier.split('_')[0]
     src = CACHE / (id + '.ogg')
     if not src.exists():
-        url = f'https://cdn.freesound.org/previews/{int(id)//1000}/{identifier}-hq.ogg'
+        if id == 'ursus-c342':
+            url = 'https://upload.wikimedia.org/wikipedia/commons/f/ff/WWS_TractorUrsusC342engine.ogg'
+        else:
+            url = f'https://cdn.freesound.org/previews/{int(id)//1000}/{identifier}-hq.ogg'
         with urllib.request.urlopen(url, timeout=25) as response:
             src.write_bytes(response.read())
     data = subprocess.check_output(['ffmpeg','-v','error','-ss',str(start),'-i',str(src),'-t',str(length),

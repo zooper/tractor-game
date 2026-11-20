@@ -1,17 +1,19 @@
 Backlot Loader — recorded machine audio
 
-Recordings sourced from Freesound. Edits: excerpts, mono conversion, EQ, level adjustment and loop crossfades. Some recordings stand in for similar vehicles or mechanisms.
+Recordings sourced from Freesound and Wikimedia Commons. Edits: excerpts, mono conversion, EQ, level adjustment and loop crossfades. Some recordings stand in for similar vehicles or mechanisms.
 
 Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/):
 Soundholder — excavator MF 860 exterior engine idle side of the engine mono.wav
 https://freesound.org/people/Soundholder/sounds/425625/
 
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/):
+Work With Sounds / Museum of Municipal Engineering — WWS TractorUrsusC342engine.ogg
+Sound recordist: Monika Widzicka
+https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg
 Dan_AudioFile — FR- Truck Hydraulics pump.wav
 https://freesound.org/people/Dan_AudioFile/sounds/610061/
 
 CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/):
-straget — Volvo wheel loader.wav — https://freesound.org/people/straget/sounds/404968/
 eZZin — Excavator 4.wav — https://freesound.org/people/eZZin/sounds/606943/
 keltar — Snowblower.wav — https://freesound.org/people/keltar/sounds/184410/
 kyles — engine idle van diesel exhaust CBC microwave truck back3 nearby.flac — https://freesound.org/people/kyles/sounds/637517/
