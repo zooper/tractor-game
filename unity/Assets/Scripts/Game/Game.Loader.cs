@@ -55,7 +55,7 @@ namespace Backlot
             L.plow.gameObject.SetActive(false);
             L.cap = BUCKET_CAP;
             L.x = x0; L.z = z0; L.tF = L.tR = L.yaw = yaw0; L.a = a0;
-            L.y = heightAt(x0, z0);
+            L.y = supportAt(x0, z0);
             PoseLoader();
             L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));
         }
@@ -86,7 +86,8 @@ namespace Backlot
             }
             return o;
         }
-        float supportAt(float x, float z) => heightAt(x, z);
+        // Match the web version: soft snow compresses under the tyres; solid terrain still carries the machine.
+        float supportAt(float x, float z) => SNOW ? snowTyreSupport(x, z) : heightAt(x, z);
         float[] wheelHeights(Vector3[] spots)
         {
             var o = new float[spots.Length];

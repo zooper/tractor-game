@@ -33,7 +33,7 @@ namespace Backlot
                 Destroy(model.gameObject);
             }
             else { Kit.Box(2.4f, 2.2f, 7.6f, Mats.Std(0xd9a520, 0.5f), 0, 1.6f, 0, S.g); }
-            S.y = heightAt(x, z);
+            S.y = snowTyreSupport(x, z);
         }
         Vector2[] saltPts(float x, float z, float yaw) { float s = Mathf.Sin(yaw), c = Mathf.Cos(yaw); return new[] { new Vector2(x + s * 3.4f, z + c * 3.4f), new Vector2(x, z), new Vector2(x - s * 3.4f, z - c * 3.4f) }; }
 
@@ -54,7 +54,7 @@ namespace Backlot
             if (act) S.width = clamp(S.width + (inp.dump - inp.curl) * 3 * dt, 3, 10);
             float c = Mathf.Cos(S.yaw), s = Mathf.Sin(S.yaw), k = Mathf.Min(1, dt * 8); var hc = new float[4]; int q0 = 0;
             // tyres sink through soft snow almost to the pavement
-            foreach (var (lx, lz) in new[] { (-1.1f, 3.6f), (1.1f, 3.6f), (-1.1f, -2f), (1.1f, -2f) }) { float px = S.x + c * lx + s * lz, pz = S.z - s * lx + c * lz; hc[q0++] = lerp(sampleAt(gnd, px, pz), heightAt(px, pz), 0.15f); }
+            foreach (var (lx, lz) in new[] { (-1.1f, 3.6f), (1.1f, 3.6f), (-1.1f, -2f), (1.1f, -2f) }) { float px = S.x + c * lx + s * lz, pz = S.z - s * lx + c * lz; hc[q0++] = snowTyreSupport(px, pz); }
             S.y = lerp(S.y, (hc[0] + hc[1] + hc[2] + hc[3]) / 4, k); S.pitch = lerp(S.pitch, Mathf.Atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, 5.6f), k); S.roll = lerp(S.roll, Mathf.Atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.2f), k);
             bool spreading = S.on && S.load > 0 && Mathf.Abs(S.v) > 0.3f;
             if (spreading)

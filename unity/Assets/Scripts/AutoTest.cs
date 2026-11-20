@@ -152,6 +152,41 @@ namespace Backlot
                 yield return Hold(new Inp { fwd = 1 }, 5); G.camOff = 2.3f; G.camPitch = 0.45f; G.camDist = 16; yield return new WaitForSeconds(2);
                 Log($"salt truck: load {S.load:F2} t, cleared {G.streetsCleared():P1}"); yield return Shot("salt");
             }
+            if (name == "snow-support")
+            {
+                if (!G.SNOW) { Log("FAIL: requires a snow map"); Application.Quit(1); yield break; }
+                var L = G.loader;
+                Hud.I.Default(); G.shift.started = true; G.shift.snowRate = 0;
+                float PeakRoll() => Mathf.Max(Mathf.Abs(L.rollF), Mathf.Abs(L.rollR)) * Mathf.Rad2Deg;
+                float x0 = L.x, z0 = L.z;
+                // Flat pavement with one side cleared and 65 cm of snow under the other set of wheels.
+                void LayStrip(bool solid)
+                {
+                    for (int j = 0; j <= G.N; j++) for (int i = 0; i <= G.N; i++)
+                    {
+                        float x = G.wx(i) - x0, z = G.wz(j) - z0;
+                        if (Mathf.Abs(x) > 24 || Mathf.Abs(z) > 6) continue;
+                        int k = G.idx(i, j); float depth = z < 0 ? .65f : 0;
+                        G.gnd[k] = G.hMin[k] = solid ? depth : 0;
+                        G.h[k] = depth; G.dirtyCell(k);
+                    }
+                    L.x = x0; L.z = z0; L.v = 0;
+                    L.tF = L.tR = L.yaw = -Mathf.PI / 2; L.phi = 0;
+                }
+                LayStrip(false);
+                yield return new WaitForSeconds(.5f);
+                float roll = PeakRoll();
+                Inp.Override = new Inp { fwd = 1, down = 1 };
+                for (float t = 0; t < 2; t += Time.deltaTime) { yield return null; roll = Mathf.Max(roll, PeakRoll()); }
+                Inp.Override = null;
+                bool plowed = G.moved > .1f;
+                yield return Shot("snow_support");
+                LayStrip(true);
+                yield return new WaitForSeconds(.65f);
+                float solidRoll = PeakRoll();
+                Log($"loader roll: {roll:F1}° peak plowing across a snow edge; {solidRoll:F1}° at the same height difference on solid ground; plowed {plowed}");
+                if (!plowed || roll >= 5 || solidRoll <= 10) { Log("FAIL: loader snow support"); Application.Quit(1); yield break; }
+            }
             if (name == "winter-art")
             {
                 if (!G.SNOW) { Log("FAIL: requires a snow map"); Application.Quit(1); yield break; }

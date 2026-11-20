@@ -191,6 +191,12 @@ namespace Backlot
             return false;
         }
 
+        float snowTyreSupport(float x, float z)
+        {
+            float ground = sampleAt(gnd, x, z);
+            return ground + 0.15f * Mathf.Max(0, heightAt(x, z) - ground);
+        }
+
         // ---- the plow on the loader ----
         public const float PLOW_Z = 0.95f; public float plowHW = 1.72f, plowAng = 0.3f; bool plowFloat, plowRest;
         void plowWork(float dt, Inp inp)
