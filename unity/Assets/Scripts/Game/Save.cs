@@ -19,6 +19,7 @@ namespace Backlot
         // Skogsskiftet: which trees are felled and marked, every log, the bunk, the piles, the cutting areas
         public byte[] fAlive, fMark; public List<LogSave> logs = new List<LogSave>(); public int[] bunk, piles; public List<Game.Trakt> trakts = new List<Game.Trakt>();
         public Game.RurSave rur;
+        public Game.BlowerSave blower;
         public int fNextId, fFelled; public float fEarned; public float[] fDelivered; public float[] harvS, fwdS;
         public Dictionary<string, int> gears;
     }

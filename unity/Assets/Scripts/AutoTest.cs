@@ -207,6 +207,50 @@ namespace Backlot
                 Log($"loader roll: {roll:F1}° peak plowing across a snow edge; {solidRoll:F1}° at the same height difference on solid ground; plowed {plowed}");
                 if (!plowed || roll >= 5 || solidRoll <= 10) { Log("FAIL: loader snow support"); Application.Quit(1); yield break; }
             }
+            if (name == "snow-machines")
+            {
+                if (!G.SNOW || G.TrainDistance < 0) { Log("FAIL: snow machines not loaded"); Application.Quit(1); yield break; }
+                Hud.I.Default(); G.shift.started=true; G.shift.snowRate=0;
+                var B=G.blower; G.active="blower";
+                B.x=G.VILLAGE?114:66; B.z=G.VILLAGE?139.25f:135; B.yaw=G.VILLAGE?-Mathf.PI/2:Mathf.PI/2;
+                float x0=B.x, angle=B.chuteAngle, moved=G.moved;
+                G.camOff=1.2f; G.camPitch=.34f; G.camDist=8.5f;
+                yield return Hold(new Inp { fwd=1,curl=1 },.65f);
+                Inp.Override=new Inp { fwd=1 };
+                int air=0;
+                for(float elapsed=0;elapsed<4;elapsed+=Time.deltaTime) { yield return null; air=Mathf.Max(air,G.parts.Count); }
+                yield return Shot("blower");
+                Inp.Override=null;
+                yield return new WaitForSeconds(1.5f);
+                float travel=Mathf.Abs(x0-B.x), thrown=G.moved-moved;
+                bool rig=B.auger.childCount>0 && B.chute.childCount>0 && B.wheels.TrueForAll(w=>w.childCount>0);
+                Log($"blower: travel {travel:F1} m, thrown {thrown:F2} m3, {air} airborne clumps, rig {rig}");
+                if(travel<2 || thrown<.2f || air==0 || !rig || B.chuteAngle<=angle) { Log("FAIL: blower work"); Application.Quit(1); yield break; }
+                var saved=G.MakeCore().blower;
+                if(saved==null || Mathf.Abs(saved.x-B.x)>.01f || saved.chute!=B.chuteAngle) { Log("FAIL: blower save data"); Application.Quit(1); yield break; }
+
+                B.on=false; B.v=0; G.active="loader";
+                var target=G.StageTrainTest(G.VILLAGE); float start=G.TrainDistance;
+                var L=G.loader;
+                L.x=target.x+3.6f; L.z=target.y-13; L.y=G.heightAt(L.x,L.z);
+                L.tF=L.tR=L.yaw=.08f; L.phi=L.v=0;
+                G.camOff=.05f; G.camPitch=.24f; G.camDist=11;
+                yield return new WaitForSeconds(2.3f);
+                yield return Shot("train");
+                bool passed=G.TrainDistance>start+8 && (!G.VILLAGE || G.CrossingDown);
+                if(G.VILLAGE)
+                {
+                    for(float t=0;t<11 && !G.CrossingClear;t+=Time.deltaTime) yield return null;
+                    passed &= G.CrossingClear;
+                }
+                else
+                {
+                    for(float t=0;t<10 && G.TrainPhase!=1;t+=Time.deltaTime) yield return null;
+                    passed &= G.TrainPhase==1;
+                }
+                Log($"train: moved {G.TrainDistance-start:F1} m, phase {G.TrainPhase}, crossing reopened {G.CrossingClear}");
+                if(!passed) { Log("FAIL: train run"); Application.Quit(1); yield break; }
+            }
             if (name == "winter-art")
             {
                 if (!G.SNOW) { Log("FAIL: requires a snow map"); Application.Quit(1); yield break; }

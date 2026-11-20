@@ -480,7 +480,7 @@ def build(name):
         if 'mill' in b: town.mill(b['mill'])
     for t in data.get('trees',[]): town.tree(t['x'],t['z'],t['s'],t['t']=='spruce')
     if village:
-        town.props(data); town.rink(data['rink']); town.rails(data['map']['rail'])
+        town.props(data); town.rink(data['rink'])
         sx,sz=data['map']['rail']['station']
         town.box(sx,.42,sz+2.1,23,.32,2.3,STONE)
         for u in [-4,4]: town.box(sx+u,1.8,sz+2.5,.16,2.5,.16,IRON)
@@ -493,14 +493,8 @@ def build(name):
             if max(abs(x),abs(z))<178 or abs(z-112)<11 or abs(x-40)<12 or (x>130 and z<-85): continue
             if math.sin(x*.031)*math.cos(z*.024)<-.45: continue
             town.tree(x,z,rng.uniform(.85,1.55),rng.random()>.09,y=.37)
-        c=data['crossing']; x,z=c['x'],c['z']
-        for a in [-1,1]:
-            xx,zz=x+4.4*a,z+5.8*a
-            town.box(xx,1.24,zz,.15,2.23,.15,IRON)
-            town.box(xx,1.95,zz,.74,.39,.18,IRON)
-            for dx in [-.18,.18]: town.box(xx+dx,1.95,zz-.11*a,.21,.20,.1,RED)
-            for dx in [-1,1]: town.beam((xx-.44,2.61+dx*.28,zz),(xx+.44,2.61-dx*.28,zz),.15,WHITE)
     else: town.waterfront(data)
+    town.rails(data['map']['rail'])
     town.shops(data)
     kept=[]
     for road in data['map']['roads']:

@@ -139,7 +139,7 @@ namespace Backlot
             {
                 bool Occupied(float x,float z) => Mathf.Abs(x-d.x)<7 && Mathf.Abs(z-d.z)<DoorWidth/2+1.1f;
                 bool near=m.x>d.x-18 && m.x<d.x+15 && Mathf.Abs(m.z-d.z)<DoorWidth/2+.65f;
-                near |= Occupied(loader.x,loader.z) || (saltTruck != null && Occupied(saltTruck.x,saltTruck.z));
+                near |= Occupied(loader.x,loader.z) || (saltTruck != null && Occupied(saltTruck.x,saltTruck.z)) || (blower != null && Occupied(blower.x,blower.z));
                 d.hold=near?1.8f:Mathf.Max(0,d.hold-dt);
                 float next=Mathf.MoveTowards(d.travel,d.hold>0?DoorHeight+DoorBend*Mathf.PI/2:0,dt*(d.hold>0?6:3.4f));
                 if (next!=d.travel) { d.travel=next; PoseDepotDoor(d); }

@@ -79,6 +79,7 @@ namespace Backlot
                         if (inPolyXZ(wx(i), wz(j), p)) { int k = idx(i, j); if (depot) { kind[k] = 1; gnd[k] = 0; markS[k] = 8; } else { kind[k] = 7; gnd[k] = 0.15f; } }
             }
             if (VILLAGE) VillageGround();
+            MarkRailGround();
             var rc = new List<int>(); for (int k = 0; k < NV; k++) if (kind[k] == 1 && offRoad[k] == 0 && markS[k] != 8) rc.Add(k); roadCells = rc.ToArray();
             // snow: about 30 cm, drifted against the walls
             for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++)
@@ -87,6 +88,7 @@ namespace Backlot
                     nz[k] = (Mathf.Sin(x * 1.7f + z * 0.9f) * 0.5f + Mathf.Sin(x * 0.4f - z * 1.3f) * 0.3f + rnd() * 0.4f + 0.4f) / 1.6f;
                     float snow = kind[k] == 8 || markS[k] >= 8 ? 0 : 0.3f + 0.05f * Mathf.Sin(x * 0.11f + 1) * Mathf.Cos(z * 0.13f) + 0.03f * rnd();
                     if (kind[k] != 7 && kind[k] != 8) { int near = 0; foreach (var o in new[] { 3, -3, 3 * ROW, -3 * ROW, 2, -2, 2 * ROW, -2 * ROW }) { int n = k + o; if (n >= 0 && n < NV && kind[n] == 7) near++; } snow += Mathf.Min(0.25f, near * 0.06f); }
+                    if (markS[k] == 2) snow = Mathf.Min(snow, .12f);
                     h[k] = gnd[k] + snow;
                 }
             System.Array.Copy(h, orig, NV); System.Array.Copy(gnd, hMin, NV); riverVol = 0;
@@ -270,7 +272,7 @@ namespace Backlot
         public bool TestPlowRest() => plowRest;
         void updateShift(float dt)
         {
-            if (!shift.started) { if (!Hud.I.HasPanel("day")) Hud.I.Panel("day", VILLAGE ? $"Kvarnby · pass {shift.n}" : $"Paulus Hook · pass {shift.n}", new[] { VILLAGE ? "Det har snöat i natt. Ploga byns gator innan folk ska till jobbet klockan sju." : "Snowstorm over Jersey City. Ploga gatorna innan rusningen klockan sju." }, null, ("Börja passet", () => { shift.started = true; }, true)); return; }
+            if (!shift.started) { if (!Hud.I.HasPanel("day")) Hud.I.Panel("day", VILLAGE ? $"Kvarnby · pass {shift.n}" : $"Paulus Hook · pass {shift.n}", new[] { VILLAGE ? "Det har snöat i natt. Röj snön på byns gator innan folk ska till jobbet klockan sju." : "Snöstorm i Jersey City. Röj gatorna innan rusningen klockan sju." }, null, ("Börja passet", () => { shift.started = true; }, true)); return; }
             if (shift.over) return;
             shift.clock += dt * 0.5f;
             // the snow keeps coming: a sweep of rows tops the open ground up a little each frame
@@ -278,7 +280,7 @@ namespace Backlot
             for (int r = 0; r < 4; r++)
             {
                 snowRow = (snowRow + 1) % (N + 1); int j = snowRow;
-                for (int i = 0; i <= N; i++) { int k = j * ROW + i; if (kind[k] >= 7 || markS[k] == 8) continue; h[k] += add * (0.8f + 0.4f * nz[k]); }
+                for (int i = 0; i <= N; i++) { int k = j * ROW + i; if (kind[k] >= 7 || markS[k] == 8 || markS[k] == 2) continue; h[k] += add * (0.8f + 0.4f * nz[k]); }
                 // Do not merge a snowfall row on the other side of the map into the working blade's dirty box.
                 if (snowRefreshCount == 0) snowRefreshStart = j;
                 snowRefreshCount++;

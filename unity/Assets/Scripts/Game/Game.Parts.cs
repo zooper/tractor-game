@@ -9,7 +9,7 @@ namespace Backlot
     // again (or a truck's load, or a plant's feed). Drawn as instanced little rocks in each one's material colour.
     public partial class Game
     {
-        public class Clump { public Vector3 p, v; public float vol, r; public int m; }
+        public class Clump { public Vector3 p, v; public float vol, r; public int m; public Vector2 snowSource; }
         public readonly List<Clump> parts = new List<Clump>();
         public const int MAXP = 2400;
         Mesh clumpMesh; Material clumpMat;
@@ -36,22 +36,32 @@ namespace Backlot
                 float gy = heightAt(P.p.x, P.p.z);
                 if (P.p.y <= gy)
                 {
-                    if (P.vol > 0) depositAt(P.p.x, P.p.z, P.vol, P.m);
+                    if (P.vol > 0)
+                    {
+                        if (P.m == -1) pushTo(P.snowSource.x,P.snowSource.y,P.p.x,P.p.z,P.vol,-1);
+                        else depositAt(P.p.x,P.p.z,P.vol,P.m);
+                    }
                     moved += P.vol; Sfx.ground += P.vol;
                     parts.RemoveAt(i);
                 }
             }
             // draw, in batches of up to 1023
             var rp = new RenderParams(clumpMat) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = clumpMpb };
+            for (int pass = 0; pass < (SNOW ? 2 : 1); pass++)
             for (int s = 0; s < parts.Count; s += 1023)
             {
-                int n = Mathf.Min(1023, parts.Count - s);
-                for (int q = 0; q < n; q++)
+                int count = Mathf.Min(1023, parts.Count - s), n=0;
+                for (int q = 0; q < count; q++)
                 {
                     var P = parts[s + q];
-                    clumpM[q] = Matrix4x4.TRS(P.p, U.XYZ(P.r, P.r * 0.7f, 0), Vector3.one);
-                    clumpC[q] = MAT_COL[P.m < MAT_COL.Length ? P.m : MIXED];
+                    bool snow=P.m<0;
+                    if (snow!=(pass==1)) continue;
+                    float scale=snow? .26f+.19f*Mathf.Sin(P.r*3.1f)*Mathf.Sin(P.r*3.1f) : 1;
+                    clumpM[n] = Matrix4x4.TRS(P.p, U.XYZ(P.r, P.r * 0.7f, 0), Vector3.one*scale);
+                    clumpC[n++] = snow ? Hex(0xebf4fa).linear : MAT_COL[P.m < MAT_COL.Length ? P.m : MIXED];
                 }
+                if(n==0) continue;
+                rp.shadowCastingMode=pass==1?ShadowCastingMode.Off:ShadowCastingMode.On;
                 clumpMpb.SetVectorArray("_InstColor", clumpC);
                 Graphics.RenderMeshInstanced(rp, clumpMesh, 0, clumpM, n);
             }
