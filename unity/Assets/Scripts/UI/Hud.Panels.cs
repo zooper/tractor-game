@@ -67,14 +67,18 @@ namespace Backlot
 
         // ---- the stock card: what is in the yard, by product ----
         VisualElement stockCard; readonly List<(Label n, VisualElement bar, Label t)> stockRows = new List<(Label, VisualElement, Label)>();
-        public void Stock(IList<(string name, string sub, float frac, string tonnes)> rows)
+        Label stockTitle;
+        public void Stock(IList<(string name, string sub, float frac, string tonnes)> rows, string title = "Lager")
         {
             if (stockCard == null)
             {
                 stockCard = Box(hud); Abs(stockCard, null, 150, 14); stockCard.style.width = 270; stockCard.style.backgroundColor = (Color)new Color32(0xef, 0xec, 0xe4, 240);
                 Round(stockCard, 3); Pad(stockCard, 10, 12); stockCard.style.borderTopWidth = 4; stockCard.style.borderTopColor = (Color)new Color32(0x2f, 0x5a, 0x3e, 255);
-                L("LAGER", Bold, 15, (Color)new Color32(0x22, 0x30, 0x3a, 255), stockCard, false).style.marginBottom = 6;
+                stockTitle = L("", Bold, 15, (Color)new Color32(0x22, 0x30, 0x3a, 255), stockCard, false); stockTitle.style.marginBottom = 6;
             }
+            stockTitle.text = title.ToUpperInvariant();
+            for (int i = rows.Count; i < stockRows.Count; i++) stockRows[i].n.parent.style.display = DisplayStyle.None;
+            for (int i = 0; i < Mathf.Min(rows.Count, stockRows.Count); i++) stockRows[i].n.parent.style.display = DisplayStyle.Flex;
             while (stockRows.Count < rows.Count)
             {
                 var r = Box(stockCard, FlexDirection.Row); r.style.alignItems = Align.Center; r.style.marginBottom = 4;

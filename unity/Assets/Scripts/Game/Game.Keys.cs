@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using static Backlot.U;
 using UnityEngine.InputSystem;
 
 namespace Backlot
@@ -17,6 +18,8 @@ namespace Backlot
             if (kb.tKey.wasPressedThisFrame) { ApplyTime((timeIdx + 1) % 3); pit.manualLight = true; }
             if (kb.xKey.wasPressedThisFrame) SwitchMachine();
             if (kb.bKey.wasPressedThisFrame && active == "loader" && PIT) toolAction();
+            if (kb.bKey.wasPressedThisFrame && active == "harv") harvAction();
+            if (kb.bKey.wasPressedThisFrame && active == "fwd") fwdAction();
             if (kb.hKey.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
             if (kb.gKey.wasPressedThisFrame) { gradeView = !gradeView; dirtyAll(); Toast(gradeView ? "Visar material: grönt rätt, rött blandat" : "Vanlig vy", 1.4f); }
             var p = Gamepad.current;
@@ -25,6 +28,7 @@ namespace Backlot
                 if (p.rightStickButton.wasPressedThisFrame) camMode = camMode == "chase" ? "cab" : "chase";
                 if (p.buttonNorth.wasPressedThisFrame) SwitchMachine();
                 if (p.buttonSouth.wasPressedThisFrame && active == "loader" && PIT && !Hud.I.Blocking) toolAction();
+                if (p.buttonSouth.wasPressedThisFrame && !Hud.I.Blocking) { if (active == "harv") harvAction(); else if (active == "fwd") fwdAction(); }
                 if (p.buttonWest.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
                 if (p.dpad.up.wasPressedThisFrame) gearOf[active] = Mathf.Min(4, gearOf[active] + 1);
                 if (p.dpad.down.wasPressedThisFrame) gearOf[active] = Mathf.Max(1, gearOf[active] - 1);
@@ -32,9 +36,11 @@ namespace Backlot
         }
         void SwitchMachine()
         {
-            active = active == "loader" ? "exc" : "loader"; camYaw = null;
-            Toast(active == "exc" ? "Grävmaskin" : "Hjullastare", 1.0f);
+            var order = FOREST ? new[] { "harv", "fwd", "loader", "exc" } : new[] { "loader", "exc" };
+            active = order[(System.Array.IndexOf(order, active) + 1) % order.Length]; camYaw = null;
+            Toast(MachineName(), 1.0f);
         }
+        string MachineName() => active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : "Hjullastare";
         void HudTick()
         {
             var H = Hud.I; if (H == null) return;
@@ -47,7 +53,13 @@ namespace Backlot
             foreach (var V in tagged) if (!fleet.Contains(V)) H.Untag(V);
             tagged.Clear(); tagged.AddRange(fleet);
             if (++hudFrame % 6 != 0) return;
-            if (active == "loader")
+            if (FMc != null)
+            {
+                H.SetMachine(MachineName());
+                if (active == "harv") H.SetFill("Skördaraggregat", $"Kran {harv.crane.reach:0.0} m", harv.crane.reach / (harv.crane.L1 + harv.crane.L2));
+                else H.SetFill("Lasset", $"{fwdLoadVol():0.0} m³ · {fwd.load.Count} stockar · {Mathf.RoundToInt(bunkFill() * 100)} %", bunkFill());
+            }
+            else if (active == "loader")
             {
                 var T = tools != null ? tools[toolKey] : null;
                 H.SetMachine("Hjullastare" + (T != null && toolKey != "bucket" ? " · " + T.name.ToLower() : ""));
@@ -56,6 +68,17 @@ namespace Backlot
             }
             else { H.SetMachine("Grävmaskin"); H.SetFill("Skopan", $"{exc.load:0.00} m³ · {tonnesOf(exc.mix):0.0} t", exc.load / EXC_CAP); }
             H.SetGear(gearOf[active]);
+            if (FOREST)
+            {
+                var Tk = traktOf(Me().x, Me().z);
+                H.SetStats(new[] { ("Skogsskiftet", $"{fst.felled} fällda"), ("Trakt", Tk != null ? traktName(Tk) : "—"), ("På avlägget", $"{fst.delivered[0]:0.0} m³ timmer · {fst.delivered[1]:0.0} m³ massa"), ("Intjänat", kr(fst.earned)) });
+                if (hudFrame % 30 == 0)
+                {
+                    var rows = new List<(string, string, float, string)>();
+                    foreach (var T in fst.trakts) rows.Add((traktName(T), "", T.total > 0 ? 1 - (float)T.left / T.total : 0, $"{T.left} kvar · {hypot(T.x - Me().x, T.z - Me().z):0} m"));
+                    H.Stock(rows, "Trakter");
+                }
+            }
             if (PIT)
             {
                 var F = pitFocus();

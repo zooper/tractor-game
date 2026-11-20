@@ -53,6 +53,9 @@ namespace Backlot
                 float w0 = Time.realtimeSinceStartup; while (!Hud.I.HasPanel("day") && Time.realtimeSinceStartup - w0 < 10) yield return null;
                 yield return Shot("daychoice");
                 Hud.I.Default(); Log($"gate open: choose {G.pit.choose} closed {G.pit.closed}");
+                // the first customer: a gravel order (so the test can pour it)
+                Game.Order O0 = null; for (int t = 0; t < 30 && (O0 == null || O0.item != null); t++) O0 = G.TestOrder();
+                if (O0 != null) G.TestSpawn(O0);
                 G.pit.spawnT = 0.5f; Time.timeScale = 4;
                 w0 = Time.realtimeSinceStartup;
                 Game.Veh V = null;
@@ -79,6 +82,25 @@ namespace Backlot
                     }
                 }
                 Hud.I.Panel("x", "x", null, null); Hud.I.ClosePanel("x");
+            }
+            if (name == "forest")
+            {
+                Log($"trees {G.ft.n}, trakts {string.Join(", ", G.fst.trakts.ConvertAll(t => t.type + ":" + t.total))}");
+                yield return Shot("forest_start");
+                // the harvester beside the nearest trees to the landing, facing them
+                var H = G.harv; int best = -1; float bd = 1e9f;
+                for (int i = 0; i < G.ft.n; i++) if (G.ft.alive[i] != 0) { float d = Vector2.Distance(new Vector2(G.ft.x[i], G.ft.z[i]), new Vector2(40, 104)); if (d < bd) { bd = d; best = i; } }
+                float yaw = Mathf.Atan2(G.ft.x[best] - 40, G.ft.z[best] - 104); H.x = G.ft.x[best] - Mathf.Sin(yaw) * 8; H.z = G.ft.z[best] - Mathf.Cos(yaw) * 8; H.yaw = yaw; H.phi = 0; H.y = G.heightAt(H.x, H.z);
+                G.camOff = 1.9f; G.camPitch = 0.35f; G.camDist = 16;
+                for (int k = 0; k < 4; k++) { G.TestPress("harv"); for (float t = 0; t < 9 && H.task != null; t += Time.deltaTime) { if (k == 0 && t > 3.0f && t < 3.05f) yield return Shot("felling"); yield return null; } }
+                int nt = G.FLOGS.FindAll(L => L.kind == 0).Count, p0 = G.FLOGS.Count - nt;
+                Log($"felled {G.fst.felled}, logs {G.FLOGS.Count} ({nt} timber, {p0} pulp)");
+                yield return Shot("piles");
+                // the forwarder next to the logs
+                G.active = "fwd"; var F = G.fwd; var L0 = G.FLOGS[0]; F.yaw = L0.yaw + Mathf.PI / 2; F.phi = 0; F.x = L0.x - Mathf.Sin(F.yaw) * 5; F.z = L0.z - Mathf.Cos(F.yaw) * 5; F.y = G.heightAt(F.x, F.z);
+                for (int k = 0; k < 3; k++) { G.TestPress("fwd"); yield return null; Log($"press {k}: task {(F.task != null ? F.task.phase : "none")} bundle {(F.task?.bundle?.Count ?? 0)}"); string ph = ""; for (float t = 0; t < 20 && F.task != null; t += Time.deltaTime) { if (F.task.phase != ph) { ph = F.task.phase; Log($"  {t:F1}s {ph} slew {F.crane.slew:F2}/{F.crane.tSlew:F2} reach {F.crane.reach:F1}/{F.crane.tReach:F1} hy {F.crane.hy:F1}/{F.crane.tHy:F1}"); } yield return null; } Log($"  load {F.load.Count}"); }
+                Log($"forwarder load {F.load.Count} logs, {G.FLOGS.FindAll(L => L.state == 0).Count} on the ground");
+                yield return Shot("forwarder");
             }
             Log($"fps {1f / Time.smoothDeltaTime:F0}");
             Log("DONE");

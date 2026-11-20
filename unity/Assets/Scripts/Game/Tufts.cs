@@ -32,10 +32,10 @@ namespace Backlot
             return mb.Mesh("tuft");
         }
 
-        public Tufts(Game G, int want)
+        public Tufts(Game G, int want, Color tint)
         {
             mesh = Geometry(7, 0.55f);
-            mat = Mats.New(new Color(0.62f, 0.62f, 0.62f), 0.9f, 0, vcol: true, twoSided: true); mat.EnableKeyword("_INSTCOLOR"); mat.enableInstancing = true;
+            mat = Mats.New(tint, 0.9f, 0, vcol: true, twoSided: true); mat.EnableKeyword("_INSTCOLOR"); mat.enableInstancing = true;
             M = new Matrix4x4[want]; C = new Vector4[want]; head = new int[G.NV]; next = new int[want];
             for (int i = 0; i < head.Length; i++) head[i] = -1;
             int n = 0;
@@ -85,6 +85,6 @@ namespace Backlot
     public partial class Game
     {
         public Tufts tufts;
-        void BuildTufts() { tufts = new Tufts(this, 9000); }
+        void BuildTufts() { tufts = new Tufts(this, FOREST ? 14000 : 9000, FOREST ? new Color(0.5f, 0.88f, 0.38f) : new Color(0.62f, 0.62f, 0.62f)); }
     }
 }

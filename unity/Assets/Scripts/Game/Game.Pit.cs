@@ -100,6 +100,8 @@ namespace Backlot
         float vTonnes(Veh V) => tonnesOf(V.cargo);
         int vCount(Veh V) => V.items.Count(i => i.kind == V.order.item);
 
+        public Order TestOrder() { pit.lastCust = ""; return newOrder(); }
+        public void TestSpawn(Order O) => spawnVehicle(O);
         Veh spawnVehicle(Order keep = null)
         {
             var O = keep ?? newOrder(); if (O == null) return null;

@@ -16,9 +16,13 @@ namespace Backlot
         public float ex, ez, eyaw, esw, ebA, esR, ebR, eload; public float[] emix;
         public Game.PitState pit; public float[] plantLoad; public float[][] plantMix;
         public List<ItemSave> items = new List<ItemSave>(); public List<ToolSave> tools = new List<ToolSave>();
+        // Skogsskiftet: which trees are felled and marked, every log, the bunk, the piles, the cutting areas
+        public byte[] fAlive, fMark; public List<LogSave> logs = new List<LogSave>(); public int[] bunk, piles; public List<Game.Trakt> trakts = new List<Game.Trakt>();
+        public int fNextId, fFelled; public float fEarned; public float[] fDelivered; public float[] harvS, fwdS;
         public Dictionary<string, int> gears;
     }
     [System.Serializable] public class ItemSave { public string kind; public float x, z, y, sx, sy, sz, yaw; }
+    [System.Serializable] public class LogSave { public float x, z, y, yaw, len, dia; public int kind, trakt, state; public float ax = float.NaN, az = float.NaN, pyaw = float.NaN; }
     [System.Serializable] public class ToolSave { public string key; public float x, z, yaw; }
 
     public static class Save

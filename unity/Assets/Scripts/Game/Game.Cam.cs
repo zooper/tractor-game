@@ -50,7 +50,8 @@ namespace Backlot
             var inp = lastInp; lookKey = lerp(lookKey, (inp.lookL - inp.lookR) * 1.2f, Mathf.Min(1, dt * 6));
 
             var P = Me(); bool isL = active == "loader";
-            float followYaw = isL ? loader.tR + loader.phi * 0.5f : exc.yaw + exc.sw;
+            var F = FMc;
+            float followYaw = F != null ? F.yaw : isL ? loader.tR + loader.phi * 0.5f : exc.yaw + exc.sw;
             Vector3 pos, target;
             if (camMode == "chase")
             {
@@ -66,14 +67,15 @@ namespace Backlot
             else
             {
                 float look = lookYaw + lookKey, lean = Mathf.Sin(look) * 0.13f, fwd = Mathf.Abs(Mathf.Sin(look)) * 0.05f;
-                pos = isL ? loader.g.TransformPoint(new Vector3(lean, 2.75f, -0.45f + fwd)) : exc.house.TransformPoint(new Vector3(0.68f + lean, 1.95f, 0.3f + fwd));
-                float y = followYaw + lookYaw + lookKey, p = (isL ? -0.22f : -0.3f) + lookPitch;
+                pos = F != null ? F.g.TransformPoint(new Vector3(F.eye[0] + lean, F.eye[1], F.eye[2] + fwd)) : isL ? loader.g.TransformPoint(new Vector3(lean, 2.75f, -0.45f + fwd)) : exc.house.TransformPoint(new Vector3(0.68f + lean, 1.95f, 0.3f + fwd));
+                float y = followYaw + lookYaw + lookKey, p = (F != null ? -0.18f : isL ? -0.22f : -0.3f) + lookPitch;
                 target = pos + new Vector3(Mathf.Sin(y) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Cos(y) * Mathf.Cos(p));
             }
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(target - pos, Vector3.up);
             if (loader.cabInterior) loader.cabInterior.gameObject.SetActive(camMode == "cab" && isL);
-            if (exc.cabInterior) exc.cabInterior.gameObject.SetActive(camMode == "cab" && !isL);
+            if (exc.cabInterior) exc.cabInterior.gameObject.SetActive(camMode == "cab" && active == "exc");
+            if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (Mc.cabInterior) Mc.cabInterior.gameObject.SetActive(camMode == "cab" && F == Mc);
             // mirror the picture (see the class comment): flip clip-space x
             cam.ResetProjectionMatrix();
             cam.projectionMatrix = Matrix4x4.Scale(new Vector3(-1, 1, 1)) * cam.projectionMatrix;

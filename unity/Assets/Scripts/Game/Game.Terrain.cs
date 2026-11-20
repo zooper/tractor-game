@@ -87,9 +87,36 @@ namespace Backlot
             tcol[k] = new Color(lin(r), lin(g), lin(b), 1);
         }
 
+        // Granbacka's and Skogsskiftet's ground in the season's colours: gravel roads with paler wheel tracks and
+        // stones, grass, forest floor, mires; loose gravel on top; dips below the built surface dark and muddy
+        void ShadeCountry(int k, int i, int j, float n, out float r, out float g, out float b)
+        {
+            int kd = kind[k]; float sp = hash(k, 12.9898f, 43758.5453f) - 0.5f; var S = SEASON_GRASS;
+            if (kd == 4) { r = 0.3f + 0.04f * n; g = 0.3f + 0.03f * n; b = 0.24f; }
+            else if (kd == 1 || kd == 3)
+            {
+                float stone = hash(k, 91.7f, 23421.631f), v = 1 + 0.1f * sp + 0.05f * (n - 0.5f);
+                r = 0.6f * v; g = 0.53f * v; b = 0.42f * v;
+                if (kd == 3) { r *= 0.96f; g *= 0.95f; b *= 0.94f; }
+                if (stone > 0.86f) { float d = stone > 0.95f ? 1.18f : 0.78f; r *= d; g *= d; b *= d; }
+            }
+            else if (kd == 2) { r = lerp(0.3f, 0.42f, n) * (1 + 0.1f * sp); g = lerp(0.34f, 0.33f, n) * (1 + 0.1f * sp); b = lerp(0.18f, 0.22f, n); }
+            else { float v = 0.86f + 0.24f * n + 0.06f * sp; r = S[0] * v; g = S[1] * v; b = S[2] * v; }
+            int mm = mat[k]; float dep = h[k] - hMin[k];
+            if (mm != 0 && dep > 0.004f) { var Mt = MATS[mm]; float gr = 1 + sp * Mt.grain * 2, t = clamp(dep / 0.05f, 0, 1); r = lerp(r, Mt.col[0] * gr, t); g = lerp(g, Mt.col[1] * gr, t); b = lerp(b, Mt.col[2] * gr, t); }
+            float low = orig[k] - h[k];
+            if ((kd == 1 || (FOREST && (kd == 2 || kd == 0))) && low > 0.03f)
+            {
+                float t = clamp((low - 0.03f) / 0.08f, 0, 1);
+                r = lerp(r, 0.38f, 0.6f * t); g = lerp(g, 0.32f, 0.6f * t); b = lerp(b, 0.25f, 0.6f * t);
+            }
+        }
+        public float[] SEASON_GRASS = { 0.42f, 0.58f, 0.25f };
+
         // the gravel pit's ground: packed yard gravel or the road, then whatever material lies on top
         void ShadeGround(int k, int i, int j, float n, Vector3 nrm, out float r, out float g, out float b)
         {
+            if (RURAL || FOREST) { ShadeCountry(k, i, j, n, out r, out g, out b); return; }
             if (kind[k] == 1) { r = ROADC[0]; g = ROADC[1]; b = ROADC[2]; }
             else
             {

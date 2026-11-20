@@ -104,6 +104,18 @@ namespace Backlot
         // PlaneGeometry(w, h) as three.js has it: in the xy plane, facing +z
         public MB Plane(float w, float h) { float x = w / 2, y = h / 2; Quad(new Vector3(-x, -y, 0), new Vector3(x, -y, 0), new Vector3(x, y, 0), new Vector3(-x, y, 0), Vector3.forward); return this; }
 
+        // every triangle its own vertices and face normal (three.js's flatShading)
+        public MB Flat()
+        {
+            var v = new List<Vector3>(V); var c = new List<Color>(C); var uv = new List<Vector2>(UV); var t = new List<int>(T);
+            V.Clear(); N.Clear(); C.Clear(); UV.Clear(); T.Clear();
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                Vector3 a = v[t[i]], b = v[t[i + 1]], d = v[t[i + 2]]; var n = Vector3.Cross(b - a, d - a).normalized;
+                for (int q = 0; q < 3; q++) { V.Add(v[t[i + q]]); N.Add(n); C.Add(c[t[i + q]]); UV.Add(uv[t[i + q]]); T.Add(V.Count - 1); }
+            }
+            return this;
+        }
         public MB Append(MB o)
         {
             int b = V.Count; V.AddRange(o.V); N.AddRange(o.N); C.AddRange(o.C); UV.AddRange(o.UV);

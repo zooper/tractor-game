@@ -18,7 +18,33 @@ namespace Backlot
                 foreach (var it in pitItems) if (it.state == "ground") { var s = it.t.localScale; c.items.Add(new ItemSave { kind = it.kind, x = it.x, z = it.z, y = it.t.position.y, sx = s.x, sy = s.y, sz = s.z, yaw = it.t.eulerAngles.y * Mathf.Deg2Rad }); }
                 foreach (var kv in tools) if (kv.Value.parked.HasValue) c.tools.Add(new ToolSave { key = kv.Key, x = kv.Value.parked.Value.x, z = kv.Value.parked.Value.y, yaw = kv.Value.parked.Value.z });
             }
+            if (FOREST)
+            {
+                c.fAlive = ft.alive; c.fMark = ft.mark; c.fNextId = fst.nextId; c.fFelled = fst.felled; c.fEarned = fst.earned; c.fDelivered = fst.delivered; c.trakts = fst.trakts;
+                foreach (var lg in FLOGS) c.logs.Add(new LogSave { x = lg.x, z = lg.z, y = lg.y, yaw = lg.yaw, len = lg.len, dia = lg.dia, kind = lg.kind, trakt = lg.trakt, state = lg.state == 1 ? 0 : lg.state, ax = lg.ax ?? float.NaN, az = lg.az ?? float.NaN, pyaw = lg.pyaw ?? float.NaN });
+                c.bunk = fwd.load.Select(q => q.i).ToArray(); c.piles = FPILES.Select(P => P.n).ToArray();
+                c.harvS = new[] { harv.x, harv.z, harv.yaw, harv.phi }; c.fwdS = new[] { fwd.x, fwd.z, fwd.yaw, fwd.phi };
+            }
             return c;
+        }
+        void RestoreForest(SaveCore c)
+        {
+            if (c.fAlive == null || c.fAlive.Length != ft.n) return;
+            for (int i = 0; i < ft.n; i++) { ft.mark[i] = c.fMark[i]; if (c.fAlive[i] == 0 && ft.alive[i] != 0) { ft.alive[i] = 0; SetTree(i); addStump(i); } }
+            fst.trakts = c.trakts ?? new System.Collections.Generic.List<Trakt>(); fst.nextId = c.fNextId; fst.felled = c.fFelled; fst.earned = c.fEarned; if (c.fDelivered != null) fst.delivered = c.fDelivered;
+            FLOGS.Clear();
+            foreach (var s in c.logs)
+            {
+                var L = newLog(s.x, s.z, s.yaw, s.len, s.dia, s.kind, s.trakt); if (L == null) break;
+                L.y = s.y; L.state = s.state; if (!float.IsNaN(s.ax)) { L.ax = s.ax; L.az = s.az; L.pyaw = s.pyaw; }
+                placeGroundLog(L);
+            }
+            if (c.piles != null) for (int p = 0; p < FPILES.Length && p < c.piles.Length; p++) FPILES[p].n = 0;
+            foreach (var L in FLOGS) if (L.state == 3) L.m = pileMatrix(FPILES[L.kind], FPILES[L.kind].n++, L);
+            fwd.load.Clear(); if (c.bunk != null) foreach (var i in c.bunk) if (i < FLOGS.Count) { FLOGS[i].state = 2; fwd.load.Add(FLOGS[i]); }
+            void Pos(FM M, float[] a) { if (a == null) return; M.x = a[0]; M.z = a[1]; M.yaw = a[2]; M.phi = a[3]; M.y = heightAt(M.x, M.z); }
+            Pos(harv, c.harvS); Pos(fwd, c.fwdS);
+            refreshRings();
         }
 
         // the ground comes back before anything is built on it; the rest after
@@ -42,8 +68,9 @@ namespace Backlot
                 if (!string.IsNullOrEmpty(c.toolKey) && tools.ContainsKey(c.toolKey) && c.toolKey != toolKey) couple(c.toolKey);
                 foreach (var t in c.tools) if (tools.ContainsKey(t.key) && t.key != toolKey) parkTool(t.key, t.x, t.z, t.yaw);
             }
+            if (FOREST) RestoreForest(c);
             ApplyTime(c.timeIdx);
-            if (c.active == "exc" && exc != null) active = "exc";
+            if (!string.IsNullOrEmpty(c.active) && (c.active != "harv" && c.active != "fwd" || FOREST)) active = c.active;
             PoseLoader();
         }
     }

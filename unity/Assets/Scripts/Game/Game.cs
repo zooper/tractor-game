@@ -30,19 +30,21 @@ namespace Backlot
             InitPitData();
             MAT_COL = new Color[MATS.Length];
             for (int i = 0; i < MATS.Length; i++) MAT_COL[i] = MATS[i] != null ? Lin(MATS[i].col[0], MATS[i].col[1], MATS[i].col[2]) : Lin(0.4f, 0.3f, 0.2f);
-            // the gravel pit: 130 m square on a 0.25 m grid (the web version's desktop grid is 520)
-            AllocGrid(520, 130, 0.62f);
-            genPit();
+            // the gravel pit: 130 m square on a 0.25 m grid (the web version's desktop grid is 520);
+            // Skogsskiftet: 400 m on a 0.5 m grid
+            if (FOREST) { AllocGrid(800, 400, 0.62f); genForest(); layoutForest(); active = "harv"; }
+            else { AllocGrid(520, 130, 0.62f); genPit(); }
             var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
             if (S != null && S.core.N == N) RestoreGround(S); else S = null;
-            await Models.LoadAll(new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
+            await Models.LoadAll(FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
             BuildEnv();
             BuildTerrain();
             BuildTufts();
             BuildClumps();
             BuildPitScene();
-            BuildLoader(-8, 28, Mathf.PI, 0.05f);
-            BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z);
+            if (FOREST) buildForest();
+            if (FOREST) { BuildLoader(58, 126, Mathf.PI, 0.05f); BuildExcavator(34, 127, Mathf.PI / 2); }
+            else { BuildLoader(-8, 28, Mathf.PI, 0.05f); BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z); }
             if (PIT) SetupPitTools();
             BuildCamera();
             if (S != null) RestoreState(S);
@@ -59,6 +61,7 @@ namespace Backlot
             Keys();
             Tick(dt);
             UpdateTerrain();
+            if (FOREST) DrawForest();
             if (time - lastSaveT > 45) { lastSaveT = time; Save.Write(this); }
             tufts?.Flush();
             UpdateCamera(dt);
@@ -70,7 +73,13 @@ namespace Backlot
         {
             var inp = Inp.Read(this); lastInp = inp;
             float thr = 0; bool hydOn = false, blocked = false;
-            if (active == "loader")
+            if (FMc != null)
+            {
+                thr = updateForestMachine(FMc, inp, dt, true);
+                updateForestMachine(FMc == harv ? fwd : harv, default, dt, false);
+                updateLoader(default, dt); updateExcavator(default, dt, false);
+            }
+            else if (active == "loader")
             {
                 float prevA = loader.a, prevB = loader.b;
                 thr = updateLoader(inp, dt);
@@ -79,6 +88,7 @@ namespace Backlot
                 else if (loader.tool == "forks") forkWork(dt, prevA);
                 if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
                 updateExcavator(default, dt, false);
+                if (FOREST) { updateForestMachine(harv, default, dt, false); updateForestMachine(fwd, default, dt, false); }
             }
             else
             {
@@ -88,7 +98,9 @@ namespace Backlot
                 blocked = excDig(dt, hydOn, E.bR - bR, E.sR - sR); faceBoulders();
                 if (blocked) { E.sw = sw; E.bA = bA; E.sR = sR; E.bR = bR; setExcPose(); E.prevTeeth = E.bucketG.TransformPoint(new Vector3(0, -0.05f, 1.25f)); }
                 updateLoader(default, dt);
+                if (FOREST) { updateForestMachine(harv, default, dt, false); updateForestMachine(fwd, default, dt, false); }
             }
+            if (FOREST) updateForest(dt);
             if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt); }
             UpdateClumps(dt);
             var P = Me();
@@ -99,7 +111,7 @@ namespace Backlot
 
         // what is being driven: its position, heading and speed (the web version's M())
         public struct Mover { public float x, z, y, yaw, v; }
-        public Mover Me() => active == "exc" ? new Mover { x = exc.x, z = exc.z, y = exc.y, yaw = exc.yaw, v = exc.v } : new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
+        public Mover Me() => FMc != null ? new Mover { x = FMc.x, z = FMc.z, y = FMc.y, yaw = FMc.yaw, v = FMc.v } : active == "exc" ? new Mover { x = exc.x, z = exc.z, y = exc.y, yaw = exc.yaw, v = exc.v } : new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
 
         // ---- gears: four, each with its top speed (the number keys or the d-pad change them) ----
         public readonly Dictionary<string, int> gearOf = new Dictionary<string, int> { { "loader", 2 }, { "exc", 2 }, { "salt", 2 }, { "blower", 2 }, { "lorry", 2 }, { "harv", 2 }, { "fwd", 2 } };
@@ -126,6 +138,8 @@ namespace Backlot
         {
             foreach (var t in trees) if ((t.x - px) * (t.x - px) + (t.y - pz) * (t.y - pz) < (t.z + r) * (t.z + r)) return true;
             if (PIT && pitHit(px, pz, r)) return true;
+            if (FOREST && forestHit(px, pz, r)) return true;
+            if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (self != Mc.kind) foreach (var p in fmPts(Mc, Mc.x, Mc.z, Mc.yaw, Mc.phi)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.3f) * (r + 1.3f)) return true;
             if (PIT) foreach (var V in fleet) { var l = vLocal(V, px, pz); var C = V.body.col; if (Mathf.Abs(l.x) < C.hw + r && Mathf.Abs(l.y - C.cz) < C.hl + r) return true; }
             if (PIT && itemHit(px, pz, r)) return true;
             if (self != "loader" && loader != null) foreach (var p in loaderPts(loader.x, loader.z, loader.tF, loader.tR)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.2f) * (r + 1.2f)) return true;

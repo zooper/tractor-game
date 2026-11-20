@@ -83,6 +83,11 @@ public static class Setup
             bool have = false; for (int i = 0; i < arr.arraySize; i++) if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh) have = true;
             if (!have) { arr.InsertArrayElementAtIndex(arr.arraySize); arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = sh; }
         }
+        // every material is made at runtime, so nothing in the build tells Unity which variants are used:
+        // keep the instanced ones (trees, logs, tufts, clumps) and linear fog
+        void SetInt(string n, int v) { var p = gso.FindProperty(n); if (p != null) p.intValue = v; else Debug.LogWarning("no " + n); }
+        void SetBool(string n, bool v) { var p = gso.FindProperty(n); if (p != null) p.boolValue = v; else Debug.LogWarning("no " + n); }
+        SetInt("m_InstancingStripping", 2); SetInt("m_FogStripping", 1); SetBool("m_FogKeepLinear", true); SetBool("m_FogKeepExp", true); SetBool("m_FogKeepExp2", true);
         gso.ApplyModifiedProperties();
         AssetDatabase.SaveAssets();
         Debug.Log("CONFIGURED");

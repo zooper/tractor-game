@@ -17,6 +17,7 @@ namespace Backlot
             new TimeOfDay { name = "Natt", hs = 0x5e6c94, hg = 0x2a241c, hi = 0.26f, sc = 0xa4b4ff, si = 0.14f, fog = 0x1f2533, fn = 40, ff = 180, exp = 1.1f, top = 0x0a0f1d, hor = 0x2a3348, head = 0.85f, bea = 1 },
         };
         public int timeIdx = 0;
+        public TimeOfDay[] TIMES = (TimeOfDay[])TIMES_DIRT.Clone();
         Light sun; Transform sunT; Mesh skyMesh; Volume volume; ColorAdjustments colorAdj; Bloom bloom;
 
         void BuildEnv()
@@ -30,8 +31,9 @@ namespace Backlot
             var sky = MB.Obj(skyMesh, Mats.Unlit(Color.white, vcol: true, fog: false, twoSided: true), world, "sky", shadows: false);
             sky.GetComponent<MeshRenderer>().receiveShadows = false;
             // the land round the pit, far below its rim (the skirt in BuildPitScene covers the near part)
-            var g = new MB(); g.Ground(700, 700);
-            var meadow = g.Obj(Mats.Std(0xd0ab62), world, "meadow"); meadow.transform.position = new Vector3(0, -1.5f, 0);
+            var g = new MB(); g.Ground(RURAL || FOREST ? 1400 : 700, RURAL || FOREST ? 1400 : 700);
+            var meadow = g.Obj(Mats.Std(RURAL || FOREST ? 0x4f6a36 : 0xd0ab62), world, "meadow"); meadow.transform.position = new Vector3(0, RURAL || FOREST ? -9 : -1.5f, 0);
+            if (RURAL || FOREST) { var d = TIMES_DIRT[0]; TIMES[0] = new TimeOfDay { name = d.name, hs = d.hs, hg = 0x5d6b45, hi = d.hi, sc = d.sc, si = d.si, fog = 0xd3dbd5, fn = 80, ff = 320, exp = d.exp, top = 0x86afd4, hor = 0xe4ece9, head = d.head, bea = d.bea }; }
             // post-processing: ACES tone mapping, exposure, bloom for real lights only
             var vgo = new GameObject("Volume"); vgo.transform.SetParent(transform, false); volume = vgo.AddComponent<Volume>(); volume.isGlobal = true;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>(); volume.sharedProfile = prof;
@@ -43,7 +45,7 @@ namespace Backlot
 
         public void ApplyTime(int i)
         {
-            timeIdx = i; var P = TIMES_DIRT[i];
+            timeIdx = i; var P = TIMES[i];
             sun.color = Hex(P.sc); sun.intensity = P.si * 1.55f;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = (Hex(P.top).linear * 0.55f + Hex(P.hs).linear * 0.45f) * P.hi * 1.1f;
