@@ -111,6 +111,11 @@ namespace Backlot
             if (thr != 0) L.v += thr * 4.2f * dt; else L.v *= Mathf.Max(0, 1 - dt * 3);
             if (thr != 0 && Mathf.Sign(thr) != Mathf.Sign(L.v) && Mathf.Abs(L.v) > 0.1f) L.v += thr * 5 * dt;
             L.v = capSpeed(L.v, -maxR, maxF, dt);
+            if (L.v > 0 && L.tool == "blower" && shift.started && !shift.over)
+            {
+                var mouth = loaderBlower.TransformPoint(new Vector3(0,-.56f,1.62f));
+                L.v = Mathf.Min(L.v, SnowFeedSpeed(mouth, loaderBlower.forward, loaderBlower.right, 2.9f, 3.2f, loaderBlowerBuffer, LoaderBlowerCapacity));
+            }
             if (Mathf.Abs(L.v) < 0.02f && thr == 0) L.v = 0;
 
             // centre-articulated kinematics: steering bends the frame at the pin; v is the front axle's speed
@@ -182,8 +187,9 @@ namespace Backlot
             if (n.y > 0.35f)
             {
                 var inv = B.worldToLocalMatrix;
+                float front = SNOW && L.v > .2f ? 1.22f + CS*.8f : 1.22f;
                 float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
-                foreach (var c in new[] { new Vector2(-1.25f, 0), new Vector2(1.25f, 0), new Vector2(-1.25f, 1.22f), new Vector2(1.25f, 1.22f) })
+                foreach (var c in new[] { new Vector2(-1.25f, 0), new Vector2(1.25f, 0), new Vector2(-1.25f, front), new Vector2(1.25f, front) })
                 { var w = B.TransformPoint(new Vector3(c.x, -0.59f, c.y)); x0 = Mathf.Min(x0, w.x); x1 = Mathf.Max(x1, w.x); z0 = Mathf.Min(z0, w.z); z1 = Mathf.Max(z1, w.z); }
                 int i0 = clamp(Mathf.FloorToInt((x0 + HALF) / CS), 3, N - 3), i1 = clamp(Mathf.CeilToInt((x1 + HALF) / CS), 3, N - 3);
                 int j0 = clamp(Mathf.FloorToInt((z0 + HALF) / CS), 3, N - 3), j1 = clamp(Mathf.CeilToInt((z1 + HALF) / CS), 3, N - 3);
@@ -195,7 +201,7 @@ namespace Backlot
                         float yb = p0.y - (n.x * (x - p0.x) + n.z * (z - p0.z)) / n.y;
                         if (h[k] <= yb - 0.3f) continue;
                         var l = inv.MultiplyPoint3x4(new Vector3(x, yb, z));
-                        if (Mathf.Abs(l.x) > 1.25f || l.z < -0.1f || l.z > 1.22f) continue;
+                        if (Mathf.Abs(l.x) > 1.25f || l.z < -0.1f || l.z > front) continue;
                         tufts?.Hide(k); // grass under the bucket is flattened, not left poking up through it
                         if (h[k] <= yb || l.z < 0) continue;
                         float ex = h[k] - Mathf.Max(yb, hMin[k]);
@@ -223,7 +229,8 @@ namespace Backlot
                     {
                         if (driving && excess > .001f)
                         {
-                            float take = Mathf.Min(excess, Mathf.Abs(L.v) * dt / CS * .52f);
+                            // A full bucket still presents a solid face: displace this layer now, not after the lip passes.
+                            float take = excess;
                             h[k] -= take; disturb(k);
                             var cut = C; cut.ex = take * A; snowPushed.Add(cut);
                             pushed += cut.ex; Sfx.push += cut.ex;
@@ -241,7 +248,7 @@ namespace Backlot
                     }
                 }
                 var tip = back ? bk : edge;
-                float gap = (CS * .85f + .12f) * (back ? -1 : 1);
+                float gap = (CS * 2.15f + .18f) * (back ? -1 : 1);
                 foreach (var C in snowPushed) pushTo(C.x,C.z,tip.x+rx*C.lx+hx*gap,tip.z+rz*C.lx+hz*gap,C.ex,-1);
             }
             if (pushed > 0.02f) L.v *= SNOW ? Mathf.Max(.992f, 1 / (1 + pushed * .04f)) : 1 / (1 + pushed * 6);

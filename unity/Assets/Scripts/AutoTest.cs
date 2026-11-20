@@ -207,6 +207,48 @@ namespace Backlot
                 Log($"loader roll: {roll:F1}° peak plowing across a snow edge; {solidRoll:F1}° at the same height difference on solid ground; plowed {plowed}");
                 if (!plowed || roll >= 5 || solidRoll <= 10) { Log("FAIL: loader snow support"); Application.Quit(1); yield break; }
             }
+            if (name == "fast-snow")
+            {
+                if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }
+                Hud.I.Default(); G.shift.started=true; G.shift.snowRate=0;
+                var L=G.loader; var B=G.blower;
+                const float x0=114, z0=139.25f;
+                G.camMode="cab";
+                yield return null;
+                if (G.cam.fieldOfView < 64) { Log("FAIL: cab FOV"); Application.Quit(1); yield break; }
+                foreach (string tool in new[] { "bucket", "plow", "blower", "compact" })
+                {
+                    bool compact=tool=="compact", rotary=compact || tool=="blower";
+                    for(int j=0;j<=G.N;j++) for(int i=0;i<=G.N;i++)
+                    {
+                        float x=G.wx(i),z=G.wz(j);
+                        if(x<87 || x>126 || Mathf.Abs(z-z0)>8) continue;
+                        int k=G.idx(i,j); if(G.kind[k]>=7) continue;
+                        G.gnd[k]=G.hMin[k]=0; G.h[k]=x<110?.72f:0; G.dirtyCell(k);
+                    }
+                    G.parts.Clear();
+                    G.active=compact?"blower":"loader";
+                    G.gearOf[G.active]=4;
+                    L.x=compact?150:x0; L.z=z0; L.y=L.vy=L.phi=L.pitch=L.rollF=L.rollR=0;
+                    L.tF=L.tR=L.yaw=-Mathf.PI/2; L.v=compact?0:7.5f; L.a=-.62f; L.b=.02f;
+                    G.SetSnowTool(compact?"plow":tool); L.load=tool=="bucket"?L.cap:0;
+                    B.x=compact?110:155; B.z=compact?z0:148.75f; B.y=0; B.yaw=-Mathf.PI/2; B.v=compact?4.2f:0;
+                    B.steer=B.buffer=0; B.on=compact;
+                    float origin=compact?B.x:L.x, first=origin;
+                    Inp.Override=new Inp { fwd=1, down=1 };
+                    for (float t=0;t<(rotary?3.5f:1.45f);t+=Time.deltaTime)
+                    {
+                        yield return null;
+                        if(t < .17f) first=compact?B.x:L.x;
+                    }
+                    Inp.Override=null;
+                    float end=compact?B.x:L.x, depth=0;
+                    for (float x=end+.3f;x<Mathf.Min(109.4f,end+2.1f);x+=.22f) depth=Mathf.Max(depth,G.heightAt(x,z0));
+                    Log($"{tool}: {origin-end:F2} m travel, {origin-first:F2} m in first 0.17 s, {depth:F2} m residual snow behind machine");
+                    if (end>108.6f || depth>.27f || (rotary && origin-first>.56f)) { Log($"FAIL: fast snow contact ({tool})"); Application.Quit(1); yield break; }
+                    yield return Shot($"fast_{tool}");
+                }
+            }
             if (name == "loader-snow")
             {
                 if (!G.SNOW) { Log("FAIL: requires a snow map"); Application.Quit(1); yield break; }

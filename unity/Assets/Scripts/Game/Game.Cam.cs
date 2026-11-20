@@ -73,6 +73,7 @@ namespace Backlot
                 target = pos + new Vector3(Mathf.Sin(y) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Cos(y) * Mathf.Cos(p));
             }
             if (VILLAGE) UpdateDepotRoof(pos, new Vector3(P.x, P.y + 1.5f, P.z));
+            cam.fieldOfView = camMode == "cab" ? 65 : 50;
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(target - pos, Vector3.up);
             if (loader.cabInterior) loader.cabInterior.gameObject.SetActive(camMode == "cab" && isL);

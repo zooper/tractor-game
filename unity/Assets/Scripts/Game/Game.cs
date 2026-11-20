@@ -93,7 +93,9 @@ namespace Backlot
             float thr = 0; bool hydOn = false, blocked = false;
             if (active == "blower")
             {
-                thr = UpdateBlower(inp, dt, true); updateLoader(default, dt);
+                int steps = SnowToolSteps(blower.v, dt);
+                for (int i=0;i<steps;i++) thr = UpdateBlower(inp, dt/steps, true);
+                updateLoader(default, dt);
             }
             else if (active == "salt")
             {
@@ -111,14 +113,20 @@ namespace Backlot
             }
             else if (active == "loader")
             {
-                float prevA = loader.a, prevB = loader.b;
-                thr = updateLoader(inp, dt);
-                hydOn = loader.a != prevA || loader.b != prevB;
-                if (loader.tool == "plow") plowWork(dt, inp);
-                else if (loader.tool == "blower") LoaderBlowerWork(dt, inp);
-                else if (loader.tool == "bucket") blocked = bucketWork(dt, hydOn, loader.b > prevB, inp);
-                else if (loader.tool == "forks") forkWork(dt, prevA);
-                if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
+                int steps = SNOW ? SnowToolSteps(loader.v, dt) : 1;
+                float step = dt / steps;
+                for (int i=0;i<steps;i++)
+                {
+                    float prevA = loader.a, prevB = loader.b;
+                    thr = updateLoader(inp, step);
+                    bool lifting = loader.a != prevA || loader.b != prevB;
+                    hydOn |= lifting;
+                    if (loader.tool == "plow") plowWork(step, inp);
+                    else if (loader.tool == "blower") LoaderBlowerWork(step, inp);
+                    else if (loader.tool == "bucket") blocked = bucketWork(step, lifting, loader.b > prevB, inp);
+                    else if (loader.tool == "forks") forkWork(step, prevA);
+                    if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
+                }
                 updateExcavator(default, dt, false);
                 if (FOREST) { updateForestMachine(harv, default, dt, false); updateForestMachine(fwd, default, dt, false); }
             }

@@ -193,6 +193,23 @@ namespace Backlot
             return false;
         }
 
+        // Solve movement and tool contact together; neither may jump across the intake at low frame rates.
+        int SnowToolSteps(float speed,float dt) => Mathf.Max(1,Mathf.CeilToInt((Mathf.Abs(speed)+2)*dt/(CS*.26f)));
+
+        // A rotary intake can only consume its discharge rate in steady state. Sample the whole mouth ahead of it.
+        float SnowFeedSpeed(Vector3 mouth, Vector3 forward, Vector3 across, float width, float rate, float buffered, float capacity)
+        {
+            float depth=0, front=CS*.5f;
+            for (int i=0;i<5;i++)
+            {
+                var p=mouth+across*((i-2)*width*.20f)+forward*front;
+                depth+=Mathf.Max(0,heightAt(p.x,p.z)-Mathf.Max(p.y,sampleAt(gnd,p.x,p.z)));
+            }
+            if (depth<.08f) return float.PositiveInfinity;
+            if (buffered>=capacity-.015f) return 0; // let the pump catch up before moving into a blocked face
+            return rate / (width * depth / 5);
+        }
+
         float snowTyreSupport(float x, float z)
         {
             float ground = sampleAt(gnd, x, z);
@@ -220,7 +237,7 @@ namespace Backlot
             float travel = Mathf.Abs(L.v) * dt, dFront = 0.6f + travel, pad = 1 + travel;
             int i0 = clamp(Mathf.FloorToInt((Mathf.Min(e1.x, e2.x) - pad + HALF) / CS), 3, N - 3), i1 = clamp(Mathf.CeilToInt((Mathf.Max(e1.x, e2.x) + pad + HALF) / CS), 3, N - 3);
             int j0 = clamp(Mathf.FloorToInt((Mathf.Min(e1.z, e2.z) - pad + HALF) / CS), 3, N - 3), j1 = clamp(Mathf.CeilToInt((Mathf.Max(e1.z, e2.z) + pad + HALF) / CS), 3, N - 3);
-            float fling = clamp((Mathf.Abs(L.v) - 0.8f) / 5.2f, 0, 1), maxCut = lerp(0.45f, 0.23f, fling), pushed = 0;
+            float pushed = 0;
             int sw = i1 - i0 + 1; var snap = new float[sw * (j1 - j0 + 1)];
             for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) snap[(j - j0) * sw + i - i0] = h[j * ROW + i];
             for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)
@@ -230,16 +247,16 @@ namespace Backlot
                     if (t < 0 || t > 1 || d < -0.1f || d > dFront) continue;
                     float floor = plowRest ? hMin[k] : Mathf.Max(lerp(e1.y, e2.y, t), hMin[k]), ex = snap[(j - j0) * sw + i - i0] - floor;
                     if (ex <= 0.004f) continue;
-                    float cut = Mathf.Min(ex, maxCut);
+                    float cut = ex;
                     if (CrossesRinkBoard(L.x, L.z, x, z)) continue;
                     h[k] -= cut; disturb(k); Sfx.push += cut * A;
                     if (sx == 0 && sz == 0) { float lat = (t - 0.5f) * 2, side = Mathf.Abs(lat) > 0.4f ? lat * 1.2f : 0; pushTo(x, z, x + dx * side + pf.x * 1.3f, z + dz * side + pf.z * 1.3f, cut * A, -1); }
                     else
                     {
-                        float tOpen = lead > 0 ? t : 1 - t, slide = 0.4f + tOpen * 1.4f, fwdPush = lerp(0.4f, 0.1f, tOpen);
-                        float tx = x + sx * slide + pf.x * fwdPush, tz = z + sz * slide + pf.z * fwdPush, td = ((tx - e1.x) * dx + (tz - e1.z) * dz) / len;
-                        float extra = td < -0.02f || td > 1.02f ? 0.5f : (1.1f - tOpen) * 0.6f;
-                        pushTo(x, z, tx + sx * extra, tz + sz * extra, cut * A, -1);
+                        // Keep the windrow beyond the trailing end, not beneath a different part of the blade.
+                        var end = lead > 0 ? e1 : e2;
+                        float beyond = CS * 1.25f + .34f;
+                        pushTo(x, z, end.x + sx*beyond + pf.x*d, end.z + sz*beyond + pf.z*d, cut*A, -1);
                     }
                     pushed += cut * A;
                 }

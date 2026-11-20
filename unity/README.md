@@ -41,7 +41,7 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 |---|---|
 | `-map dirt` / `-map forest` | start that map directly, skipping the start screen |
 | `-fps` | a frame-rate readout in the corner |
-| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|loader-snow\|snow-machines\|winter-art\|fleet\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
+| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|fast-snow\|loader-snow\|snow-machines\|winter-art\|fleet\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
 | `-save-dir DIR` | use separate map save files; use this for tests so they do not overwrite your normal saves |
 | `-logFile FILE` | where Unity writes the log (the tests write `TEST ...` lines there) |
 | `-screen-width 1280 -screen-height 720 -screen-fullscreen 0` | Unity's own window options |
