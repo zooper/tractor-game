@@ -72,11 +72,11 @@ namespace Backlot
                     float floor=loaderBlowerFloat && inp.up==0
                         ? hMin[k]+.008f
                         : Mathf.Max(hMin[k],mouth.y-.02f+forward.y*(p.z-1.54f));
-                    float vol=Mathf.Min(LoaderBlowerCapacity-loaderBlowerBuffer, Mathf.Clamp(h[k]-floor,0,1.15f)*A);
+                    float vol=Mathf.Max(0,h[k]-floor)*A;
                     if (vol<=0) continue;
-                    h[k]-=vol/A; loaderBlowerBuffer+=vol; disturb(k); Sfx.push+=vol;
+                    h[k]-=vol/A; loaderBlowerBuffer+=vol; disturb(k); MarkBlowerCut(k); Sfx.push+=vol;
                 }
-            float put = Mathf.Min(loaderBlowerBuffer, 3.2f * dt);
+            float put = Mathf.Min(loaderBlowerBuffer, 16f * dt);
             loaderBlowerBuffer -= EmitSnow(loaderChute, new Vector3(0,1.51f,.63f), L.x,L.z,L.tF,L.v,loaderChuteAngle,put,loaderBlowerBuffer,loaderBlowerBuffer>beforeIntake,dt,10,4,4.8f,3,ref loaderSnowDischarge);
         }
 
@@ -112,7 +112,8 @@ namespace Backlot
             int n = Mathf.Min(8, Mathf.Min(room, Mathf.FloorToInt(state.credit / packet)));
             if (n == 0 && state.quiet > .18f && state.credit > 0 && room > 0) n = 1; // discharge the tail
             if (n <= 0) return 0;
-            float volume = Mathf.Min(state.credit, n * packet);
+            // Combine excess volume into the visible packets during heavy flow rather than capping throughput.
+            float volume = n == 8 ? state.credit : Mathf.Min(state.credit, n * packet);
             state.credit -= volume;
             for (int i=0; i<n; i++)
             {

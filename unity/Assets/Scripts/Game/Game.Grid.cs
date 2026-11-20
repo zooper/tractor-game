@@ -85,6 +85,8 @@ namespace Backlot
                         int n = s == 1 ? k + ROW : k + 1;
                         if (SNOW && kind[n] >= 7) continue;
                         float d = h[k] - h[n], tal = TALUS;
+                        // A fresh rotary cut leaves a shear face; it does not immediately slump back into the swath.
+                        if (SNOW && FreshBlowerCut(d > 0 ? n : k)) tal = Mathf.Max(tal,1.9f);
                         if (d > tal)
                         {
                             float m = Mathf.Min((d - tal) * fr, h[k] - hMin[k]);

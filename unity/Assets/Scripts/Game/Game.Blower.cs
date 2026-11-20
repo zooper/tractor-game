@@ -65,9 +65,7 @@ namespace Backlot
             var B=blower;
             float thr=activeHere?inp.fwd-inp.back:0;
             if (thr!=0) B.v+=thr*(B.v*thr>=0?2.2f:5f)*dt; else B.v*=Mathf.Max(0,1-dt*2.5f);
-            B.v=capSpeed(B.v,-2,gearTop("blower")*(1-.6f*clamp(B.buffer/.7f,0,1)),dt);
-            if (B.v>0 && B.on && shift.started && !shift.over)
-                B.v=Mathf.Min(B.v,SnowFeedSpeed(B.g.TransformPoint(new Vector3(0,.045f,2.04f)), B.g.forward, B.g.right, 1.54f, 1.4f, B.buffer, .75f));
+            B.v=capSpeed(B.v,-2,gearTop("blower"),dt);
             if (thr==0 && Mathf.Abs(B.v)<.03f) B.v=0;
             B.steer=lerp(B.steer,activeHere?(inp.left-inp.right)*.6f:0,Mathf.Min(1,dt*4));
             if (B.v!=0)
@@ -99,23 +97,22 @@ namespace Backlot
             B.auger.localRotation*=Rx(18*dt);
             if (!shift.started || shift.over) return Mathf.Abs(thr);
 
-            // Cut snow down to the hard floor, bounded by hopper capacity and material feed rate.
+            // The intake clears the whole row. The buffer smooths out grid-sized cuts without braking the wheels.
             float px=B.x+s*1.97f,pz=B.z+c*1.97f;
             int ix=clamp(Mathf.RoundToInt((px+HALF)/CS),3,N-3),iz=clamp(Mathf.RoundToInt((pz+HALF)/CS),3,N-3);
             float beforeIntake=B.buffer;
-            float budget=.75f-B.buffer;
             int rCells=Mathf.CeilToInt(1.3f/CS);
-            for (int j=iz-rCells;j<=iz+rCells && budget>0;j++) for (int i=ix-rCells;i<=ix+rCells && budget>0;i++)
+            for (int j=iz-rCells;j<=iz+rCells;j++) for (int i=ix-rCells;i<=ix+rCells;i++)
             {
                 if (i<2 || j<2 || i>N-2 || j>N-2) continue;
                 int at=idx(i,j); if (kind[at]>=7 || markS[at]==8) continue;
                 float dx=wx(i)-B.x,dz=wz(j)-B.z,forward=dx*s+dz*c,side=dx*c-dz*s;
                 if (Mathf.Abs(side)>.77f+CS*.12f || forward<1.43f || forward>2.39f || CrossesRinkBoard(B.x,B.z,wx(i),wz(j))) continue;
-                float vol=Mathf.Min(budget,Mathf.Max(0,h[at]-hMin[at]-.007f)*A);
+                float vol=Mathf.Max(0,h[at]-hMin[at]-.007f)*A;
                 if (vol<=0) continue;
-                h[at]-=vol/A; disturb(at); B.buffer+=vol; budget-=vol; Sfx.push+=vol;
+                h[at]-=vol/A; disturb(at); MarkBlowerCut(at); B.buffer+=vol; Sfx.push+=vol;
             }
-            B.buffer -= EmitSnow(B.chute, new Vector3(0,.79f,.37f), B.x,B.z,B.yaw,B.v,B.chuteAngle,Mathf.Min(B.buffer,1.4f*dt),B.buffer,B.buffer>beforeIntake,dt,6.5f,2.3f,3.4f,1,ref compactSnowDischarge);
+            B.buffer -= EmitSnow(B.chute, new Vector3(0,.79f,.37f), B.x,B.z,B.yaw,B.v,B.chuteAngle,Mathf.Min(B.buffer,16f*dt),B.buffer,B.buffer>beforeIntake,dt,6.5f,2.3f,3.4f,1,ref compactSnowDischarge);
             return Mathf.Abs(thr);
         }
     }

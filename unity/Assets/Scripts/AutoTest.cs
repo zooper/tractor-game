@@ -273,7 +273,7 @@ namespace Backlot
                         float x=G.wx(i), z=G.wz(j);
                         if(x<91 || x>127 || Mathf.Abs(z-centre)>11) continue;
                         int k=G.idx(i,j); if(G.kind[k]>=7) continue;
-                        G.gnd[k]=G.hMin[k]=0; G.h[k]=.32f; G.dirtyCell(k);
+                        G.gnd[k]=G.hMin[k]=0; G.h[k]=1.80f; G.dirtyCell(k);
                     }
                     G.parts.Clear();
                     var L=G.loader; var B=G.blower;
@@ -282,7 +282,12 @@ namespace Backlot
                     B.x=compact?start:155; B.z=compact?centre:148.75f; B.y=B.v=B.pitch=B.roll=B.steer=B.buffer=0; B.yaw=-Mathf.PI/2; B.on=compact;
                     G.SetSnowTool(compact?"plow":"blower"); G.active=compact?"blower":"loader"; G.gearOf[G.active]=1;
                     Inp.Override=new Inp { fwd=1, down=1 };
-                    for(float t=0;t<16 && G.Me().x>106;t+=Time.deltaTime) yield return null;
+                    float minSpeed=float.PositiveInfinity;
+                    for(float t=0;t<16 && G.Me().x>106;t+=Time.deltaTime)
+                    {
+                        yield return null;
+                        if(t>1.5f) minSpeed=Mathf.Min(minSpeed, G.Me().v);
+                    }
                     Inp.Override=null;
                     float max=0; int count=0, clear=0;
                     for(int j=0;j<=G.N;j++) for(int i=0;i<=G.N;i++)
@@ -291,8 +296,8 @@ namespace Backlot
                         max=Mathf.Max(max,G.h[G.idx(i,j)]); count++;
                         if(G.h[G.idx(i,j)]<.06f) clear++;
                     }
-                    Log($"one pass {G.active}: {clear}/{count} cleared, max {max:F3} m, end {G.Me().x:F2}");
-                    if(G.Me().x>106.2f || clear!=count || count==0) { Log("FAIL: first gear did not clear in one pass"); Application.Quit(1); yield break; }
+                    Log($"one pass {G.active}: {clear}/{count} cleared, max {max:F3} m, end {G.Me().x:F2}, minimum speed {minSpeed:F2} m/s after acceleration");
+                    if(G.Me().x>106.2f || clear!=count || count==0 || minSpeed<G.gearTop(G.active)*.97f) { Log("FAIL: first gear did not clear in one pass"); Application.Quit(1); yield break; }
                 }
             }
             if (name == "snow-flow")
@@ -336,8 +341,7 @@ namespace Backlot
                     B.steer=B.buffer=0; B.on=compact;
                     float origin=compact?B.x:L.x, first=origin;
                     Inp.Override=new Inp { fwd=1, down=1 };
-                    // Rotary tools may take longer than the blade, but must leave a clean strip.
-                    for (float t=0;t<(rotary?5.5f:1.45f);t+=Time.deltaTime)
+                    for (float t=0;t<(rotary?2.5f:1.45f);t+=Time.deltaTime)
                     {
                         yield return null;
                         if(t < .17f) first=compact?B.x:L.x;
@@ -348,7 +352,7 @@ namespace Backlot
                     float last = compact ? origin - 2.4f : 109.4f;
                     for (float x=end+.3f;x<Mathf.Min(last,end+2.1f);x+=.22f) depth=Mathf.Max(depth,G.heightAt(x,z0));
                     Log($"{tool}: {origin-end:F2} m travel, {origin-first:F2} m in first 0.17 s, {depth:F2} m residual snow behind machine");
-                    if (end>108.6f || depth>.27f || (rotary && origin-first>.56f)) { Log($"FAIL: fast snow contact ({tool})"); Application.Quit(1); yield break; }
+                    if (end>108.6f || depth>.27f) { Log($"FAIL: fast snow contact ({tool})"); Application.Quit(1); yield break; }
                     yield return Shot($"fast_{tool}");
                 }
             }

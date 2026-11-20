@@ -196,20 +196,13 @@ namespace Backlot
         // Solve movement and tool contact together; neither may jump across the intake at low frame rates.
         int SnowToolSteps(float speed,float dt) => Mathf.Max(1,Mathf.CeilToInt((Mathf.Abs(speed)+2)*dt/(CS*.26f)));
 
-        // A rotary intake can only consume its discharge rate in steady state. Sample the whole mouth ahead of it.
-        float SnowFeedSpeed(Vector3 mouth, Vector3 forward, Vector3 across, float width, float rate, float buffered, float capacity)
+        float[] blowerCutUntil;
+        void MarkBlowerCut(int k)
         {
-            if (buffered > capacity*.84f) return 0; // finish the row before advancing the mouth
-            float depth=0, front=CS*.35f;
-            for (int i=0;i<5;i++)
-            {
-                var p=mouth+across*((i-2)*width*.20f)+forward*front;
-                var ahead=p+forward*(CS*.65f);
-                depth+=Mathf.Max(0,Mathf.Max(heightAt(p.x,p.z),heightAt(ahead.x,ahead.z))-p.y);
-            }
-            if (depth<.05f) return float.PositiveInfinity;
-            return rate*.84f / (width * depth / 5);
+            blowerCutUntil ??= new float[NV];
+            blowerCutUntil[k] = time + 10f;
         }
+        bool FreshBlowerCut(int k) => blowerCutUntil != null && blowerCutUntil[k] > time && h[k]-hMin[k] < .04f;
 
         float snowTyreSupport(float x, float z)
         {
@@ -229,7 +222,7 @@ namespace Backlot
             for (int it = 0; g0 > 0.015f && it < 60 && L.a < 0.95f; it++) { L.a = Mathf.Min(0.95f, L.a + 0.01f); setArm(); g0 = edgeGap(); }
             if (plowFloat && inp.up == 0) for (int it = 0; g0 < -0.02f && it < 60 && L.a > -0.63f; it++) { L.a = Mathf.Max(-0.63f, L.a - 0.005f); setArm(); g0 = edgeGap(); }
             plowRest = edgeGap() > -0.03f;
-            if (L.v <= 0.05f) { UpdateBladeSnowVisual(); return; }
+            if (L.v <= 0.05f) return;
             var e1 = P.TransformPoint(new Vector3(-plowHW, -0.35f, PLOW_Z)); var e2 = P.TransformPoint(new Vector3(plowHW, -0.35f, PLOW_Z));
             var pf = P.TransformDirection(Vector3.forward); pf.y = 0; pf.Normalize();
             float ux = e2.x - e1.x, uz = e2.z - e1.z, len = hypot(ux, uz), dx = ux / len, dz = uz / len, hx = Mathf.Sin(L.yaw), hz = Mathf.Cos(L.yaw);
@@ -261,7 +254,6 @@ namespace Backlot
                     }
                     pushed += cut * A;
                 }
-            UpdateBladeSnowVisual();
             moved += pushed;
             if (pushed > 0) L.v *= Mathf.Max(0.994f, 1 / (1 + pushed * 0.018f));
         }
@@ -269,29 +261,6 @@ namespace Backlot
         // Fractional advection of snow along the mouldboard. The last band is the outlet.
         readonly float[] bladeSnow = new float[10];
         int bladeDirection;
-        Transform[] bladeSnowVisual;
-        void UpdateBladeSnowVisual()
-        {
-            if (bladeSnowVisual == null)
-            {
-                var mesh = new MB().Sphere(1, 10, 6).Mesh("rolling snow");
-                var mat = Mats.Std(0xe5eff9, .93f);
-                bladeSnowVisual = new Transform[bladeSnow.Length];
-                for (int i=0;i<bladeSnow.Length;i++)
-                    bladeSnowVisual[i] = MB.Obj(mesh,mat,loader.plow,"snow against blade",false).transform;
-            }
-            for (int i=0;i<bladeSnow.Length;i++)
-            {
-                var tr = bladeSnowVisual[i];
-                bool visible = bladeSnow[i] > .003f;
-                if (tr.gameObject.activeSelf != visible) tr.gameObject.SetActive(visible);
-                if (!visible) continue;
-                float roll = Mathf.Min(.53f, Mathf.Sqrt(bladeSnow[i])*.52f);
-                float x = Mathf.Lerp(-plowHW,plowHW,i/(float)(bladeSnow.Length-1))*bladeDirection;
-                tr.localPosition = new Vector3(x,-.29f+roll*.45f,PLOW_Z+.08f+roll*.33f);
-                tr.localScale = new Vector3(plowHW/(bladeSnow.Length-1)*1.07f,roll*.72f,roll);
-            }
-        }
         void RollPlowSnow(Vector3 a,Vector3 b,float sx,float sz,float hx,float hz,float travel)
         {
             if (sx == 0 && sz == 0) { DropBladeSnow(); return; }

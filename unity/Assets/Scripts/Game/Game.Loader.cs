@@ -108,16 +108,11 @@ namespace Backlot
             var L = loader; float l = HALF_WB;
             float thr = inp.fwd - inp.back;
             float top = gearTop("loader") * (PIT ? driveFactor() : 1);
-            if (L.tool == "blower") top = Mathf.Min(top, 2.25f) * (1 - .48f * clamp(loaderBlowerBuffer / LoaderBlowerCapacity, 0, 1));
+            if (L.tool == "blower") top = Mathf.Min(top, 2.25f);
             float maxF = top * (1 - L.load * (SNOW ? .028f : 0.8f / 5.5f)), maxR = Mathf.Min(3.2f, top);
             if (thr != 0) L.v += thr * 4.2f * dt; else L.v *= Mathf.Max(0, 1 - dt * 3);
             if (thr != 0 && Mathf.Sign(thr) != Mathf.Sign(L.v) && Mathf.Abs(L.v) > 0.1f) L.v += thr * 5 * dt;
             L.v = capSpeed(L.v, -maxR, maxF, dt);
-            if (L.v > 0 && L.tool == "blower" && shift.started && !shift.over)
-            {
-                var mouth = loaderBlower.TransformPoint(new Vector3(0,-.56f,1.62f));
-                L.v = Mathf.Min(L.v, SnowFeedSpeed(mouth, loaderBlower.forward, loaderBlower.right, 2.9f, 3.2f, loaderBlowerBuffer, LoaderBlowerCapacity));
-            }
             if (Mathf.Abs(L.v) < 0.02f && thr == 0) L.v = 0;
 
             // centre-articulated kinematics: steering bends the frame at the pin; v is the front axle's speed
