@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UnityEngine;
+using static Backlot.U;
+
+namespace Backlot
+{
+    // One map being played: the web version's boot(SCN, ...) closure as a partial class over several files.
+    // Game.cs has the start-up, the frame loop (tick) and what every machine shares; each system has its own file.
+    public partial class Game : MonoBehaviour
+    {
+        public string SCN = "dirt";
+        public bool PIT, SNOW, VILLAGE, RURAL, FOREST;
+        public Transform world;
+        public float time;
+        public bool ready;
+        public string active = "loader";
+        public Inp lastInp;
+        public static Game I;
+        public System.Action OnReady;
+
+        public async void Begin(string scn)
+        {
+            I = this; SCN = scn;
+            VILLAGE = scn == "village"; SNOW = scn == "snow" || VILLAGE; RURAL = scn == "rural"; FOREST = scn == "forest"; PIT = !SNOW && !RURAL && !FOREST;
+            world = new GameObject("World").transform;
+            InitPitData();
+            MAT_COL = new Color[MATS.Length];
+            for (int i = 0; i < MATS.Length; i++) MAT_COL[i] = MATS[i] != null ? Lin(MATS[i].col[0], MATS[i].col[1], MATS[i].col[2]) : Lin(0.4f, 0.3f, 0.2f);
+            // the gravel pit: 130 m square on a 0.25 m grid (the web version's desktop grid is 520)
+            AllocGrid(520, 130, 0.62f);
+            genPit();
+            await Models.LoadAll(new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
+            BuildEnv();
+            BuildTerrain();
+            BuildTufts();
+            BuildClumps();
+            BuildPitScene();
+            BuildLoader(-8, 28, Mathf.PI, 0.05f);
+            BuildCamera();
+            Sfx.Init(this);
+            ready = true;
+            OnReady?.Invoke();
+        }
+
+        void Update()
+        {
+            if (!ready) return;
+            float dt = Mathf.Min(0.05f, Time.deltaTime);
+            time += dt;
+            Keys();
+            Tick(dt);
+            UpdateTerrain();
+            tufts?.Flush();
+            UpdateCamera(dt);
+            UpdateEnv();
+            HudTick();
+        }
+
+        void Tick(float dt)
+        {
+            var inp = Inp.Read(this); lastInp = inp;
+            float thr = 0; bool hydOn = false, blocked = false;
+            if (active == "loader")
+            {
+                float prevA = loader.a, prevB = loader.b;
+                thr = updateLoader(inp, dt);
+                hydOn = loader.a != prevA || loader.b != prevB;
+                blocked = bucketWork(dt, hydOn, loader.b > prevB, inp);
+                if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
+            }
+            UpdateClumps(dt);
+            var P = Me();
+            var (a0, a1, b0, b1) = relaxBox(P.x, P.z, Mathf.RoundToInt(16 / CS));
+            relaxOnce(true, a0, a1, b0, b1); relaxOnce(true, a0, a1, b0, b1);
+            Sfx.Update(dt, thr, hydOn && !blocked, blocked);
+        }
+
+        // what is being driven: its position, heading and speed (the web version's M())
+        public struct Mover { public float x, z, y, yaw, v; }
+        public Mover Me() => new Mover { x = loader.x, z = loader.z, y = loader.y, yaw = loader.yaw, v = loader.v };
+
+        // ---- gears: four, each with its top speed (the number keys or the d-pad change them) ----
+        public readonly Dictionary<string, int> gearOf = new Dictionary<string, int> { { "loader", 2 }, { "exc", 2 }, { "salt", 2 }, { "blower", 2 }, { "lorry", 2 }, { "harv", 2 }, { "fwd", 2 } };
+        static readonly Dictionary<string, float[]> GEARS = new Dictionary<string, float[]> {
+            { "loader", new[] { 1.8f, 3.2f, 5.5f, 7.5f } }, { "exc", new[] { 0.6f, 1.1f, 1.8f, 2.4f } }, { "salt", new[] { 3.5f, 6.5f, 10f, 14f } },
+            { "blower", new[] { 1.0f, 1.8f, 2.8f, 4.2f } }, { "lorry", new[] { 3.5f, 6.5f, 10f, 14f } }, { "harv", new[] { 1.2f, 2.4f, 3.8f, 5.5f } }, { "fwd", new[] { 1.5f, 3f, 4.8f, 7f } } };
+        public float gearTop(string m) => GEARS[m][gearOf[m] - 1];
+
+        // ---- getting unstuck: a machine that keeps bumping into something while you push slowly shrinks its margin ----
+        class Jam { public float t, f = 1, told = -99; }
+        readonly Dictionary<string, Jam> jam = new Dictionary<string, Jam>();
+        float jamR(string key) => jam.TryGetValue(key, out var j) ? j.f : 1;
+        void jamTick(string key, bool hit, bool pressing, float dt)
+        {
+            if (!jam.TryGetValue(key, out var j)) jam[key] = j = new Jam();
+            if (hit && pressing) j.t = Mathf.Min(4, j.t + dt * 1.6f); else j.t = Mathf.Max(0, j.t - dt * (pressing ? 0.12f : 0.7f));
+            j.f = lerp(1, 0.5f, clamp((j.t - 0.8f) / 1.6f, 0, 1));
+            if (j.t > 1.3f && time - j.told > 25) { j.told = time; Toast("Fast? Fortsätt köra och styra: maskinen vrider sig loss", 2.4f); }
+        }
+
+        // ---- obstacles: what a machine can't drive through ----
+        public readonly List<Vector3> trees = new List<Vector3>(); // (x, z, radius)
+        bool obstacleHit(float px, float pz, float r, string self)
+        {
+            foreach (var t in trees) if ((t.x - px) * (t.x - px) + (t.y - pz) * (t.y - pz) < (t.z + r) * (t.z + r)) return true;
+            if (PIT && pitHit(px, pz, r)) return true;
+            float lim = HALF - 3;
+            return Mathf.Abs(px) > lim || Mathf.Abs(pz) > lim;
+        }
+
+        public void Toast(string msg, float secs = 1.6f) => Hud.I?.Toast(msg, secs);
+    }
+}

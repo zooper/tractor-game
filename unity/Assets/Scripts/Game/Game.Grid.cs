@@ -1,0 +1,119 @@
+using UnityEngine;
+using static Backlot.U;
+
+namespace Backlot
+{
+    // The heightfield: the ground as a grid of N x N cells (CS metres each) over a square of SIZE metres centred on
+    // the origin. h is the surface, orig what it was at the start, hMin the floor that can't be dug (the packed yard),
+    // mat which material lies on top, kind what the ground is (0 open, 1 road, ...), dist how disturbed it is
+    // (grass grows on 0), nz a fixed noise for colour. Ported from index.html's heightfield section.
+    public partial class Game
+    {
+        public int N, ROW, NV;
+        public float SIZE, CS, A, HALF, TALUS;
+        public float[] h, orig, hMin, dist, nz;
+        public byte[] kind, mat;
+
+        public int idx(int i, int j) => j * ROW + i;
+        public float wx(int i) => -HALF + i * CS;
+        public float wz(int j) => -HALF + j * CS;
+
+        void AllocGrid(int n, float size, float talusK)
+        {
+            N = n; SIZE = size; CS = SIZE / N; A = CS * CS; HALF = SIZE / 2; NV = (N + 1) * (N + 1); ROW = N + 1;
+            TALUS = talusK * CS;
+            h = new float[NV]; orig = new float[NV]; hMin = new float[NV]; dist = new float[NV]; nz = new float[NV];
+            kind = new byte[NV]; mat = new byte[NV];
+        }
+
+        public float heightAt(float x, float z)
+        {
+            float fx = (x + HALF) / CS, fz = (z + HALF) / CS;
+            if (fx < 0 || fz < 0 || fx >= N || fz >= N) return 0;
+            int i = (int)fx, j = (int)fz; float tx = fx - i, tz = fz - j; int k = j * ROW + i;
+            return lerp(lerp(h[k], h[k + 1], tx), lerp(h[k + ROW], h[k + ROW + 1], tx), tz);
+        }
+        public float sampleAt(float[] arr, float x, float z)
+        {
+            float fx = clamp((x + HALF) / CS, 0, N - 0.001f), fz = clamp((z + HALF) / CS, 0, N - 0.001f);
+            int i = (int)fx, j = (int)fz; float tx = fx - i, tz = fz - j; int k = j * ROW + i;
+            return lerp(lerp(arr[k], arr[k + 1], tx), lerp(arr[k + ROW], arr[k + ROW + 1], tx), tz);
+        }
+        public float edgeY(float x, float z) => heightAt(clamp(x, -HALF + 0.01f, HALF - 0.01f), clamp(z, -HALF + 0.01f, HALF - 0.01f));
+
+        // the cells changed since the mesh was last updated, as a rectangle
+        public int di0 = int.MaxValue, di1 = -1, dj0 = int.MaxValue, dj1 = -1;
+        public void dirtyCell(int k) { int j = k / ROW, i = k - j * ROW; if (i < di0) di0 = i; if (i > di1) di1 = i; if (j < dj0) dj0 = j; if (j > dj1) dj1 = j; }
+        public void dirtyAll() { di0 = 0; di1 = N; dj0 = 0; dj1 = N; }
+
+        // a cell was dug or filled: it shows as worked ground and the grass round it goes
+        public void disturb(int k)
+        {
+            dirtyCell(k);
+            if (dist[k] >= 1) return;
+            dist[k] = 1;
+            int ci = k % ROW, cj = k / ROW;
+            for (int dj = -3; dj <= 3; dj++) for (int di = -3; di <= 3; di++)
+                {
+                    int i = ci + di, j = cj + dj;
+                    if (di * di + dj * dj <= 10 && i >= 0 && j >= 0 && i <= N && j <= N) tufts?.Hide(j * ROW + i);
+                }
+            foreach (var o in new[] { 1, -1, ROW, -ROW }) { int n = k + o; if (n >= 0 && n < NV && dist[n] < 0.5f) { dist[n] = 0.5f; tufts?.Hide(n); dirtyCell(n); } }
+        }
+
+        // material m (add metres of it) lands on cell c: it takes over a bare or thin cell, mixes into a thick one
+        public const int MIXED = 7;
+        public void mixInto(int c, float add, int m)
+        {
+            int cur = mat[c]; if (cur == m || m == 0) return;
+            float depth = h[c] - hMin[c];
+            if (depth < 0.02f || cur == 0) { mat[c] = (byte)m; return; }
+            float f = add / (depth + add);
+            if (f > 0.85f) mat[c] = (byte)m; else if (f > 0.04f) mat[c] = MIXED;
+        }
+
+        // Loose material slumps to its angle of repose: any step steeper than TALUS between neighbours flows down.
+        public bool relaxOnce(bool markDisturb, int i0, int i1, int j0, int j1)
+        {
+            bool moved = false; const float fr = 0.25f;
+            for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)
+                {
+                    int k = j * ROW + i;
+                    for (int s = 0; s < 2; s++)
+                    {
+                        int n = s == 1 ? k + ROW : k + 1;
+                        float d = h[k] - h[n], tal = TALUS;
+                        if (d > tal)
+                        {
+                            float m = Mathf.Min((d - tal) * fr, h[k] - hMin[k]);
+                            if (m > 0) { mixInto(n, m, mat[k]); h[k] -= m; h[n] += m; if (m > 0.003f) { moved = true; if (markDisturb) { disturb(k); disturb(n); } } }
+                        }
+                        else if (-d > tal)
+                        {
+                            float m = Mathf.Min((-d - tal) * fr, h[n] - hMin[n]);
+                            if (m > 0) { mixInto(k, m, mat[n]); h[n] -= m; h[k] += m; if (m > 0.003f) { moved = true; if (markDisturb) { disturb(k); disturb(n); } } }
+                        }
+                    }
+                }
+            return moved;
+        }
+        public bool relaxAll(bool markDisturb) => relaxOnce(markDisturb, 2, N - 2, 2, N - 2);
+        public (int, int, int, int) relaxBox(float x, float z, int r)
+        {
+            int ci = Mathf.RoundToInt((x + HALF) / CS), cj = Mathf.RoundToInt((z + HALF) / CS);
+            return (clamp(ci - r, 2, N - 2), clamp(ci + r, 2, N - 2), clamp(cj - r, 2, N - 2), clamp(cj + r, 2, N - 2));
+        }
+
+        // vol cubic metres of material m land at (x, z), shared over the four cells round it
+        public void depositAt(float x, float z, float vol, int m = -1)
+        {
+            float fx = clamp((x + HALF) / CS, 3, N - 4), fz = clamp((z + HALF) / CS, 3, N - 4);
+            int i = (int)fx, j = (int)fz; float tx = fx - i, tz = fz - j; int k = j * ROW + i; float dh = vol / A;
+            float w0 = (1 - tx) * (1 - tz), w1 = tx * (1 - tz), w2 = (1 - tx) * tz, w3 = tx * tz;
+            Add(k, dh * w0, m); Add(k + 1, dh * w1, m); Add(k + ROW, dh * w2, m); Add(k + ROW + 1, dh * w3, m);
+        }
+        void Add(int c, float add, int m) { if (m >= 0) mixInto(c, add, m); h[c] += add; disturb(c); }
+        // pushing material from (sx, sz) toward (tx, tz); a target inside a building drops it where it was
+        public void pushTo(float sx, float sz, float tx, float tz, float vol, int m) => depositAt(tx, tz, vol, m);
+    }
+}

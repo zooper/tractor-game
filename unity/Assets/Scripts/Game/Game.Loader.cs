@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static Backlot.U;
+
+namespace Backlot
+{
+    // The wheel loader: two frames joined by a centre pin (rear: engine and cab; front: axle, lift arms, bucket).
+    // Ported from buildLoader / updateLoader / bucketWork in index.html. The looks come from loader.glb, attached to
+    // the joints here; the joints and every number that moves them are the web version's.
+    public partial class Game
+    {
+        public class Loader
+        {
+            public Transform g, fg, arm, bucket, plow, fill; public List<Transform> wheels = new List<Transform>();
+            public Transform cabInterior, steeringWheel, joystick;
+            public float x, z, y, tF, tR, phi, yaw, pitch, rollF, rollR, v, vy, a = 0.05f, b = 0.15f, load, spin, cap, lastPen;
+            public float[] mix = new float[MATS.Length];
+            public string tool = "bucket";
+            public bool bucketFloat;
+            public Vector3[] spots = new Vector3[4];
+            public Vector3 prevEdge;
+            public Material fillMat;
+        }
+        public static readonly Vector3 ARM_PIVOT = new Vector3(0, 1.75f, 0.7f);
+        public const float ARM_L = 2.6f, HALF_WB = 1.25f;
+        public float BUCKET_CAP = 1.6f;
+        public Loader loader;
+
+        void BuildLoader(float x0, float z0, float yaw0, float a0)
+        {
+            var L = loader = new Loader();
+            L.g = U.Node("loader_rear", world); L.fg = U.Node("loader_front", world);
+            L.arm = U.Node("arm", L.fg, ARM_PIVOT.x, ARM_PIVOT.y, ARM_PIVOT.z);
+            L.bucket = U.Node("bucket", L.arm, 0, 0, ARM_L);
+            L.plow = U.Node("plow", L.arm, 0, 0, ARM_L);
+            foreach (var x in new[] { -1.05f, 1.05f }) L.wheels.Add(U.Node("wheel_f", L.fg, x, 0.7f, HALF_WB));
+            foreach (var x in new[] { -1.05f, 1.05f }) L.wheels.Add(U.Node("wheel_r", L.g, x, 0.7f, -HALF_WB));
+            var model = Models.Instance("loader");
+            if (model)
+            {
+                var rep = Models.Attach(model, new Dictionary<string, Transform> { { "frame_rear", L.g }, { "frame_front", L.fg }, { "arm", L.arm }, { "bucket", L.bucket }, { "plow", L.plow } }, L.wheels);
+                L.cabInterior = FindDeep(L.g, "cab_interior"); L.steeringWheel = FindDeep(L.g, "steering_wheel"); L.joystick = FindDeep(L.g, "joystick");
+                var shs = new System.Collections.Generic.HashSet<string>(); foreach (var r in L.g.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) shs.Add(m ? m.shader.name + (m.shader.isSupported ? "" : "(unsupported)") : "null");
+                foreach (var r in L.fg.GetComponentsInChildren<Renderer>(true)) foreach (var m in r.sharedMaterials) shs.Add(m ? m.shader.name + (m.shader.isSupported ? "" : "(unsupported)") : "null");
+                Debug.Log("loader shaders: " + string.Join(", ", shs) + $" renderers {L.g.GetComponentsInChildren<Renderer>(true).Length + L.fg.GetComponentsInChildren<Renderer>(true).Length}");
+                Debug.Log($"loader.glb: {rep.found.Count} parts used; missing {string.Join(", ", rep.missing)}; {string.Join("; ", rep.warn)}");
+                Object.Destroy(model.gameObject);
+            }
+            else Debug.LogWarning("loader.glb missing: the loader has no body");
+            // the load: a heap in the bucket, coloured by what is in it
+            L.fillMat = Mats.New(new Color(0.6f, 0.5f, 0.4f), 0.95f);
+            var mb = new MB(); mb.Sphere(1, 18, 8, 0, Mathf.PI / 2);
+            L.fill = MB.Obj(mb.Mesh("load"), L.fillMat, L.bucket, "load").transform;
+            L.fill.localPosition = new Vector3(0, -0.5f, 0.55f);
+            L.plow.gameObject.SetActive(false);
+            L.cap = BUCKET_CAP;
+            L.x = x0; L.z = z0; L.tF = L.tR = L.yaw = yaw0; L.a = a0;
+            L.y = heightAt(x0, z0);
+            PoseLoader();
+            L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));
+        }
+        static Transform FindDeep(Transform t, string name)
+        {
+            foreach (var c in t.GetComponentsInChildren<Transform>(true)) if (Models.BaseName(c.name) == name) return c;
+            return null;
+        }
+
+        void PoseLoader()
+        {
+            var L = loader;
+            L.g.SetPositionAndRotation(new Vector3(L.x, L.y, L.z), U.YXZ(-L.pitch, L.tR, L.rollR));
+            L.fg.SetPositionAndRotation(new Vector3(L.x, L.y, L.z), U.YXZ(-L.pitch, L.tF, L.rollF));
+            setArm();
+            foreach (var w in L.wheels) w.localRotation = U.Rx(L.spin);
+        }
+        void setArm() { var L = loader; L.arm.localRotation = U.Rx(-L.a); L.bucket.localRotation = U.Rx(L.a - L.b); }
+
+        // wheel contact points, front frame first: FL(-x) FR(+x) RL RR, each (x, z, frameYaw)
+        Vector3[] wheelSpots(float x, float z, float tF, float tR)
+        {
+            var o = new Vector3[4]; int q = 0;
+            foreach (var (t, lz) in new[] { (tF, HALF_WB), (tR, -HALF_WB) })
+            {
+                float c = Mathf.Cos(t), s = Mathf.Sin(t);
+                foreach (var lx in new[] { -1.05f, 1.05f }) o[q++] = new Vector3(x + c * lx + s * lz, z - s * lx + c * lz, t);
+            }
+            return o;
+        }
+        float supportAt(float x, float z) => heightAt(x, z);
+        float[] wheelHeights(Vector3[] spots)
+        {
+            var o = new float[spots.Length];
+            for (int i = 0; i < spots.Length; i++) { var p = spots[i]; float s = Mathf.Sin(p.z), c = Mathf.Cos(p.z); o[i] = Mathf.Max(supportAt(p.x, p.y), Mathf.Max(supportAt(p.x + s * 0.4f, p.y + c * 0.4f), supportAt(p.x - s * 0.4f, p.y - c * 0.4f))); }
+            return o;
+        }
+        Vector2[] loaderPts(float x, float z, float tF, float tR) => new[] { new Vector2(x, z), new Vector2(x + Mathf.Sin(tF) * 1.7f, z + Mathf.Cos(tF) * 1.7f), new Vector2(x - Mathf.Sin(tR) * 1.7f, z - Mathf.Cos(tR) * 1.7f) };
+        bool collides(float x, float z, float tF, float tR) { foreach (var p in loaderPts(x, z, tF, tR)) if (obstacleHit(p.x, p.y, 1.2f * jamR("loader"), "loader")) return true; return false; }
+
+        public static float capSpeed(float v, float lo, float hi, float dt) => v > hi ? Mathf.Max(hi, v - 4 * dt) : v < lo ? Mathf.Min(lo, v + 4 * dt) : v;
+
+        float updateLoader(Inp inp, float dt)
+        {
+            var L = loader; float l = HALF_WB;
+            float thr = inp.fwd - inp.back;
+            float top = gearTop("loader"), maxF = top * (1 - L.load * 0.8f / 5.5f), maxR = Mathf.Min(3.2f, top);
+            if (thr != 0) L.v += thr * 4.2f * dt; else L.v *= Mathf.Max(0, 1 - dt * 3);
+            if (thr != 0 && Mathf.Sign(thr) != Mathf.Sign(L.v) && Mathf.Abs(L.v) > 0.1f) L.v += thr * 5 * dt;
+            L.v = capSpeed(L.v, -maxR, maxF, dt);
+            if (Mathf.Abs(L.v) < 0.02f && thr == 0) L.v = 0;
+
+            // centre-articulated kinematics: steering bends the frame at the pin; v is the front axle's speed
+            float phiT = (inp.left - inp.right) * 0.7f;
+            float phi = clamp(L.phi + clamp((phiT - L.phi) * 3, -0.75f, 0.75f) * dt, -0.7f, 0.7f);
+            float tF = L.tF + (L.v * dt * Mathf.Sin(phi) + l * (phi - L.phi)) / (l * (1 + Mathf.Cos(phi)));
+            float tR = tF - phi;
+            float fax = L.x + Mathf.Sin(L.tF) * l + Mathf.Sin(tF) * L.v * dt, faz = L.z + Mathf.Cos(L.tF) * l + Mathf.Cos(tF) * L.v * dt;
+            float nx = fax - Mathf.Sin(tF) * l, nzz = faz - Mathf.Cos(tF) * l;
+            if (L.v != 0 || phi != L.phi)
+            {
+                var w = wheelHeights(wheelSpots(nx, nzz, tF, tR));
+                float climb = ((w[0] + w[1]) - (w[2] + w[3])) / 2;
+                bool tooSteep = (L.v > 0 && climb > 2 * l * 0.7f) || (L.v < 0 && -climb > 2 * l * 0.7f);
+                bool hitL = !tooSteep && collides(nx, nzz, tF, tR) && !collides(L.x, L.z, L.tF, L.tR);
+                jamTick("loader", hitL, thr != 0 || inp.left != 0 || inp.right != 0, dt);
+                if (tooSteep || hitL) { if (L.v != 0) Sfx.Thump(0.06f); L.v *= -0.15f; }
+                else { L.spin += (L.v * dt) / 0.7f; L.x = nx; L.z = nzz; L.tF = tF; L.tR = tR; L.phi = phi; }
+            }
+            L.yaw = L.tF;
+            L.spots = wheelSpots(L.x, L.z, L.tF, L.tR);
+            var hw = wheelHeights(L.spots);
+            float hF = (hw[0] + hw[1]) / 2, hR = (hw[2] + hw[3]) / 2, ty = (hF + hR) / 2, tp = Mathf.Atan2(hF - hR, 2 * l), k = Mathf.Min(1, dt * 10);
+            if (ty < L.y - 0.4f) { L.vy -= 9.8f * dt; L.y = Mathf.Max(ty, L.y + L.vy * dt); }
+            else { if (L.vy < -4) Sfx.Thump(0.12f); L.vy = 0; L.y = lerp(L.y, ty, k); }
+            L.pitch = lerp(L.pitch, tp, k);
+            L.rollF = lerp(L.rollF, Mathf.Atan2(hw[1] - hw[0], 2.1f), k);
+            L.rollR = lerp(L.rollR, Mathf.Atan2(hw[3] - hw[2], 2.1f), k);
+            L.a = clamp(L.a + (inp.up - inp.down) * 0.55f * dt, -0.72f, 0.95f);
+            L.b = clamp(L.b + (inp.curl - inp.dump) * 1.15f * dt, -1.15f, 0.95f);
+            PoseLoader();
+            float f = L.load / L.cap;
+            L.fill.gameObject.SetActive(f > 0.01f);
+            if (f > 0.01f) { L.fillMat.SetColor("_BaseColor", mixColor(L.mix)); L.fill.localScale = new Vector3(1.2f, 0.35f + 0.55f * f, 0.5f + 0.2f * f); L.fill.localPosition = new Vector3(0, -0.6f + 0.25f * f, 0.6f); }
+            return Mathf.Abs(thr);
+        }
+
+        // the bucket on the ground floats over bumps; raising the boom lifts it off and holds it there
+        float floatOnGround(System.Func<float> gap, float lo, Inp inp)
+        {
+            var L = loader;
+            if (inp.up > 0) L.bucketFloat = false;
+            float u = gap();
+            if (u > -0.03f) L.bucketFloat = true;
+            for (int it = 0; u > 0.015f && it < 60 && L.a < 0.95f; it++) { L.a = Mathf.Min(0.95f, L.a + 0.01f); setArm(); u = gap(); }
+            if (L.bucketFloat && inp.up == 0) for (int it = 0; u < -0.02f && it < 60 && L.a > lo; it++) { L.a = Mathf.Max(lo, L.a - 0.005f); setArm(); u = gap(); }
+            return u;
+        }
+
+        static readonly Vector3[] BUCKET_UNDER = { new Vector3(-1.25f, -0.59f, 0), new Vector3(1.25f, -0.59f, 0), new Vector3(-1.25f, -0.59f, 1.25f), new Vector3(1.25f, -0.59f, 1.25f), new Vector3(0, -0.57f, 1.3f), new Vector3(-1.25f, 0.47f, -0.05f), new Vector3(1.25f, 0.47f, -0.05f) };
+        struct Cell { public int k; public float x, z, lx, ex; }
+        readonly List<Cell> cells = new List<Cell>();
+
+        // The bucket's edge cuts into what is above its floor and fills it; a full bucket, or one pushed sideways
+        // or backwards, dozes the extra ahead of (or behind) it. Tipped forward, it pours its load out as clumps.
+        // Returns true when the bucket is pressed into the ground and can't move further (the hydraulics stall).
+        bool bucketWork(float dt, bool hydMoved, bool curling, Inp inp)
+        {
+            var L = loader; var B = L.bucket;
+            floatOnGround(() => { float u = -1e9f; foreach (var p in BUCKET_UNDER) { var w = B.TransformPoint(p); u = Mathf.Max(u, sampleAt(hMin, w.x, w.z) - w.y); } return u; }, -0.72f, inp);
+            bool dumping = L.b < -0.35f;
+            Vector3 n = B.TransformDirection(Vector3.up), f = B.TransformDirection(Vector3.forward);
+            Vector3 p0 = B.TransformPoint(new Vector3(0, -0.59f, 0)), bk = B.TransformPoint(new Vector3(0, -0.59f, -0.1f)), edge = B.TransformPoint(new Vector3(0, -0.57f, 1.2f));
+            var ev = (edge - L.prevEdge) / dt; L.prevEdge = edge;
+            float pushed = 0;
+            if (n.y > 0.35f)
+            {
+                var inv = B.worldToLocalMatrix;
+                float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+                foreach (var c in new[] { new Vector2(-1.25f, 0), new Vector2(1.25f, 0), new Vector2(-1.25f, 1.22f), new Vector2(1.25f, 1.22f) })
+                { var w = B.TransformPoint(new Vector3(c.x, -0.59f, c.y)); x0 = Mathf.Min(x0, w.x); x1 = Mathf.Max(x1, w.x); z0 = Mathf.Min(z0, w.z); z1 = Mathf.Max(z1, w.z); }
+                int i0 = clamp(Mathf.FloorToInt((x0 + HALF) / CS), 3, N - 3), i1 = clamp(Mathf.CeilToInt((x1 + HALF) / CS), 3, N - 3);
+                int j0 = clamp(Mathf.FloorToInt((z0 + HALF) / CS), 3, N - 3), j1 = clamp(Mathf.CeilToInt((z1 + HALF) / CS), 3, N - 3);
+                cells.Clear(); float pen = 0;
+                for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)
+                    {
+                        int k = j * ROW + i; float x = wx(i), z = wz(j);
+                        float yb = p0.y - (n.x * (x - p0.x) + n.z * (z - p0.z)) / n.y;
+                        if (h[k] <= yb - 0.3f) continue;
+                        var l = inv.MultiplyPoint3x4(new Vector3(x, yb, z));
+                        if (Mathf.Abs(l.x) > 1.25f || l.z < -0.1f || l.z > 1.22f) continue;
+                        tufts?.Hide(k); // grass under the bucket is flattened, not left poking up through it
+                        if (h[k] <= yb || l.z < 0) continue;
+                        float ex = h[k] - Mathf.Max(yb, hMin[k]);
+                        if (ex <= 0) continue;
+                        cells.Add(new Cell { k = k, x = x, z = z, lx = l.x, ex = ex }); pen = Mathf.Max(pen, ex);
+                    }
+                float along = Vector3.Dot(ev, f); // how fast the lip moves the way the mouth faces
+                bool cutting = !dumping && L.load < L.cap && (along > 0.12f || (curling && pen > 0.02f));
+                bool driving = Mathf.Abs(L.v) > 0.2f;
+                if (!cutting && hydMoved && !driving && pen > 0.06f && pen > L.lastPen + 0.002f) return true;
+                L.lastPen = pen;
+                float hx = Mathf.Sin(L.yaw), hz = Mathf.Cos(L.yaw), rx = Mathf.Cos(L.yaw), rz = -Mathf.Sin(L.yaw);
+                bool back = L.v < -0.05f;
+                foreach (var C in cells)
+                {
+                    float excess = C.ex; int k = C.k;
+                    if (cutting)
+                    {
+                        float take = Mathf.Min(excess, (L.cap - L.load) / A);
+                        h[k] -= take; L.load += take * A; L.mix[mat[k]] += take * A; Sfx.scoop += take * A; excess -= take; disturb(k);
+                    }
+                    // a thin skin of loose stuff the bucket has settled into is shoved aside even standing still
+                    if (excess > 0.001f && (cutting || driving || C.ex < 0.08f))
+                    {
+                        h[k] -= excess; disturb(k);
+                        int em = mat[k];
+                        if (!back) pushTo(C.x, C.z, edge.x + rx * C.lx + hx * 0.55f, edge.z + rz * C.lx + hz * 0.55f, excess * A, em);
+                        else pushTo(C.x, C.z, bk.x + rx * C.lx - hx * 0.45f, bk.z + rz * C.lx - hz * 0.45f, excess * A, em);
+                        pushed += excess * A; Sfx.push += excess * A;
+                    }
+                }
+            }
+            if (pushed > 0.02f) L.v *= 1 / (1 + pushed * 6);
+            if (dumping && L.load > 0)
+            {
+                float rate = clamp((-L.b - 0.35f) / 0.45f, 0.15f, 1) * 2.6f;
+                float vol = Mathf.Min(L.load, rate * dt); var pick = drawMix(L.mix, L.load, vol);
+                L.load -= vol;
+                int cnt = Mathf.Max(1, Mathf.RoundToInt(vol / 0.004f));
+                for (int q = 0; q < cnt && parts.Count < MAXP; q++)
+                {
+                    var w = B.TransformPoint(new Vector3((rnd() - 0.5f) * 2.2f, -0.5f + rnd() * 0.4f, 1.15f + rnd() * 0.15f));
+                    parts.Add(new Clump { p = w, v = new Vector3(ev.x * 0.6f + (rnd() - 0.5f) * 0.6f, Mathf.Min(ev.y, 0) * 0.5f, ev.z * 0.6f + (rnd() - 0.5f) * 0.6f), vol = vol / cnt, r = rnd() * 6, m = pick() });
+                }
+            }
+            return false;
+        }
+
+        // take vol out of a load evenly; returns a picker that draws a material for each clump in the same proportions
+        System.Func<int> drawMix(float[] mix, float load, float vol)
+        {
+            if (load <= 0) return () => MIXED;
+            var w = new float[mix.Length];
+            for (int i = 0; i < mix.Length; i++) { w[i] = mix[i] / load; mix[i] = Mathf.Max(0, mix[i] - vol * w[i]); }
+            return () => { float r = rnd(); int i = 1; for (; i < w.Length - 1; i++) { r -= w[i]; if (r <= 0) break; } return i; };
+        }
+        Color mixColor(float[] mix)
+        {
+            float tot = 0; var c = new Color(0, 0, 0, 1);
+            for (int i = 1; i < mix.Length; i++) if (mix[i] > 0) { c.r += MAT_COL[i].r * mix[i]; c.g += MAT_COL[i].g * mix[i]; c.b += MAT_COL[i].b * mix[i]; tot += mix[i]; }
+            return tot > 0 ? new Color(c.r / tot, c.g / tot, c.b / tot, 1) : MAT_COL[MIXED];
+        }
+    }
+}

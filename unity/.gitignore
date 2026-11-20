@@ -1,0 +1,15 @@
+# Unity's generated folders
+/Library/
+/Temp/
+/Logs/
+/obj/
+/Build/
+/UserSettings/
+/MemoryCaptures/
+*.csproj
+*.sln
+.vs/
+.idea/
+# the models are copied in from ../assets/models at build time
+/Assets/StreamingAssets/models/
+/Assets/StreamingAssets/models.meta
