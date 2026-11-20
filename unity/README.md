@@ -88,4 +88,4 @@ Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loa
 Work lights and the rotating beacon are on by default: `U` toggles work lights, `Y` toggles the beacon, and `T` cycles the time of day. The snow maps also accept `F` for the beacon. Reversing lights come on automatically when moving backwards. `M` toggles music. In any drivable cab, use the three matching physical switches with the left mouse button; drag with the right button to look around. See [`plan.md`](../plan.md) for the remaining cockpit and salt truck work.
 
 Not yet in the Unity version on any map: tyre tracks, exhaust smoke, rain and
-weather, the garage and upgrades, tips, the controls panel, and mirrors. The wheel loader now has live RPM and speed needles and an in-cab display; the other machines' instrument panels are not yet live.
+weather, the garage and upgrades, tips, the controls panel, and mirrors. All seven drivable vehicles have live RPM, speed and gear displays; the loader, excavator and salt truck also animate their existing RPM and speed needles where fitted.

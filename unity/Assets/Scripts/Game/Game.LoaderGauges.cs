@@ -57,6 +57,7 @@ namespace Backlot
 
         void ReleaseLoaderGauges()
         {
+            ReleaseOtherDashboards();
             if (!loaderDisplayTexture) return;
             loaderDisplayTexture.Release(); Destroy(loaderDisplayTexture);
         }

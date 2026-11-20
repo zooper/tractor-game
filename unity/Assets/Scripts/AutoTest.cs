@@ -67,7 +67,18 @@ namespace Backlot
                     G.active=machine;
                     yield return new WaitForSeconds(.3f);
                     bool ok=G.TestCabRadio();
-                    Log($"cab switches {machine}: {ok}");
+                    if(machine=="loader") ok &= G.LoaderCabGlassClear;
+                    else
+                    {
+                        var p=G.DashboardScreenPoint;
+                        ok &= G.DashboardLive && p.z>0 && p.x>0 && p.x<Screen.width && p.y>0 && p.y<Screen.height;
+                        string idle=G.DashboardReadout;
+                        yield return Hold(new Inp { fwd=1 },.45f);
+                        ok &= idle!=G.DashboardReadout;
+                        Log($"dashboard {machine}: {idle} -> {G.DashboardReadout}, visible {p}");
+                    }
+                    if(G.SNOW) ok &= G.SnowStakeCount>0;
+                    Log($"cab switches {machine}: {ok}, stakes {G.SnowStakeCount}");
                     yield return Shot($"dash_{machine}");
                     if(!ok) { Application.Quit(1); yield break; }
                 }

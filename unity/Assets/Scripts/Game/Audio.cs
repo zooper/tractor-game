@@ -28,6 +28,7 @@ namespace Backlot
             new Engine(870,2120,3,.67f,.34f,.53f), // harvester
             new Engine(740,1870,3,.96f,.32f,.26f) // forwarder
         };
+        internal static Vector2 EngineRange(Motor motor) => new Vector2(Engines[(int)motor].idle,Engines[(int)motor].redline);
         readonly object sync = new object();
         Mix target, smooth;
         float pendingThump, pendingClang, rpm=710, fireCount=3, thump, clang, sawBurst, filtered;

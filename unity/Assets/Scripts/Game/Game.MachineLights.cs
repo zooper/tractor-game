@@ -94,8 +94,8 @@ namespace Backlot
                 // Only the driven machine contributes to URP's four additional-light slots.
                 bool driven=entry.Key==active;
                 r.front.enabled=r.rear.enabled=driven && r.work;
-                r.front.intensity=18+85*preset.head;
-                r.rear.intensity=8+36*preset.head;
+                r.front.intensity=22+140*preset.head;
+                r.rear.intensity=11+60*preset.head;
                 bool reversing=driven && ready && Me().v < -.04f;
                 r.reverse.enabled=reversing;
                 r.sweep.enabled=driven && r.beacon;

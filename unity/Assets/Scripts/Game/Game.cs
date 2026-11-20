@@ -46,7 +46,7 @@ namespace Backlot
             if (!SNOW) BuildPitScene();
             if (FOREST) buildForest();
             if (RURAL) buildRural();
-            if (SNOW) buildCity();
+            if (SNOW) { buildCity(); BuildSnowStakes(); }
             if (FOREST) { BuildLoader(58, 126, Mathf.PI, 0.05f); BuildExcavator(34, 127, Mathf.PI / 2); }
             else if (RURAL) { BuildLoader(50, -31, 0, 0.05f); BuildExcavator(58.5f, -36, Mathf.PI); BuildLorry(); }
             else if (VILLAGE) { BuildLoader(155, 139.25f, -Mathf.PI / 2, -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); BuildSaltTruck(155, 129.75f, -Mathf.PI / 2); }
@@ -63,6 +63,8 @@ namespace Backlot
             BuildCamera();
             BuildMachineLights();
             BuildCabKeys();
+            BindLoaderGlass();
+            BuildOtherDashboards();
             if (RURAL) { if (S != null && S.core.rur != null) RestoreRural(S.core); else rurNewDay(); }
             if (S != null) RestoreState(S);
             Sfx.Init(this);

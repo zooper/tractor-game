@@ -89,6 +89,12 @@ namespace Backlot
                     s.rpm=loader.engineRpm; s.effort=loader.engineEffort;
                     break;
             }
+            if(active!="loader")
+            {
+                var limits = Audio.EngineRange(s.motor);
+                float demand = Mathf.Clamp01(throttle*.61f+s.speed*.25f+s.hydraulic*.27f+s.auger*.28f+s.spinner*.12f);
+                s.rpm = Mathf.Lerp(limits.x,limits.y,demand);
+            }
             return s;
         }
     }
