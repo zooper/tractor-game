@@ -47,6 +47,17 @@ public static class Setup
         asset.supportsCameraDepthTexture = true;
         asset.supportsCameraOpaqueTexture = false;
         EditorUtility.SetDirty(asset);
+        // screen-space ambient occlusion (the web version's GTAO on the high setting)
+        var rdata = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/URP_Renderer.asset");
+        if (rdata != null && !rdata.rendererFeatures.Exists(f => f is ScreenSpaceAmbientOcclusion))
+        {
+            var ao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>(); ao.name = "SSAO";
+            AssetDatabase.AddObjectToAsset(ao, rdata);
+            rdata.rendererFeatures.Add(ao);
+            var rso = new SerializedObject(rdata); var map = rso.FindProperty("m_RendererFeatureMap");
+            if (map != null && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ao, out string _, out long lid)) { map.InsertArrayElementAtIndex(map.arraySize); map.GetArrayElementAtIndex(map.arraySize - 1).longValue = lid; rso.ApplyModifiedProperties(); }
+            EditorUtility.SetDirty(rdata);
+        }
         GraphicsSettings.defaultRenderPipeline = asset;
         for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = asset; }
         QualitySettings.vSyncCount = 1;

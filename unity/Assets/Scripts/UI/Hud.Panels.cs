@@ -114,6 +114,7 @@ namespace Backlot
             foreach (var l in tags.Values) l.RemoveFromHierarchy(); tags.Clear();
             foreach (var p in panels.Values) p.RemoveFromHierarchy(); panels.Clear(); defaultAction = null; blockers = 0;
             if (stockCard != null) { stockCard.RemoveFromHierarchy(); stockCard = null; stockRows.Clear(); }
+            if (mini != null) { mini.RemoveFromHierarchy(); mini = null; miniMarks.Clear(); } if (big != null) { big.RemoveFromHierarchy(); big = null; bigMarks.Clear(); } bigMapOpen = false;
         }
         public void Untag(object key) { if (tags.TryGetValue(key, out var l)) { l.RemoveFromHierarchy(); tags.Remove(key); } }
         public void HideTag(object key) { if (tags.TryGetValue(key, out var l)) l.style.display = DisplayStyle.None; }

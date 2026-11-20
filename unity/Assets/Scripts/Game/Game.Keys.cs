@@ -21,6 +21,7 @@ namespace Backlot
             if (kb.bKey.wasPressedThisFrame && active == "harv") harvAction();
             if (kb.bKey.wasPressedThisFrame && active == "fwd") fwdAction();
             if (kb.hKey.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
+            if (kb.pKey.wasPressedThisFrame) Hud.I.bigMapOpen = !Hud.I.bigMapOpen;
             if (kb.gKey.wasPressedThisFrame) { gradeView = !gradeView; dirtyAll(); Toast(gradeView ? "Visar material: grönt rätt, rött blandat" : "Vanlig vy", 1.4f); }
             var p = Gamepad.current;
             if (p != null)
@@ -53,6 +54,7 @@ namespace Backlot
             foreach (var V in tagged) if (!fleet.Contains(V)) H.Untag(V);
             tagged.Clear(); tagged.AddRange(fleet);
             if (++hudFrame % 6 != 0) return;
+            UpdateMarkers(); H.UpdateMap(this);
             if (FMc != null)
             {
                 H.SetMachine(MachineName());

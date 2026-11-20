@@ -19,6 +19,7 @@ namespace Backlot
         void Start()
         {
             Application.targetFrameRate = 120;
+            Settings.Apply();
             Hud.Make();
             var test = Arg("-autotest");
             var map = Arg("-map") ?? (test != null ? "dirt" : null);

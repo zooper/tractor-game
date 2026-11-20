@@ -67,5 +67,6 @@ namespace Backlot
         }
 
         void UpdateEnv() { }
+        public void SetBloom(bool on) { if (bloom) bloom.active = on; }
     }
 }

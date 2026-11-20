@@ -49,6 +49,7 @@ namespace Backlot
             BuildCamera();
             if (S != null) RestoreState(S);
             Sfx.Init(this);
+            Settings.Apply();
             ready = true;
             OnReady?.Invoke();
         }

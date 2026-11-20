@@ -62,6 +62,9 @@ namespace Backlot
             Time.timeScale = 0;
             Hud.I.Panel("pause", "Paus", new[] { "Spelet sparas automatiskt." }, null,
                 ("Fortsätt spela", () => { Time.timeScale = 1; }, true),
+                ($"Helskärm: {(Settings.Fullscreen ? "på" : "av")}", () => { Settings.Fullscreen = !Settings.Fullscreen; Time.timeScale = 1; Pause(); }, false),
+                ($"Grafik: {(Settings.High ? "hög" : "låg")}", () => { Settings.High = !Settings.High; Time.timeScale = 1; Pause(); }, false),
+                ($"Ljud: {Mathf.RoundToInt(Settings.Volume * 100)} %", () => { Settings.Volume = Settings.Volume > 0.9f ? 0.5f : Settings.Volume > 0.4f ? 0 : 1; Time.timeScale = 1; Pause(); }, false),
                 ("Spara och gå till start", () => { Time.timeScale = 1; Save.Write(G); Object.Destroy(G.gameObject); Game.I = null; Show(); }, false),
                 ("Avsluta", () => { Save.Write(G); Application.Quit(); }, false));
         }
