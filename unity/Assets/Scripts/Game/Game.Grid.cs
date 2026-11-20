@@ -79,9 +79,11 @@ namespace Backlot
             for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)
                 {
                     int k = j * ROW + i;
+                    if (SNOW && kind[k] >= 7) continue;
                     for (int s = 0; s < 2; s++)
                     {
                         int n = s == 1 ? k + ROW : k + 1;
+                        if (SNOW && kind[n] >= 7) continue;
                         float d = h[k] - h[n], tal = TALUS;
                         if (d > tal)
                         {
@@ -110,10 +112,21 @@ namespace Backlot
             float fx = clamp((x + HALF) / CS, 3, N - 4), fz = clamp((z + HALF) / CS, 3, N - 4);
             int i = (int)fx, j = (int)fz; float tx = fx - i, tz = fz - j; int k = j * ROW + i; float dh = vol / A;
             float w0 = (1 - tx) * (1 - tz), w1 = tx * (1 - tz), w2 = (1 - tx) * tz, w3 = tx * tz;
+            if (SNOW)
+            {
+                if (kind[k] == 8 || kind[k + 1] == 8) { riverVol += vol; return; } // into the river
+                // snow never lands inside a building: that share goes to the cells along the wall
+                if (kind[k] == 7) w0 = 0; if (kind[k + 1] == 7) w1 = 0; if (kind[k + ROW] == 7) w2 = 0; if (kind[k + ROW + 1] == 7) w3 = 0;
+                float ws = w0 + w1 + w2 + w3; if (ws <= 0) return; w0 /= ws; w1 /= ws; w2 /= ws; w3 /= ws;
+            }
             Add(k, dh * w0, m); Add(k + 1, dh * w1, m); Add(k + ROW, dh * w2, m); Add(k + ROW + 1, dh * w3, m);
         }
-        void Add(int c, float add, int m) { if (m >= 0) mixInto(c, add, m); h[c] += add; disturb(c); }
+        void Add(int c, float add, int m) { if (add <= 0) return; if (m >= 0 && !SNOW) mixInto(c, add, m); h[c] += add; if (SNOW && h[c] > gnd[c] + 2) h[c] = gnd[c] + 2; disturb(c); }
         // pushing material from (sx, sz) toward (tx, tz); a target inside a building drops it where it was
-        public void pushTo(float sx, float sz, float tx, float tz, float vol, int m) => depositAt(tx, tz, vol, m);
+        public void pushTo(float sx, float sz, float tx, float tz, float vol, int m)
+        {
+            if (SNOW) { int k = clamp(Mathf.RoundToInt((tz + HALF) / CS), 3, N - 3) * ROW + clamp(Mathf.RoundToInt((tx + HALF) / CS), 3, N - 3); if (kind[k] == 7) { depositAt(sx, sz, vol, m); return; } }
+            depositAt(tx, tz, vol, m);
+        }
     }
 }

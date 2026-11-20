@@ -16,6 +16,11 @@ namespace Backlot
             new TimeOfDay { name = "Skymning", hs = 0xffc9a0, hg = 0x5b4330, hi = 0.42f, sc = 0xffa060, si = 0.7f, fog = 0xc6977a, fn = 55, ff = 210, exp = 0.88f, top = 0x5f6f98, hor = 0xf0a56f, head = 0.45f, bea = 0.45f },
             new TimeOfDay { name = "Natt", hs = 0x5e6c94, hg = 0x2a241c, hi = 0.26f, sc = 0xa4b4ff, si = 0.14f, fog = 0x1f2533, fn = 40, ff = 180, exp = 1.1f, top = 0x0a0f1d, hor = 0x2a3348, head = 0.85f, bea = 1 },
         };
+        public static readonly TimeOfDay[] TIMES_SNOW = {
+            new TimeOfDay { name = "Dag", hs = 0xe9eff6, hg = 0x8e959f, hi = 0.78f, sc = 0xf4f7ff, si = 0.5f, fog = 0xc9d2dc, fn = 70, ff = 380, exp = 0.55f, top = 0xaebccb, hor = 0xe2e7ec, head = 0.12f, bea = 0.1f },
+            new TimeOfDay { name = "Skymning", hs = 0xc9d4e4, hg = 0x5e6673, hi = 0.52f, sc = 0xdfe6f5, si = 0.26f, fog = 0x8a97a8, fn = 50, ff = 320, exp = 0.82f, top = 0x4f5f75, hor = 0xa9b3bf, head = 0.6f, bea = 0.55f },
+            new TimeOfDay { name = "Natt", hs = 0x5a6680, hg = 0x262b34, hi = 0.3f, sc = 0x9aaad0, si = 0.08f, fog = 0x222935, fn = 35, ff = 260, exp = 1.1f, top = 0x0c1220, hor = 0x343d4b, head = 0.85f, bea = 1 },
+        };
         public int timeIdx = 0;
         public TimeOfDay[] TIMES = (TimeOfDay[])TIMES_DIRT.Clone();
         Light sun; Transform sunT; Mesh skyMesh; Volume volume; ColorAdjustments colorAdj; Bloom bloom;
@@ -31,8 +36,9 @@ namespace Backlot
             var sky = MB.Obj(skyMesh, Mats.Unlit(Color.white, vcol: true, fog: false, twoSided: true), world, "sky", shadows: false);
             sky.GetComponent<MeshRenderer>().receiveShadows = false;
             // the land round the pit, far below its rim (the skirt in BuildPitScene covers the near part)
+            if (SNOW) TIMES = (TimeOfDay[])TIMES_SNOW.Clone();
             var g = new MB(); g.Ground(RURAL || FOREST ? 1400 : 700, RURAL || FOREST ? 1400 : 700);
-            var meadow = g.Obj(Mats.Std(RURAL || FOREST ? 0x4f6a36 : 0xd0ab62), world, "meadow"); meadow.transform.position = new Vector3(0, RURAL || FOREST ? -9 : -1.5f, 0);
+            if (!SNOW) { var meadow = g.Obj(Mats.Std(RURAL || FOREST ? 0x4f6a36 : 0xd0ab62), world, "meadow"); meadow.transform.position = new Vector3(0, RURAL || FOREST ? -9 : -1.5f, 0); }
             if (RURAL || FOREST) { var d = TIMES_DIRT[0]; TIMES[0] = new TimeOfDay { name = d.name, hs = d.hs, hg = 0x5d6b45, hi = d.hi, sc = d.sc, si = d.si, fog = 0xd3dbd5, fn = 80, ff = 320, exp = d.exp, top = 0x86afd4, hor = 0xe4ece9, head = d.head, bea = d.bea }; }
             // post-processing: ACES tone mapping, exposure, bloom for real lights only
             var vgo = new GameObject("Volume"); vgo.transform.SetParent(transform, false); volume = vgo.AddComponent<Volume>(); volume.isGlobal = true;

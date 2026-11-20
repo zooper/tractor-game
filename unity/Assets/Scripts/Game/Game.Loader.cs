@@ -73,7 +73,7 @@ namespace Backlot
             setArm();
             foreach (var w in L.wheels) w.localRotation = U.Rx(L.spin);
         }
-        void setArm() { var L = loader; L.arm.localRotation = U.Rx(-L.a); L.bucket.localRotation = U.Rx(L.a - L.b); }
+        void setArm() { var L = loader; L.arm.localRotation = U.Rx(-L.a); L.bucket.localRotation = U.Rx(L.a - L.b); L.plow.localRotation = U.XYZ(L.a, plowAng, 0); }
 
         // wheel contact points, front frame first: FL(-x) FR(+x) RL RR, each (x, z, frameYaw)
         Vector3[] wheelSpots(float x, float z, float tF, float tR)
@@ -134,8 +134,9 @@ namespace Backlot
             L.pitch = lerp(L.pitch, tp, k);
             L.rollF = lerp(L.rollF, Mathf.Atan2(hw[1] - hw[0], 2.1f), k);
             L.rollR = lerp(L.rollR, Mathf.Atan2(hw[3] - hw[2], 2.1f), k);
-            L.a = clamp(L.a + (inp.up * (inp.up > 0 && PIT ? liftFactor() : 1) - inp.down) * 0.55f * dt, -0.72f, 0.95f);
-            L.b = clamp(L.b + (inp.curl - inp.dump) * 1.15f * dt, -1.15f, 0.95f);
+            L.a = clamp(L.a + (inp.up * (inp.up > 0 && PIT ? liftFactor() : 1) - inp.down) * 0.55f * dt, L.tool == "plow" ? -0.63f : -0.72f, 0.95f);
+            if (L.tool == "plow") plowAng = clamp(plowAng + (inp.curl - inp.dump) * 0.8f * dt, -0.6f, 0.6f); // J swings snow left, L right
+            else L.b = clamp(L.b + (inp.curl - inp.dump) * 1.15f * dt, -1.15f, 0.95f);
             PoseLoader();
             float f = L.load / L.cap;
             L.fill.gameObject.SetActive(f > 0.01f);

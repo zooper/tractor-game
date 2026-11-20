@@ -137,6 +137,17 @@ namespace Backlot
                     yield return Shot("lorry");
                 }
             }
+            if (name == "snow")
+            {
+                yield return Shot("snow_start"); Hud.I.Default();
+                float c0 = G.streetsCleared(); var L = G.loader;
+                yield return Hold(new Inp { down = 1 }, 1.0f);
+                yield return Hold(new Inp { fwd = 1 }, 6f);
+                G.TestClearedReset(); float c1 = G.streetsCleared();
+                Log($"plowed: cleared {c0:P1} -> {c1:P1}, loader at {L.x:F0},{L.z:F0} v {L.v:F1}, rest {G.TestPlowRest()}");
+                G.camOff = 2.3f; G.camPitch = 0.45f; G.camDist = 14; yield return new WaitForSeconds(1); yield return Shot("snow_plowed");
+                G.camOff = 0.5f; G.camPitch = 1.0f; G.camDist = 60; yield return new WaitForSeconds(1.5f); yield return Shot("snow_city");
+            }
             if (name == "save")
             {
                 Hud.I.Default();

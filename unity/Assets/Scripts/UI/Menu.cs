@@ -12,8 +12,8 @@ namespace Backlot
             ("dirt", "Grustaget", "Björkåsens grustag. Lasta kundernas bilar med rätt grus, mata krossen och sorteringsverket, gaffla stenblock och storsäckar.", true),
             ("rural", "Granbacka", "Grusvägar på landet: laga potthål och hjulspår åt kommunen, med koner, vägrus och årstider.", true),
             ("forest", "Skogsskiftet", "Skogsbruk med skördare och skotare. Fäll och kapa i trakterna, skota virket till avlägget.", true),
-            ("village", "Kvarnby", "Snöröjning i en liten by: gator, trottoarer och isbanan, med saltbil och snöslunga.", false),
-            ("snow", "Paulus Hook", "Snöstorm i Jersey City: ploga gatorna innan rusningen, salta och lasta bort snön.", false),
+            ("village", "Kvarnby", "Snöröjning i en liten by: ploga gatorna innan folk ska till jobbet.", true),
+            ("snow", "Paulus Hook", "Snöstorm i Jersey City: ploga gatorna innan rusningen.", true),
         };
         static VisualElement root; static string pickedMap = "dirt";
 

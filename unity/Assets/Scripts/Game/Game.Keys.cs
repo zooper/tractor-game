@@ -21,6 +21,8 @@ namespace Backlot
             if (kb.bKey.wasPressedThisFrame && active == "loader" && PIT) toolAction();
             if (kb.bKey.wasPressedThisFrame && active == "harv") harvAction();
             if (kb.bKey.wasPressedThisFrame && active == "loader" && RURAL) coneAction();
+            if (kb.bKey.wasPressedThisFrame && active == "loader" && SNOW) { SetSnowTool(loader.tool == "plow" ? "bucket" : "plow"); Toast(loader.tool == "plow" ? "Plogblad" : "Skopa", 1.2f); }
+            if (kb.hKey.wasPressedThisFrame && SNOW && shift.started && !shift.over) endShift();
             if (kb.bKey.wasPressedThisFrame && active == "lorry") { lorry.spread = !lorry.spread; Toast(lorry.spread ? $"Spridaren på · fyller till {Mathf.RoundToInt(lorry.layer * 100)} cm över vägen" : "Spridaren av", 1.5f); }
             if (kb.bKey.wasPressedThisFrame && active == "fwd") fwdAction();
             if (kb.hKey.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
@@ -41,6 +43,7 @@ namespace Backlot
         }
         void SwitchMachine()
         {
+            if (SNOW) { Toast("Hjullastare", 1); return; }
             var order = FOREST ? new[] { "harv", "fwd", "loader", "exc" } : RURAL ? new[] { "loader", "lorry", "exc" } : new[] { "loader", "exc" };
             active = order[(System.Array.IndexOf(order, active) + 1) % order.Length]; camYaw = null;
             Toast(MachineName(), 1.0f);
@@ -70,11 +73,17 @@ namespace Backlot
             {
                 var T = tools != null ? tools[toolKey] : null;
                 H.SetMachine("Hjullastare" + (T != null && toolKey != "bucket" ? " · " + T.name.ToLower() : ""));
-                if (loader.tool == "forks") H.SetFill("Gafflarna", held != null ? $"{(held.kind == "bag" ? "Storsäck" : "Stenblock")} · {held.w:0.0} t" : "tomma", held != null ? 1 : 0);
+                if (loader.tool == "plow") H.SetFill("Plogbladet", $"vinkel {Mathf.RoundToInt(plowAng * 57.3f)}° · {(plowRest ? "på vägen" : "lyft")}", plowRest ? 1 : 0);
+                else if (loader.tool == "forks") H.SetFill("Gafflarna", held != null ? $"{(held.kind == "bag" ? "Storsäck" : "Stenblock")} · {held.w:0.0} t" : "tomma", held != null ? 1 : 0);
                 else H.SetFill("Skopan", $"{loader.load:0.00} m³ · {tonnesOf(loader.mix):0.0} t", loader.load / loader.cap);
             }
             else { H.SetMachine("Grävmaskin"); H.SetFill("Skopan", $"{exc.load:0.00} m³ · {tonnesOf(exc.mix):0.0} t", exc.load / EXC_CAP); }
             H.SetGear(gearOf[active]);
+            if (SNOW)
+            {
+                int c = Mathf.FloorToInt(shift.clock);
+                H.SetStats(new[] { (VILLAGE ? "Kvarnby" : "Paulus Hook", $"pass {shift.n} · {c / 60 % 24:00}:{c % 60:00}"), ("Plogat", $"{Mathf.RoundToInt(streetsCleared() * 100)} % av gatorna"), ("Flyttat", $"{moved:0} m³"), ("Intjänat", kr(shift.earned)) });
+            }
             if (RURAL)
             {
                 var J = nearestJob(); var S = season();

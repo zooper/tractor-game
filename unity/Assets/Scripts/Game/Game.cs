@@ -34,19 +34,23 @@ namespace Backlot
             // Skogsskiftet: 400 m on a 0.5 m grid
             if (FOREST) { AllocGrid(800, 400, 0.62f); genForest(); layoutForest(); active = "harv"; }
             else if (RURAL) { AllocGrid(1100, 550, 0.62f); genRural(); }
+            else if (SNOW) { AllocGrid(560, 340, 0.85f); LoadSnowData(); genSnow(); }
             else { AllocGrid(520, 130, 0.62f); genPit(); }
             var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
             if (S != null && S.core.N == N) RestoreGround(S); else S = null;
-            await Models.LoadAll(RURAL ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
+            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : RURAL ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
             BuildEnv();
             BuildTerrain();
-            BuildTufts();
+            if (!SNOW) BuildTufts();
             BuildClumps();
             BuildPitScene();
             if (FOREST) buildForest();
             if (RURAL) buildRural();
+            if (SNOW) buildCity();
             if (FOREST) { BuildLoader(58, 126, Mathf.PI, 0.05f); BuildExcavator(34, 127, Mathf.PI / 2); }
             else if (RURAL) { BuildLoader(50, -31, 0, 0.05f); BuildExcavator(58.5f, -36, Mathf.PI); BuildLorry(); }
+            else if (VILLAGE) { BuildLoader(155, 139.25f, -Mathf.PI / 2, -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); }
+            else if (SNOW) { BuildLoader(58, 134.17f, Mathf.Atan2(30.9f, 4.3f), -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); }
             else { BuildLoader(-8, 28, Mathf.PI, 0.05f); BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z); }
             if (PIT) SetupPitTools();
             BuildCamera();
@@ -95,7 +99,8 @@ namespace Backlot
                 float prevA = loader.a, prevB = loader.b;
                 thr = updateLoader(inp, dt);
                 hydOn = loader.a != prevA || loader.b != prevB;
-                if (loader.tool == "bucket") blocked = bucketWork(dt, hydOn, loader.b > prevB, inp);
+                if (loader.tool == "plow") plowWork(dt, inp);
+                else if (loader.tool == "bucket") blocked = bucketWork(dt, hydOn, loader.b > prevB, inp);
                 else if (loader.tool == "forks") forkWork(dt, prevA);
                 if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
                 updateExcavator(default, dt, false);
@@ -113,11 +118,12 @@ namespace Backlot
             }
             if (FOREST) updateForest(dt);
             if (RURAL) updateRural(dt);
+            if (SNOW) updateShift(dt);
             if (lorry != null && active != "lorry") updateLorry(default, dt, false);
             if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt); }
             UpdateClumps(dt);
             var P = Me();
-            var (a0, a1, b0, b1) = relaxBox(P.x, P.z, Mathf.RoundToInt(16 / CS));
+            var (a0, a1, b0, b1) = relaxBox(P.x, P.z, Mathf.RoundToInt((SNOW ? 27 : 16) / CS));
             relaxOnce(true, a0, a1, b0, b1); relaxOnce(true, a0, a1, b0, b1);
             Sfx.Update(dt, thr, hydOn && !blocked, blocked);
         }
@@ -153,6 +159,7 @@ namespace Backlot
             if (PIT && pitHit(px, pz, r)) return true;
             if (FOREST && forestHit(px, pz, r)) return true;
             if (RURAL && ruralHit(px, pz, r)) return true;
+            if (SNOW && cityHit(px, pz, r)) return true;
             if (self != "lorry" && lorry != null) foreach (var p in lorryPts(lorry.x, lorry.z, lorry.yaw)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.25f) * (r + 1.25f)) return true;
             if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (self != Mc.kind) foreach (var p in fmPts(Mc, Mc.x, Mc.z, Mc.yaw, Mc.phi)) if ((p.x - px) * (p.x - px) + (p.y - pz) * (p.y - pz) < (r + 1.3f) * (r + 1.3f)) return true;
             if (PIT) foreach (var V in fleet) { var l = vLocal(V, px, pz); var C = V.body.col; if (Mathf.Abs(l.x) < C.hw + r && Mathf.Abs(l.y - C.cz) < C.hl + r) return true; }
@@ -163,6 +170,12 @@ namespace Backlot
             return Mathf.Abs(px) > lim || Mathf.Abs(pz) > lim;
         }
 
+        const float OFFX = 5000; // the excavator is parked far off the map in the snow jobs
+        void SetSnowTool(string t)
+        {
+            var L = loader; L.tool = t; L.plow.gameObject.SetActive(t == "plow"); L.bucket.gameObject.SetActive(t == "bucket");
+            BUCKET_CAP = 2.2f; L.cap = BUCKET_CAP; setArm(); L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));
+        }
         public void Toast(string msg, float secs = 1.6f) => Hud.I?.Toast(msg, secs);
         void OnApplicationQuit() { if (ready && !Boot.Flag("-autotest")) Save.Write(this); }
     }

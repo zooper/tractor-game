@@ -138,6 +138,7 @@ namespace Backlot
         void ShadeGround(int k, int i, int j, float n, Vector3 nrm, out float r, out float g, out float b)
         {
             if (RURAL || FOREST) { ShadeCountry(k, i, j, n, out r, out g, out b); return; }
+            if (SNOW) { ShadeSnow(k, n, out r, out g, out b); return; }
             if (kind[k] == 1) { r = ROADC[0]; g = ROADC[1]; b = ROADC[2]; }
             else
             {
