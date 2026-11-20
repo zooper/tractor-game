@@ -110,7 +110,7 @@ namespace Backlot
                 if (i<2 || j<2 || i>N-2 || j>N-2) continue;
                 int at=idx(i,j); if (kind[at]>=7 || markS[at]==8) continue;
                 float dx=wx(i)-B.x,dz=wz(j)-B.z,forward=dx*s+dz*c,side=dx*c-dz*s;
-                if (Mathf.Abs(side)>.77f || forward<1.53f || forward>2.39f || CrossesRinkBoard(B.x,B.z,wx(i),wz(j))) continue;
+                if (Mathf.Abs(side)>.77f+CS*.12f || forward<1.43f || forward>2.39f || CrossesRinkBoard(B.x,B.z,wx(i),wz(j))) continue;
                 float vol=Mathf.Min(budget,Mathf.Max(0,h[at]-hMin[at]-.007f)*A);
                 if (vol<=0) continue;
                 h[at]-=vol/A; disturb(at); B.buffer+=vol; budget-=vol; Sfx.push+=vol;

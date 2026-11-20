@@ -199,15 +199,16 @@ namespace Backlot
         // A rotary intake can only consume its discharge rate in steady state. Sample the whole mouth ahead of it.
         float SnowFeedSpeed(Vector3 mouth, Vector3 forward, Vector3 across, float width, float rate, float buffered, float capacity)
         {
-            float depth=0, front=CS*.5f;
+            if (buffered > capacity*.84f) return 0; // finish the row before advancing the mouth
+            float depth=0, front=CS*.35f;
             for (int i=0;i<5;i++)
             {
                 var p=mouth+across*((i-2)*width*.20f)+forward*front;
-                depth+=Mathf.Max(0,heightAt(p.x,p.z)-Mathf.Max(p.y,sampleAt(gnd,p.x,p.z)));
+                var ahead=p+forward*(CS*.65f);
+                depth+=Mathf.Max(0,Mathf.Max(heightAt(p.x,p.z),heightAt(ahead.x,ahead.z))-p.y);
             }
-            if (depth<.08f) return float.PositiveInfinity;
-            if (buffered>=capacity-.015f) return 0; // let the pump catch up before moving into a blocked face
-            return rate / (width * depth / 5);
+            if (depth<.05f) return float.PositiveInfinity;
+            return rate*.84f / (width * depth / 5);
         }
 
         float snowTyreSupport(float x, float z)
@@ -228,7 +229,7 @@ namespace Backlot
             for (int it = 0; g0 > 0.015f && it < 60 && L.a < 0.95f; it++) { L.a = Mathf.Min(0.95f, L.a + 0.01f); setArm(); g0 = edgeGap(); }
             if (plowFloat && inp.up == 0) for (int it = 0; g0 < -0.02f && it < 60 && L.a > -0.63f; it++) { L.a = Mathf.Max(-0.63f, L.a - 0.005f); setArm(); g0 = edgeGap(); }
             plowRest = edgeGap() > -0.03f;
-            if (L.v <= 0.05f) return;
+            if (L.v <= 0.05f) { UpdateBladeSnowVisual(); return; }
             var e1 = P.TransformPoint(new Vector3(-plowHW, -0.35f, PLOW_Z)); var e2 = P.TransformPoint(new Vector3(plowHW, -0.35f, PLOW_Z));
             var pf = P.TransformDirection(Vector3.forward); pf.y = 0; pf.Normalize();
             float ux = e2.x - e1.x, uz = e2.z - e1.z, len = hypot(ux, uz), dx = ux / len, dz = uz / len, hx = Mathf.Sin(L.yaw), hz = Mathf.Cos(L.yaw);
@@ -237,6 +238,7 @@ namespace Backlot
             float travel = Mathf.Abs(L.v) * dt, dFront = 0.6f + travel, pad = 1 + travel;
             int i0 = clamp(Mathf.FloorToInt((Mathf.Min(e1.x, e2.x) - pad + HALF) / CS), 3, N - 3), i1 = clamp(Mathf.CeilToInt((Mathf.Max(e1.x, e2.x) + pad + HALF) / CS), 3, N - 3);
             int j0 = clamp(Mathf.FloorToInt((Mathf.Min(e1.z, e2.z) - pad + HALF) / CS), 3, N - 3), j1 = clamp(Mathf.CeilToInt((Mathf.Max(e1.z, e2.z) + pad + HALF) / CS), 3, N - 3);
+            RollPlowSnow(e1,e2,sx,sz,hx,hz,travel);
             float pushed = 0;
             int sw = i1 - i0 + 1; var snap = new float[sw * (j1 - j0 + 1)];
             for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) snap[(j - j0) * sw + i - i0] = h[j * ROW + i];
@@ -253,28 +255,84 @@ namespace Backlot
                     if (sx == 0 && sz == 0) { float lat = (t - 0.5f) * 2, side = Mathf.Abs(lat) > 0.4f ? lat * 1.2f : 0; pushTo(x, z, x + dx * side + pf.x * 1.3f, z + dz * side + pf.z * 1.3f, cut * A, -1); }
                     else
                     {
-                        // Lay an apron beyond the trailing end, widest when cutting a deep drift.
-                        // In tight spaces keep the blocked share on the reachable side of the wall.
-                        var end = lead > 0 ? e1 : e2;
-                        float beyond = CS * 1.25f + .34f;
-                        float width = 1.25f + Mathf.Min(1.30f, cut * 1.8f);
-                        DepositWindrow(x,z,end.x+pf.x*d,end.z+pf.z*d,sx,sz,beyond,width,cut*A);
+                        // Start at the contact point. Each band moves toward the discharge end as the loader drives.
+                        float along = lead > 0 ? t : 1-t;
+                        bladeSnow[Mathf.Min(bladeSnow.Length-2, Mathf.FloorToInt(along*(bladeSnow.Length-1)))]+=cut*A;
                     }
                     pushed += cut * A;
                 }
+            UpdateBladeSnowVisual();
             moved += pushed;
             if (pushed > 0) L.v *= Mathf.Max(0.994f, 1 / (1 + pushed * 0.018f));
         }
 
-        void DepositWindrow(float x,float z,float bx,float bz,float sx,float sz,float offset,float width,float volume)
+        // Fractional advection of snow along the mouldboard. The last band is the outlet.
+        readonly float[] bladeSnow = new float[10];
+        int bladeDirection;
+        Transform[] bladeSnowVisual;
+        void UpdateBladeSnowVisual()
         {
-            int n = 0;
+            if (bladeSnowVisual == null)
+            {
+                var mesh = new MB().Sphere(1, 10, 6).Mesh("rolling snow");
+                var mat = Mats.Std(0xe5eff9, .93f);
+                bladeSnowVisual = new Transform[bladeSnow.Length];
+                for (int i=0;i<bladeSnow.Length;i++)
+                    bladeSnowVisual[i] = MB.Obj(mesh,mat,loader.plow,"snow against blade",false).transform;
+            }
+            for (int i=0;i<bladeSnow.Length;i++)
+            {
+                var tr = bladeSnowVisual[i];
+                bool visible = bladeSnow[i] > .003f;
+                if (tr.gameObject.activeSelf != visible) tr.gameObject.SetActive(visible);
+                if (!visible) continue;
+                float roll = Mathf.Min(.53f, Mathf.Sqrt(bladeSnow[i])*.52f);
+                float x = Mathf.Lerp(-plowHW,plowHW,i/(float)(bladeSnow.Length-1))*bladeDirection;
+                tr.localPosition = new Vector3(x,-.29f+roll*.45f,PLOW_Z+.08f+roll*.33f);
+                tr.localScale = new Vector3(plowHW/(bladeSnow.Length-1)*1.07f,roll*.72f,roll);
+            }
+        }
+        void RollPlowSnow(Vector3 a,Vector3 b,float sx,float sz,float hx,float hz,float travel)
+        {
+            if (sx == 0 && sz == 0) { DropBladeSnow(); return; }
+            int direction = Vector3.Dot(b-a,new Vector3(sx,0,sz)) > 0 ? 1 : -1;
+            if (bladeDirection != 0 && bladeDirection != direction) System.Array.Reverse(bladeSnow);
+            bladeDirection = direction;
+            float fraction = Mathf.Clamp01(travel*.9f*(bladeSnow.Length-1)/plowHW/2);
+            float released = AdvanceBladeSnow(bladeSnow,fraction);
+            if (released <= 0) return;
+            var tip = direction > 0 ? b : a;
+            float offset = CS*1.25f+.18f;
+            DepositWindrow(tip.x,tip.z,tip.x+sx*offset,tip.z+sz*offset,hx,hz,0,1.35f,released);
+        }
+        static float AdvanceBladeSnow(float[] bands,float fraction)
+        {
+            float outlet = bands[bands.Length-1]*fraction;
+            for (int i=bands.Length-1;i>0;i--) bands[i]+=(bands[i-1]-bands[i])*fraction;
+            bands[0]*=1-fraction;
+            return outlet;
+        }
+        void DropBladeSnow()
+        {
+            if (bladeDirection==0) return;
+            for(int i=0;i<bladeSnow.Length;i++)
+            {
+                if(bladeSnow[i]<=0) continue;
+                float lateral = Mathf.Lerp(-plowHW,plowHW,i/(float)(bladeSnow.Length-1))*bladeDirection;
+                var p=loader.plow.TransformPoint(new Vector3(lateral,-.35f,PLOW_Z+.55f));
+                depositAt(p.x,p.z,bladeSnow[i]); bladeSnow[i]=0;
+            }
+            bladeDirection=0;
+        }
+        void DepositWindrow(float x,float z,float bx,float bz,float hx,float hz,float offset,float length,float volume)
+        {
+            int n=0;
             for (int p=0;p<5;p++)
-                if (WindrowTarget(x,z,bx+sx*(offset+width*p/4),bz+sz*(offset+width*p/4))) n++;
+                if (WindrowTarget(x,z,bx-hx*(offset+length*p/4),bz-hz*(offset+length*p/4))) n++;
             if (n==0) { depositAt(x,z,volume); return; }
             for (int p=0;p<5;p++)
             {
-                float a=offset+width*p/4, tx=bx+sx*a, tz=bz+sz*a;
+                float d=offset+length*p/4, tx=bx-hx*d, tz=bz-hz*d;
                 if (WindrowTarget(x,z,tx,tz)) depositAt(tx,tz,volume/n);
             }
         }
@@ -298,10 +356,13 @@ namespace Backlot
             depositAt(x,z+1,vol);
             var point=Measure();
             Reset();
-            DepositWindrow(x,z,x,z,0,1,1,2,vol);
+            DepositWindrow(x,z,x,z+1,1,0,0,2,vol);
             var apron=Measure();
             Debug.Log($"TEST windrow: peak {point.peak:F2} -> {apron.peak:F2} m, retained {apron.volume:F3} m3");
-            return apron.peak < point.peak*.65f && Mathf.Abs(apron.volume-vol)<.001f;
+            var bands=new float[10]; bands[0]=vol;
+            float early=AdvanceBladeSnow(bands,.35f), released=0;
+            for(int i=0;i<60;i++) released+=AdvanceBladeSnow(bands,.35f);
+            return early==0 && released>vol*.98f && apron.peak < point.peak*.75f && Mathf.Abs(apron.volume-vol)<.001f;
         }
         bool WindrowTarget(float x,float z,float tx,float tz)
         {

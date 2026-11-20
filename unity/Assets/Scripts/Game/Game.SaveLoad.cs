@@ -16,6 +16,7 @@ namespace Backlot
             {
                 c.blower = SaveBlower(); c.loaderSnowTool = L.tool;
                 c.loaderChuteAngle = loaderChuteAngle; c.loaderBlowerBuffer = loaderBlowerBuffer;
+                c.bladeSnow = (float[])bladeSnow.Clone(); c.bladeDirection = bladeDirection; c.bladeAngle = plowAng; c.hasBladeAngle = true;
                 foreach (var p in parts)
                     if (p.snowMachine == 3) c.loaderBlowerBuffer += p.vol;
                     else if (p.snowMachine == 2) c.lload += p.vol;
@@ -98,7 +99,10 @@ namespace Backlot
                 if (c.loaderSnowTool != null)
                 {
                     loaderChuteAngle = c.loaderChuteAngle; loaderBlowerBuffer = c.loaderBlowerBuffer;
+                    if (c.hasBladeAngle) plowAng = c.bladeAngle;
                     SetSnowTool(c.loaderSnowTool);
+                    if (c.bladeSnow?.Length == bladeSnow.Length && L.tool == "plow")
+                    { System.Array.Copy(c.bladeSnow,bladeSnow,bladeSnow.Length); bladeDirection=c.bladeDirection; }
                 }
                 else if (L.load > .001f) SetSnowTool("bucket");
             }

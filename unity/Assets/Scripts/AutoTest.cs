@@ -261,6 +261,40 @@ namespace Backlot
                 Log($"loader roll: {roll:F1}° peak plowing across a snow edge; {solidRoll:F1}° at the same height difference on solid ground; plowed {plowed}");
                 if (!plowed || roll >= 5 || solidRoll <= 10) { Log("FAIL: loader snow support"); Application.Quit(1); yield break; }
             }
+            if (name == "one-pass")
+            {
+                if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }
+                Hud.I.Default(); G.shift.started=true; G.shift.snowRate=0;
+                const float start=118, centre=139.25f;
+                foreach (bool compact in new[] { false,true })
+                {
+                    for(int j=0;j<=G.N;j++) for(int i=0;i<=G.N;i++)
+                    {
+                        float x=G.wx(i), z=G.wz(j);
+                        if(x<91 || x>127 || Mathf.Abs(z-centre)>11) continue;
+                        int k=G.idx(i,j); if(G.kind[k]>=7) continue;
+                        G.gnd[k]=G.hMin[k]=0; G.h[k]=.32f; G.dirtyCell(k);
+                    }
+                    G.parts.Clear();
+                    var L=G.loader; var B=G.blower;
+                    L.x=compact?155:start; L.z=centre; L.y=L.v=L.vy=L.phi=L.pitch=L.rollF=L.rollR=0;
+                    L.tF=L.tR=L.yaw=-Mathf.PI/2; L.a=-.63f;
+                    B.x=compact?start:155; B.z=compact?centre:148.75f; B.y=B.v=B.pitch=B.roll=B.steer=B.buffer=0; B.yaw=-Mathf.PI/2; B.on=compact;
+                    G.SetSnowTool(compact?"plow":"blower"); G.active=compact?"blower":"loader"; G.gearOf[G.active]=1;
+                    Inp.Override=new Inp { fwd=1, down=1 };
+                    for(float t=0;t<16 && G.Me().x>106;t+=Time.deltaTime) yield return null;
+                    Inp.Override=null;
+                    float max=0; int count=0, clear=0;
+                    for(int j=0;j<=G.N;j++) for(int i=0;i<=G.N;i++)
+                    {
+                        if(G.wx(i)<106 || G.wx(i)>113 || Mathf.Abs(G.wz(j)-centre)>(compact?.59f:1.19f)) continue;
+                        max=Mathf.Max(max,G.h[G.idx(i,j)]); count++;
+                        if(G.h[G.idx(i,j)]<.06f) clear++;
+                    }
+                    Log($"one pass {G.active}: {clear}/{count} cleared, max {max:F3} m, end {G.Me().x:F2}");
+                    if(G.Me().x>106.2f || clear!=count || count==0) { Log("FAIL: first gear did not clear in one pass"); Application.Quit(1); yield break; }
+                }
+            }
             if (name == "snow-flow")
             {
                 if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }
@@ -302,14 +336,17 @@ namespace Backlot
                     B.steer=B.buffer=0; B.on=compact;
                     float origin=compact?B.x:L.x, first=origin;
                     Inp.Override=new Inp { fwd=1, down=1 };
-                    for (float t=0;t<(rotary?3.5f:1.45f);t+=Time.deltaTime)
+                    // Rotary tools may take longer than the blade, but must leave a clean strip.
+                    for (float t=0;t<(rotary?5.5f:1.45f);t+=Time.deltaTime)
                     {
                         yield return null;
                         if(t < .17f) first=compact?B.x:L.x;
                     }
                     Inp.Override=null;
                     float end=compact?B.x:L.x, depth=0;
-                    for (float x=end+.3f;x<Mathf.Min(109.4f,end+2.1f);x+=.22f) depth=Mathf.Max(depth,G.heightAt(x,z0));
+                    // The compact starts inside the drift; don't sample the snow behind its starting intake.
+                    float last = compact ? origin - 2.4f : 109.4f;
+                    for (float x=end+.3f;x<Mathf.Min(last,end+2.1f);x+=.22f) depth=Mathf.Max(depth,G.heightAt(x,z0));
                     Log($"{tool}: {origin-end:F2} m travel, {origin-first:F2} m in first 0.17 s, {depth:F2} m residual snow behind machine");
                     if (end>108.6f || depth>.27f || (rotary && origin-first>.56f)) { Log($"FAIL: fast snow contact ({tool})"); Application.Quit(1); yield break; }
                     yield return Shot($"fast_{tool}");

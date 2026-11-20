@@ -22,6 +22,10 @@ namespace Backlot
         public Game.BlowerSave blower;
         public string loaderSnowTool;
         public float loaderChuteAngle, loaderBlowerBuffer;
+        public float[] bladeSnow;
+        public int bladeDirection;
+        public float bladeAngle;
+        public bool hasBladeAngle;
         public int fNextId, fFelled; public float fEarned; public float[] fDelivered; public float[] harvS, fwdS;
         public Dictionary<string, int> gears;
     }

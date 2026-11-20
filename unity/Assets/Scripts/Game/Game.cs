@@ -209,7 +209,9 @@ namespace Backlot
         const float OFFX = 5000; // the excavator is parked far off the map in the snow jobs
         internal void SetSnowTool(string t)
         {
-            var L = loader; L.tool = t; L.plow.gameObject.SetActive(t == "plow"); L.bucket.gameObject.SetActive(t == "bucket");
+            var L = loader;
+            if (L.tool == "plow" && t != "plow") DropBladeSnow();
+            L.tool = t; L.plow.gameObject.SetActive(t == "plow"); L.bucket.gameObject.SetActive(t == "bucket");
             if (loaderBlower) loaderBlower.gameObject.SetActive(t == "blower");
             L.bucketFloat = plowFloat = loaderBlowerFloat = false;
             BUCKET_CAP = 2.2f; L.cap = BUCKET_CAP; setArm(); L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));

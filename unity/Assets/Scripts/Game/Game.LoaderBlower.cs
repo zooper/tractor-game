@@ -68,8 +68,10 @@ namespace Backlot
                     if (kind[k] >= 7 || markS[k] == 8) continue;
                     float x=wx(i), z=wz(j);
                     var p=inverse.MultiplyPoint3x4(new Vector3(x,mouth.y,z));
-                    if (Mathf.Abs(p.x)>1.45f || p.z<1.13f || p.z>2.08f || CrossesRinkBoard(L.x,L.z,x,z)) continue;
-                    float floor=Mathf.Max(hMin[k],mouth.y-.02f+forward.y*(p.z-1.54f));
+                    if (Mathf.Abs(p.x)>1.45f+CS*.12f || p.z<1.04f || p.z>2.08f || CrossesRinkBoard(L.x,L.z,x,z)) continue;
+                    float floor=loaderBlowerFloat && inp.up==0
+                        ? hMin[k]+.008f
+                        : Mathf.Max(hMin[k],mouth.y-.02f+forward.y*(p.z-1.54f));
                     float vol=Mathf.Min(LoaderBlowerCapacity-loaderBlowerBuffer, Mathf.Clamp(h[k]-floor,0,1.15f)*A);
                     if (vol<=0) continue;
                     h[k]-=vol/A; loaderBlowerBuffer+=vol; disturb(k); Sfx.push+=vol;
