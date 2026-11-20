@@ -4,8 +4,8 @@ using static Backlot.U;
 
 namespace Backlot
 {
-    // Customer vehicles: tippers in three sizes (the dump truck model for the usual one, code-built for the small
-    // two-axle and the big four-axle) and a car with a trailer. Built when first needed, then reused. Each has a bed
+    // Customer vehicles: Blender tippers in three sizes and a car with a utility trailer.
+    // Built when first needed, then reused. Each has a bed
     // (where clumps land: half-width, z range, floor height, floor area) and a collision box.
     public partial class Game
     {
@@ -37,10 +37,11 @@ namespace Backlot
 
         Body buildBody(string k)
         {
-            var b = k == "car" ? buildCarTrailer() : k == "small" ? buildTipper(3.0f, new[] { 2.3f, -1.05f }, false) : k == "big" ? buildTipper(5.4f, new[] { 2.3f, -1.2f, -2.5f, -3.8f }, false) : buildTipper(3.9f, new[] { 2.3f, -0.9f, -2.2f }, true);
+            var b = k == "car" ? buildCarTrailer() : k == "small" ? buildTipper(3.0f, new[] { 2.3f, -1.05f }, "tipper_small") : k == "big" ? buildTipper(5.4f, new[] { 2.3f, -1.2f, -2.5f, -3.8f }, "tipper_big") : buildTipper(3.9f, new[] { 2.3f, -0.9f, -2.2f }, "dumptruck");
             b.speed = SPEEDS[k]; b.kind = k; b.g.gameObject.SetActive(false); pool[k].Add(b);
             return b;
         }
+        internal Body TestCustomerBody(string key) => getBody(key);
         Bed bodyBed(string k) => (pool[k].Count > 0 ? pool[k][0] : buildBody(k)).bed;
         Body getBody(string k)
         {
@@ -66,18 +67,19 @@ namespace Backlot
             b.fill.gameObject.SetActive(false); b.heap.gameObject.SetActive(false);
         }
 
-        Body buildTipper(float L, float[] axles, bool useModel)
+        Body buildTipper(float L, float[] axles, string modelKey)
         {
             var b = new Body(); b.g = U.Node("tipper", world);
             float rear = 1.25f - L, bc = 1.25f - L / 2;
             b.bed = new Bed { hw = 1.25f, z0 = rear, z1 = 1.25f, floor = 1.51f, area = 2.3f * (L - 0.2f) };
             b.col = new ColBox { cz = (2.75f + rear) / 2, hl = (4.45f - rear) / 2, hw = 1.25f };
             foreach (var z in axles) foreach (var x in new[] { -1.1f, 1.1f }) b.wheels.Add(U.Node("wheel", b.g, x, 0.62f, z));
-            var model = useModel ? Models.Instance("dumptruck") : null;
+            var model = Models.Instance(modelKey);
             if (model)
             {
                 var body = U.Node("body", b.g);
-                Models.Attach(model, new Dictionary<string, Transform> { { "body", body } }, b.wheels);
+                var report = Models.Attach(model, new Dictionary<string, Transform> { { "body", body } }, b.wheels);
+                if (report.missing.Count != 0) Debug.LogWarning($"{modelKey} rig: missing {string.Join(", ", report.missing)}");
                 Destroy(model.gameObject);
                 // the cab's paint follows the customer's colour
                 foreach (var r in b.g.GetComponentsInChildren<Renderer>(true))
@@ -120,15 +122,22 @@ namespace Backlot
                     foreach (var m in r.materials) { var n = m.name.ToLower(); if (n.Contains("body") || n.Contains("paint")) b.cabMats.Add(m); }
             }
             Material galv = Mats.Std(0xaab0b4, 0.45f, 0.6f), dark = Mats.Std(0x1d1e20, 0.7f);
-            Kit.Box(W + 0.06f, 0.06f, L, galv, 0, fl, bc, b.g);
-            foreach (var sx in new[] { -1, 1 }) Kit.Box(0.04f, 0.42f, L, galv, sx * (W / 2 + 0.02f), fl + 0.21f, bc, b.g);
-            foreach (var z in new[] { z0, z1 }) Kit.Box(W + 0.08f, 0.42f, 0.04f, galv, 0, fl + 0.21f, z, b.g);
-            Kit.Box(0.09f, 0.08f, 1.0f, galv, 0, 0.5f, z1 + 0.42f, b.g);
+            var trailer = Models.Instance("utility_trailer");
+            if (!trailer) Kit.Box(W + 0.06f, 0.06f, L, galv, 0, fl, bc, b.g);
+            if (!trailer) foreach (var sx in new[] { -1, 1 }) Kit.Box(0.04f, 0.42f, L, galv, sx * (W / 2 + 0.02f), fl + 0.21f, bc, b.g);
+            if (!trailer) foreach (var z in new[] { z0, z1 }) Kit.Box(W + 0.08f, 0.42f, 0.04f, galv, 0, fl + 0.21f, z, b.g);
+            if (!trailer) Kit.Box(0.09f, 0.08f, 1.0f, galv, 0, 0.5f, z1 + 0.42f, b.g);
             foreach (var sx in new[] { -1, 1 })
             {
-                Kit.Box(0.3f, 0.05f, 0.75f, dark, sx * 0.8f, 0.62f, bc, b.g);
+                if (!trailer) Kit.Box(0.3f, 0.05f, 0.75f, dark, sx * 0.8f, 0.62f, bc, b.g);
                 var w = U.Node("wheel", b.g, sx * 0.8f, 0.28f, bc); b.wheels.Add(w);
-                Kit.Cyl(0.28f, 0.18f, Mats.Std(0x1d1d1f, 0.9f), w, 'x', 16);
+                if (!trailer) Kit.Cyl(0.28f, 0.18f, Mats.Std(0x1d1d1f, 0.9f), w, 'x', 16);
+            }
+            if (trailer)
+            {
+                var report = Models.Attach(trailer, new Dictionary<string, Transform> { { "trailer", b.g } }, b.wheels);
+                if (report.missing.Count != 0) Debug.LogWarning($"utility trailer rig: missing {string.Join(", ", report.missing)}");
+                Destroy(trailer.gameObject);
             }
             AddLoadMeshes(b, W - 0.06f, L - 0.06f, bc);
             return b;

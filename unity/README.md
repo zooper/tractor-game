@@ -29,13 +29,18 @@ blender --background --factory-startup --python tools/blender/winter_towns.py
 
 Append `-- kvarnby` or `-- paulus_hook` to regenerate just one town.
 
+The native vehicle editions are regenerated with `blender -b --factory-startup -P tools/blender/native_fleet.py`.
+That script reuses the shared Blender rigs, adds native trim and paint, and builds the Granbacka lorry, two customer
+truck variants and utility trailer. The outputs override matching shared GLBs only in Unity. Pass a model name after
+`--` to regenerate it alone.
+
 Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loader" ...`):
 
 | Option | What it does |
 |---|---|
 | `-map dirt` / `-map forest` | start that map directly, skipping the start screen |
 | `-fps` | a frame-rate readout in the corner |
-| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|winter-art\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
+| `-autotest dig\|pit\|forest\|rural\|snow\|snow-support\|winter-art\|fleet\|save -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
 | `-save-dir DIR` | use separate map save files; use this for tests so they do not overwrite your normal saves |
 | `-logFile FILE` | where Unity writes the log (the tests write `TEST ...` lines there) |
 | `-screen-width 1280 -screen-height 720 -screen-fullscreen 0` | Unity's own window options |

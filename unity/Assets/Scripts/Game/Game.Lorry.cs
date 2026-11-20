@@ -22,26 +22,42 @@ namespace Backlot
         void BuildLorry()
         {
             var Lo = lorry = new Lorry(); Lo.g = U.Node("lorry", world);
+            var model = Models.Instance("lorry");
             Material cabM = Mats.Std(0x2f5b8f, 0.45f), frame = Mats.Std(0x262523, 0.7f, 0.3f), bedM = Mats.Std(0x8f8b82, 0.6f, 0.35f), glass = Mats.Std(0x1c2630, 0.1f, 0.2f, opacity: 0.6f), tyre = Mats.Std(0x1d1d1f, 0.9f), rim = Mats.Std(0xc9ccd0, 0.4f, 0.6f);
-            foreach (var x in new[] { -0.48f, 0.48f }) Kit.Box(0.2f, 0.3f, 7.4f, frame, x, 0.9f, -0.5f, Lo.g);
-            Kit.Box(2.4f, 1.8f, 1.9f, cabM, 0, 2.0f, 2.45f, Lo.g); Kit.Box(2.1f, 0.8f, 0.03f, glass, 0, 2.45f, 3.41f, Lo.g);
-            foreach (var sx in new[] { -1.21f, 1.21f }) Kit.Box(0.03f, 0.7f, 1.2f, glass, sx, 2.4f, 2.5f, Lo.g);
-            Kit.Box(2.44f, 0.34f, 0.3f, frame, 0, 0.86f, 3.5f, Lo.g);
+            if (!model)
+            {
+                foreach (var x in new[] { -0.48f, 0.48f }) Kit.Box(0.2f, 0.3f, 7.4f, frame, x, 0.9f, -0.5f, Lo.g);
+                Kit.Box(2.4f, 1.8f, 1.9f, cabM, 0, 2.0f, 2.45f, Lo.g); Kit.Box(2.1f, 0.8f, 0.03f, glass, 0, 2.45f, 3.41f, Lo.g);
+                foreach (var sx in new[] { -1.21f, 1.21f }) Kit.Box(0.03f, 0.7f, 1.2f, glass, sx, 2.4f, 2.5f, Lo.g);
+                Kit.Box(2.44f, 0.34f, 0.3f, frame, 0, 0.86f, 3.5f, Lo.g);
+            }
             Lo.bed = U.Node("bed", Lo.g, LBED_HINGE.x, LBED_HINGE.y, LBED_HINGE.z);
-            Kit.Box(2.4f, 0.12f, LBED_LEN, bedM, 0, LBED_FLOOR - 0.06f, LBED_LEN / 2, Lo.bed);
-            foreach (var sx in new[] { -1.2f, 1.2f }) Kit.Box(0.1f, 0.9f, LBED_LEN, bedM, sx, LBED_FLOOR + 0.45f, LBED_LEN / 2, Lo.bed);
-            Kit.Box(2.4f, 1.2f, 0.1f, bedM, 0, LBED_FLOOR + 0.6f, LBED_LEN, Lo.bed);
-            Lo.gate = U.Node("gate", Lo.bed, 0, LBED_FLOOR + 0.9f, 0); Kit.Box(2.4f, 0.9f, 0.08f, bedM, 0, -0.45f, 0, Lo.gate);
+            if (!model)
+            {
+                Kit.Box(2.4f, 0.12f, LBED_LEN, bedM, 0, LBED_FLOOR - 0.06f, LBED_LEN / 2, Lo.bed);
+                foreach (var sx in new[] { -1.2f, 1.2f }) Kit.Box(0.1f, 0.9f, LBED_LEN, bedM, sx, LBED_FLOOR + 0.45f, LBED_LEN / 2, Lo.bed);
+                Kit.Box(2.4f, 1.2f, 0.1f, bedM, 0, LBED_FLOOR + 0.6f, LBED_LEN, Lo.bed);
+            }
+            Lo.gate = U.Node("gate", Lo.bed, 0, LBED_FLOOR + 0.9f, 0); if (!model) Kit.Box(2.4f, 0.9f, 0.08f, bedM, 0, -0.45f, 0, Lo.gate);
             Lo.fillMat = Mats.New(new Color(0.6f, 0.55f, 0.47f), 0.95f);
             var fb = new MB(); fb.At(0, 0.5f, 0).Box(2.2f, 1, LBED_LEN - 0.3f); Lo.fill = Kit.Mesh(fb.Mesh("lorryload"), Lo.fillMat, Lo.bed, 0, LBED_FLOOR, LBED_LEN / 2); Lo.fill.gameObject.SetActive(false);
             // the spreader behind: a hopper and a roller, with a lamp showing its state
-            Kit.Box(2.6f, 0.5f, 0.6f, frame, 0, 0.95f, -4.1f, Lo.g);
-            Lo.roller = U.Node("roller", Lo.g, 0, 0.75f, -4.1f); Kit.Cyl(0.15f, 2.4f, Mats.Std(0x3a3d40, 0.6f, 0.4f), Lo.roller, 'x', 12);
+            if (!model) Kit.Box(2.6f, 0.5f, 0.6f, frame, 0, 0.95f, -4.1f, Lo.g);
+            Lo.roller = U.Node("roller", Lo.g, 0, 0.75f, -4.1f); if (!model) Kit.Cyl(0.15f, 2.4f, Mats.Std(0x3a3d40, 0.6f, 0.4f), Lo.roller, 'x', 12);
             Lo.lampMat = Mats.New(Hex(0x3a3a3a), 0.4f); Kit.Box(0.15f, 0.15f, 0.15f, Lo.lampMat, 1.2f, 1.3f, -4.1f, Lo.g);
             foreach (var x in new[] { -1.1f, 1.1f })
             {
-                var p = U.Node("steer", Lo.g, x, 0.55f, 2.4f); Lo.frontPiv.Add(p); var w = U.Node("wheel", p); Lo.frontW.Add(w); Kit.Cyl(0.55f, 0.42f, tyre, w, 'x', 18); Kit.Cyl(0.32f, 0.44f, rim, w, 'x', 12);
-                foreach (var z in new[] { -1.6f, -2.9f }) { var r = U.Node("wheel", Lo.g, x, 0.55f, z); Lo.rear.Add(r); Kit.Cyl(0.55f, 0.42f, tyre, r, 'x', 18); Kit.Cyl(0.32f, 0.44f, rim, r, 'x', 12); }
+                var p = U.Node("steer", Lo.g, x, 0.55f, 2.4f); Lo.frontPiv.Add(p); var w = U.Node("wheel", p); Lo.frontW.Add(w); if (!model) { Kit.Cyl(0.55f, 0.42f, tyre, w, 'x', 18); Kit.Cyl(0.32f, 0.44f, rim, w, 'x', 12); }
+                foreach (var z in new[] { -1.6f, -2.9f }) { var r = U.Node("wheel", Lo.g, x, 0.55f, z); Lo.rear.Add(r); if (!model) { Kit.Cyl(0.55f, 0.42f, tyre, r, 'x', 18); Kit.Cyl(0.32f, 0.44f, rim, r, 'x', 12); } }
+            }
+            if (model)
+            {
+                var wheels = new List<Transform>(Lo.frontW); wheels.AddRange(Lo.rear);
+                var report = Models.Attach(model, new Dictionary<string, Transform> {
+                    { "body", Lo.g }, { "bed", Lo.bed }, { "gate", Lo.gate }, { "roller", Lo.roller }
+                }, wheels);
+                Debug.Log($"lorry.glb: {report.found.Count} parts; missing {string.Join(", ", report.missing)}");
+                Destroy(model.gameObject);
             }
             Lo.y = heightAt(Lo.x, Lo.z);
         }

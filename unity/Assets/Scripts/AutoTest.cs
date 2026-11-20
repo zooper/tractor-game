@@ -48,6 +48,26 @@ namespace Backlot
                 G.ApplyTime(2); yield return new WaitForSeconds(0.6f); yield return Shot("night"); G.ApplyTime(0);
                 G.camOff = 2.2f; G.camPitch = 0.35f; G.camDist = 11; yield return new WaitForSeconds(1.5f); yield return Shot("side");
             }
+            if (name == "fleet")
+            {
+                if (!G.PIT) { Log("FAIL: requires Grustaget"); Application.Quit(1); yield break; }
+                Hud.I.Default();
+                var L = G.loader;
+                L.x = -8; L.z = 28; L.tF = L.tR = L.yaw = Mathf.PI; L.phi = 0;
+                G.camOff = 1.15f; G.camDist = 12; G.camPitch = .35f;
+                foreach (var (key, wheels) in new[] { ("tipper", 6), ("small", 4), ("big", 8), ("car", 2) })
+                {
+                    var truck = G.TestCustomerBody(key);
+                    bool rigged = truck.wheels.Count == wheels && truck.wheels.TrueForAll(w => w.childCount > 0);
+                    Log($"customer {key}: {truck.wheels.Count} rigged wheels, {truck.g.GetComponentsInChildren<MeshRenderer>().Length} renderers");
+                    if (!rigged) { Log("FAIL: customer wheel rig"); Application.Quit(1); yield break; }
+                    truck.SetCabColor(key == "car" ? 0x416782 : 0xBD7050);
+                    truck.Pose(-10, G.heightAt(-10, 23), 23, .8f, 0, .2f, Color.gray);
+                    yield return new WaitForSeconds(.75f);
+                    yield return Shot($"vehicle_{key}");
+                    truck.g.gameObject.SetActive(false);
+                }
+            }
             if (name == "pit" || name == "all")
             {
                 // the morning: open the gate

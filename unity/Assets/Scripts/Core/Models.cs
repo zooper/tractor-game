@@ -38,7 +38,8 @@ namespace Backlot
                 if (loaded.ContainsKey(n)) continue;
                 var path = Path.Combine(Dir, n + ".glb");
 #if UNITY_EDITOR
-                if (n.EndsWith("_town")) path = Path.Combine(Application.dataPath, "../EnvironmentModels", n + ".glb");
+                var nativePath = Path.Combine(Application.dataPath, "../EnvironmentModels", n + ".glb");
+                if (File.Exists(nativePath)) path = nativePath;
 #endif
                 if (!File.Exists(path)) { Debug.Log($"Models: {n}.glb not found"); continue; }
                 var gltf = new GltfImport(materialGenerator: new GameMaterials());

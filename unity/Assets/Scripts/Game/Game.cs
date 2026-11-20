@@ -38,7 +38,7 @@ namespace Backlot
             else { AllocGrid(520, 130, 0.62f); genPit(); }
             var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
             if (S != null && S.core.N == N) RestoreGround(S); else S = null;
-            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "salttruck", "car_sedan", "car_suv", SnowTownModel } : RURAL ? new[] { "loader", "excavator", "car_sedan", "car_suv" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "car_sedan", "car_suv" });
+            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "salttruck", "car_sedan", "car_suv", SnowTownModel } : RURAL ? new[] { "loader", "excavator", "lorry" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "tipper_small", "tipper_big", "utility_trailer", "car_sedan", "car_suv" });
             BuildEnv();
             BuildTerrain();
             if (!SNOW) BuildTufts();
