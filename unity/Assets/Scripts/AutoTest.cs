@@ -261,6 +261,46 @@ namespace Backlot
                 Log($"loader roll: {roll:F1}° peak plowing across a snow edge; {solidRoll:F1}° at the same height difference on solid ground; plowed {plowed}");
                 if (!plowed || roll >= 5 || solidRoll <= 10) { Log("FAIL: loader snow support"); Application.Quit(1); yield break; }
             }
+            if (name == "windrow-lights")
+            {
+                if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }
+                Hud.I.Default(); G.shift.started=true; G.shift.snowRate=0;
+                var L=G.loader;
+                L.x=122; L.z=139.25f; L.y=L.v=L.vy=L.phi=L.pitch=L.rollF=L.rollR=0;
+                L.tF=L.tR=L.yaw=-Mathf.PI/2; L.a=-.63f;
+                G.SetSnowTool("plow"); G.plowAng=-.60f; G.gearOf["loader"]=3;
+                for(int j=0;j<=G.N;j++) for(int i=0;i<=G.N;i++)
+                {
+                    float x=G.wx(i),z=G.wz(j);
+                    if(x<85 || x>133 || Mathf.Abs(z-L.z)>10) continue;
+                    int k=G.idx(i,j); if(G.kind[k]>=7) continue;
+                    G.gnd[k]=G.hMin[k]=0; G.h[k]=.30f; G.dirtyCell(k);
+                }
+                float start=L.x, moved=G.moved;
+                yield return Hold(new Inp{down=1,fwd=1},4.4f);
+                float peak=0, clear=0;
+                for(int j=0;j<=G.N;j++) for(int i=0;i<=G.N;i++)
+                {
+                    float x=G.wx(i),z=G.wz(j);
+                    // Exclude the snow behind the blade's initial position.
+                    if(x<L.x+1 || x>start-5.5f || Mathf.Abs(z-L.z)>5) continue;
+                    float d=G.h[G.idx(i,j)]; peak=Mathf.Max(peak,d);
+                    if(Mathf.Abs(z-L.z)<.5f) clear=Mathf.Max(clear,d);
+                }
+                Log($"one plow pass: {start-L.x:F1} m travelled, {G.moved-moved:F1} m3 cut, max depth {peak:F2} m, centre {clear:F2} m");
+                if(peak>.95f || clear>.10f || G.moved-moved>(start-L.x)*1.35f+8 || start-L.x<12)
+                { Log("FAIL: single-pass windrow"); Application.Quit(1); yield break; }
+                G.ApplyTime(2);
+                var rotation=G.ActiveBeaconRotation;
+                yield return new WaitForSeconds(.25f);
+                if(!G.CheckMachineLights(true,true) || Quaternion.Angle(rotation,G.ActiveBeaconRotation)<30)
+                { Log("FAIL: work lights or beacon rotation"); Application.Quit(1); yield break; }
+                yield return Shot("night_work_lights");
+                G.TestToggleLight(false); G.TestToggleLight(true);
+                if(!G.CheckMachineLights(false,false)) { Log("FAIL: light toggles"); Application.Quit(1); yield break; }
+                yield return Shot("night_lights_off");
+                Log("work lights and beacon passed");
+            }
             if (name == "one-pass")
             {
                 if (!G.VILLAGE) { Log("FAIL: requires Kvarnby"); Application.Quit(1); yield break; }

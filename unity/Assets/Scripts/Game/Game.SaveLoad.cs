@@ -11,6 +11,8 @@ namespace Backlot
             var L = loader;
             var c = new SaveCore { scn = SCN, N = N, timeIdx = timeIdx, moved = moved, lx = L.x, lz = L.z, ly = L.y, ltF = L.tF, ltR = L.tR, lphi = L.phi, la = L.a, lb = L.b, lload = L.load, lmix = L.mix, toolKey = toolKey, active = active,
                 gears = new System.Collections.Generic.Dictionary<string, int>(gearOf) };
+            c.workLightsOff = machineLights.Where(e => !e.Value.work).Select(e => e.Key).ToArray();
+            c.beaconsOff = machineLights.Where(e => !e.Value.beacon).Select(e => e.Key).ToArray();
             if (exc != null) { c.ex = exc.x; c.ez = exc.z; c.eyaw = exc.yaw; c.esw = exc.sw; c.ebA = exc.bA; c.esR = exc.sR; c.ebR = exc.bR; c.eload = exc.load; c.emix = exc.mix; }
             if (SNOW && blower != null)
             {
@@ -106,6 +108,10 @@ namespace Backlot
                 }
                 else if (L.load > .001f) SetSnowTool("bucket");
             }
+            if (c.workLightsOff != null) foreach (var key in c.workLightsOff)
+                if (machineLights.TryGetValue(key, out var rig)) { rig.work = false; rig.refresh = true; }
+            if (c.beaconsOff != null) foreach (var key in c.beaconsOff)
+                if (machineLights.TryGetValue(key, out var rig)) rig.beacon = false;
             ApplyTime(c.timeIdx);
             if (!string.IsNullOrEmpty(c.active) && (c.active != "harv" && c.active != "fwd" || FOREST)) active = c.active;
             PoseLoader();

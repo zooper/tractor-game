@@ -24,6 +24,7 @@ namespace Backlot
         public float loaderChuteAngle, loaderBlowerBuffer;
         public float[] bladeSnow;
         public int bladeDirection;
+        public string[] workLightsOff, beaconsOff;
         public float bladeAngle;
         public bool hasBladeAngle;
         public int fNextId, fFelled; public float fEarned; public float[] fDelivered; public float[] harvS, fwdS;

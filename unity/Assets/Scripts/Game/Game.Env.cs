@@ -62,7 +62,7 @@ namespace Backlot
             colorAdj.postExposure.Override(Mathf.Log(P.exp / 0.78f, 2));
             if (cam) cam.backgroundColor = Hex(P.hor).linear;
             PaintSky(P.top, P.hor);
-            foreach (var (l, b) in headlights) l.intensity = b * P.head;
+            UpdateMachineLights();
         }
 
         void PaintSky(int topHex, int horHex)
@@ -73,15 +73,7 @@ namespace Backlot
             skyMesh.colors = col;
         }
 
-        void UpdateEnv() { }
-        // work lights on the machines (addHeadlight): spotlights ahead of the cab, brighter as it gets dark
-        readonly System.Collections.Generic.List<(Light l, float b)> headlights = new System.Collections.Generic.List<(Light, float)>();
-        public void AddHeadlight(Transform parent, float x, float y, float z, float range)
-        {
-            var t = U.Node("headlight", parent, x, y, z); t.localRotation = U.Rx(0.32f);
-            var l = t.gameObject.AddComponent<Light>(); l.type = LightType.Spot; l.spotAngle = 70; l.innerSpotAngle = 40; l.range = range * 1.6f; l.color = Hex(0xfff2d8); l.shadows = LightShadows.None;
-            headlights.Add((l, 18)); l.intensity = 18 * TIMES[timeIdx].head;
-        }
+        void UpdateEnv() => UpdateMachineLights();
         public void SetBloom(bool on) { if (bloom) bloom.active = on; }
     }
 }

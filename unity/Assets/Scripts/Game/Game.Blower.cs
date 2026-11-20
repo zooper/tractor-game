@@ -51,7 +51,6 @@ namespace Backlot
                 Destroy(model.gameObject);
             }
             B.g.SetPositionAndRotation(new Vector3(x,B.y,z),Ry(yaw));
-            AddHeadlight(B.g,0,2.08f,.68f,14);
         }
 
         Vector2 BlowerPoint(float x,float z,float yaw,int i)

@@ -61,8 +61,7 @@ namespace Backlot
             }
             if (PIT) SetupPitTools();
             BuildCamera();
-            AddHeadlight(loader.g, 0, 2.95f, 0.25f, 16); AddHeadlight(exc.house, 0.68f, 2.44f, 0.95f, 16);
-            if (FOREST) foreach (var M in new[] { harv, fwd }) { var c = FMDEF[M.kind].cab; AddHeadlight(M.g, 0, c[5] - 0.1f, c[2] + 0.1f, 20); }
+            BuildMachineLights();
             if (RURAL) { if (S != null && S.core.rur != null) RestoreRural(S.core); else rurNewDay(); }
             if (S != null) RestoreState(S);
             Sfx.Init(this);

@@ -249,7 +249,7 @@ namespace Backlot
                     else
                     {
                         // Start at the contact point. Each band moves toward the discharge end as the loader drives.
-                        float along = lead > 0 ? t : 1-t;
+                        float along = lead > 0 ? 1-t : t;
                         bladeSnow[Mathf.Min(bladeSnow.Length-2, Mathf.FloorToInt(along*(bladeSnow.Length-1)))]+=cut*A;
                     }
                     pushed += cut * A;
@@ -271,8 +271,10 @@ namespace Backlot
             float released = AdvanceBladeSnow(bladeSnow,fraction);
             if (released <= 0) return;
             var tip = direction > 0 ? b : a;
-            float offset = CS*1.25f+.18f;
-            DepositWindrow(tip.x,tip.z,tip.x+sx*offset,tip.z+sz*offset,hx,hz,0,1.35f,released);
+            // Drop behind the blade at a constant lateral offset from the driving line.
+            // The mouldboard packs the loose snow; the bank occupies less volume than the intake.
+            float side = Mathf.Sign(sx*hz-sz*hx), offset = CS*1.1f;
+            DepositWindrow(tip.x,tip.z,tip.x+hz*side*offset,tip.z-hx*side*offset,hx,hz,.9f,1.65f,released*.68f);
         }
         static float AdvanceBladeSnow(float[] bands,float fraction)
         {
@@ -298,7 +300,16 @@ namespace Backlot
             int n=0;
             for (int p=0;p<5;p++)
                 if (WindrowTarget(x,z,bx-hx*(offset+length*p/4),bz-hz*(offset+length*p/4))) n++;
-            if (n==0) { depositAt(x,z,volume); return; }
+            if (n==0)
+            {
+                // A wall can block the shoulder: spill back along the cleared track, not in front of the blade.
+                for (int p=2;p<=5;p++)
+                {
+                    float tx=x-hx*p, tz=z-hz*p;
+                    if(WindrowTarget(x,z,tx,tz)) { depositAt(tx,tz,volume); return; }
+                }
+                depositAt(x,z,volume); return;
+            }
             for (int p=0;p<5;p++)
             {
                 float d=offset+length*p/4, tx=bx-hx*d, tz=bz-hz*d;
