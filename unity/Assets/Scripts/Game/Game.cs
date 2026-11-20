@@ -62,6 +62,7 @@ namespace Backlot
             if (PIT) SetupPitTools();
             BuildCamera();
             BuildMachineLights();
+            BuildCabKeys();
             if (RURAL) { if (S != null && S.core.rur != null) RestoreRural(S.core); else rurNewDay(); }
             if (S != null) RestoreState(S);
             Sfx.Init(this);
@@ -216,7 +217,7 @@ namespace Backlot
             BUCKET_CAP = 2.2f; L.cap = BUCKET_CAP; setArm(); L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));
         }
         public void Toast(string msg, float secs = 1.6f) => Hud.I?.Toast(msg, secs);
-        void OnDestroy() => ReleaseLoaderGauges();
+        void OnDestroy() { ReleaseLoaderGauges(); ReleaseCabRadio(); }
         void OnApplicationQuit() { if (ready && !Boot.Flag("-autotest")) Save.Write(this); }
     }
 }

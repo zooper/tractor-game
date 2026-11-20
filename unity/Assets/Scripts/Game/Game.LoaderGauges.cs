@@ -45,9 +45,9 @@ namespace Backlot
             if (!loaderDisplay || time < loaderDisplayAt) return;
             loaderDisplayAt = time + .12f;
             loaderDisplayTexture = TextTex.Draw(loaderDisplayTexture, 256, 160, new[] {
-                new TextTex.Line($"{kmh:0} km/h", 50, .26f),
-                new TextTex.Line($"{L.engineRpm:0} varv/min", 30, .56f),
-                new TextTex.Line($"Växel {gearOf["loader"]}" + (L.v < -.05f ? " · Back" : ""), 24, .81f)
+                new TextTex.Line($"{kmh:0} km/h · V{gearOf["loader"]}" + (L.v < -.05f ? " B" : ""), 36, .21f),
+                new TextTex.Line($"{L.engineRpm:0} varv/min", 27, .49f),
+                new TextTex.Line(held != null ? $"Last {held.w:0.00} t" : L.tool == "bucket" ? $"Last {L.load:0.00} m³" : L.tool == "plow" ? "Plogblad" : L.tool == "blower" ? "Snöslunga" : "Gafflar", 28, .78f)
             }, Hex(0x112337), Hex(0xc8e7ff), false);
             loaderDisplay.GetPropertyBlock(loaderDisplayProps,loaderDisplaySlot);
             loaderDisplayProps.SetTexture("_BaseMap",loaderDisplayTexture);

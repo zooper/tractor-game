@@ -293,13 +293,21 @@ namespace Backlot
                 G.ApplyTime(2);
                 var rotation=G.ActiveBeaconRotation;
                 yield return new WaitForSeconds(.25f);
-                if(!G.CheckMachineLights(true,true) || Quaternion.Angle(rotation,G.ActiveBeaconRotation)<30)
+                if(!G.CheckMachineLights(true,true) || G.ActiveRampSlots==0 || Quaternion.Angle(rotation,G.ActiveBeaconRotation)<30)
                 { Log("FAIL: work lights or beacon rotation"); Application.Quit(1); yield break; }
                 yield return Shot("night_work_lights");
                 G.TestToggleLight(false); G.TestToggleLight(true);
                 if(!G.CheckMachineLights(false,false)) { Log("FAIL: light toggles"); Application.Quit(1); yield break; }
                 yield return Shot("night_lights_off");
-                Log("work lights and beacon passed");
+                yield return Hold(new Inp {back=1},.7f);
+                if(!G.ActiveReverseLight) { Log("FAIL: reverse lights"); Application.Quit(1); yield break; }
+                G.camMode="cab";
+                yield return new WaitForSeconds(.25f);
+                if(!G.TestCabRadio()) { Log("FAIL: cab radio click"); Application.Quit(1); yield break; }
+                yield return Shot("cab_switches");
+                yield return new WaitForSeconds(1.7f);
+                if(G.ActiveReverseLight) { Log("FAIL: reverse lights remain on"); Application.Quit(1); yield break; }
+                Log("work lights, imported ramp, reversing lights and radio passed");
             }
             if (name == "one-pass")
             {

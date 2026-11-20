@@ -18,6 +18,7 @@ namespace Backlot
             for (int g = 1; g <= 4; g++) if (kb[(Key)((int)Key.Digit1 + g - 1)].wasPressedThisFrame) gearOf[active] = g;
             if (kb.tKey.wasPressedThisFrame) { ApplyTime((timeIdx + 1) % 3); pit.manualLight = true; }
             if (kb.xKey.wasPressedThisFrame) SwitchMachine();
+            if (kb.mKey.wasPressedThisFrame) ToggleCabRadio();
             if (kb.uKey.wasPressedThisFrame) ToggleMachineLight(false);
             if (kb.yKey.wasPressedThisFrame || (SNOW && kb.fKey.wasPressedThisFrame)) ToggleMachineLight(true);
             if (kb.bKey.wasPressedThisFrame && active == "loader" && PIT) toolAction();

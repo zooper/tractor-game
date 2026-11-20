@@ -8,22 +8,22 @@ namespace Backlot
     {
         sealed class MachineLights
         {
-            public Light front, rear, sweep;
+            public Light front, rear, sweep, reverse;
+            public readonly List<(Renderer renderer,int slot)> ramp = new();
+            public readonly List<Renderer> reverseLenses = new();
             public Transform rotor;
-            public Renderer lens;
             public bool work = true, beacon = true;
             public readonly List<(Renderer renderer,int slot,Color emission)> lamps = new();
             public bool refresh = true;
         }
         readonly Dictionary<string,MachineLights> machineLights = new();
         readonly MaterialPropertyBlock lightProps = new();
-        Material beaconBody, beaconLens;
+        Material reverseLens;
 
         void BuildMachineLights()
         {
-            beaconBody = Mats.Std(0x222b31,.55f);
-            beaconLens = Mats.Std(0xe17b16,.37f);
-            AddMachineLights("loader",loader.g,0,3.03f,.30f,-2.69f,2.87f,0,3.40f,-.42f,28);
+            reverseLens = Mats.Std(0xa9b4bd,.33f);
+            AddMachineLights("loader",loader.g,0,3.03f,.30f,-2.69f,2.87f,0,3.42f,-.51f,28);
             if (!SNOW) AddMachineLights("exc",exc.house,.68f,2.47f,1.02f,-2.17f,1.02f,.70f,2.69f,.31f,24);
             if (SNOW)
             {
@@ -61,17 +61,19 @@ namespace Backlot
                 {
                     var m=materials[i]; if (!m || !m.HasProperty("_Emission")) continue;
                     string n=m.name.ToLowerInvariant();
+                    if (Models.BaseName(n)=="beacon_amber") { rig.ramp.Add((r,i)); continue; }
                     if (n.Contains("beacon") || n.StartsWith("light_marker")) continue;
                     if (n.StartsWith("light_front") || n.StartsWith("lamp_work") || n.StartsWith("light_rear"))
                         rig.lamps.Add((r,i,m.GetColor("_Emission")));
                 }
             }
-            var mount=U.Node("Amber warning beacon",parent,bx,by,bz);
-            var foot=Kit.Cyl(.104f,.035f,beaconBody,mount,'y',18);
-            foot.localPosition=new Vector3(0,-.009f,0);
-            var lens=Kit.Cyl(.085f,.101f,beaconLens,mount,'y',20,.074f);
-            lens.localPosition=new Vector3(0,.055f,0); rig.lens=lens.GetComponent<Renderer>();
-            rig.rotor=U.Node("Rotating reflector",mount,0,.058f,0);
+            // The imported light bar supplies the lenses; this pivot carries only the swept light.
+            rig.rotor=U.Node("Light bar sweep pivot",parent,bx,by,bz);
+            rig.reverse=Spot("Reversing lights",parent,new Vector3(x,rearY,rearZ-.20f),Ry(Mathf.PI)*Rx(.22f),13,73,Hex(0xe6f0ff));
+            rig.reverse.intensity=38;
+            float rearWidth=key=="blower"?.30f:.64f;
+            foreach(float side in new[] { -1f,1f })
+                rig.reverseLenses.Add(Kit.Box(.12f,.065f,.033f,reverseLens,side*rearWidth,rearY,rearZ-.048f,parent,false).GetComponent<Renderer>());
             rig.sweep=Spot("Amber sweep",rig.rotor,new Vector3(0,0,.10f),Rx(.26f),11,92,Hex(0xffa326));
         }
 
@@ -89,20 +91,31 @@ namespace Backlot
             foreach (var entry in machineLights)
             {
                 var r=entry.Value;
-                // Up to three real lights on the driven machine; parked vehicles don't compete for URP's light slots.
+                // Only the driven machine contributes to URP's four additional-light slots.
                 bool driven=entry.Key==active;
                 r.front.enabled=r.rear.enabled=driven && r.work;
                 r.front.intensity=18+85*preset.head;
                 r.rear.intensity=8+36*preset.head;
+                bool reversing=driven && ready && Me().v < -.04f;
+                r.reverse.enabled=reversing;
                 r.sweep.enabled=driven && r.beacon;
                 r.sweep.intensity=3+15*preset.bea;
                 float angle=time*8.4f;
                 r.rotor.localRotation=Ry(angle);
                 float towards=cam ? Vector3.Dot(r.rotor.forward,(cam.transform.position-r.rotor.position).normalized) : 0;
                 float pulse=Mathf.Pow(Mathf.Clamp01(towards),5);
-                r.lens.GetPropertyBlock(lightProps);
-                lightProps.SetColor("_Emission",r.beacon?Hex(0xff8c19).linear*(.38f+4.3f*pulse):Color.black);
-                r.lens.SetPropertyBlock(lightProps);
+                foreach (var (renderer,slot) in r.ramp)
+                {
+                    renderer.GetPropertyBlock(lightProps,slot);
+                    lightProps.SetColor("_Emission",r.beacon?Hex(0xffa21d).linear*(.14f+5.5f*pulse):Color.black);
+                    renderer.SetPropertyBlock(lightProps,slot);
+                }
+                foreach (var lens in r.reverseLenses)
+                {
+                    lens.GetPropertyBlock(lightProps);
+                    lightProps.SetColor("_Emission",reversing?Hex(0xe2efff).linear*2.8f:Color.black);
+                    lens.SetPropertyBlock(lightProps);
+                }
                 if (!r.refresh) continue;
                 foreach (var (renderer,slot,emission) in r.lamps)
                 {
@@ -116,6 +129,8 @@ namespace Backlot
 
         internal bool CheckMachineLights(bool work,bool beacon) => machineLights.TryGetValue(active,out var r) &&
             r.front.enabled==work && r.rear.enabled==work && r.sweep.enabled==beacon && r.front.intensity>20;
+        internal bool ActiveReverseLight => machineLights[active].reverse.enabled;
+        internal int ActiveRampSlots => machineLights[active].ramp.Count;
         internal Quaternion ActiveBeaconRotation => machineLights[active].rotor.localRotation;
         internal void TestToggleLight(bool beacon) => ToggleMachineLight(beacon);
     }

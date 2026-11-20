@@ -35,7 +35,7 @@ namespace Backlot
             if (ms != null && (Hud.I == null || !Hud.I.Blocking))
             {
                 var d = ms.delta.ReadValue();
-                if (ms.rightButton.isPressed || ms.leftButton.isPressed)
+                if (!TryCabClick(ms) && (ms.rightButton.isPressed || (camMode == "chase" && ms.leftButton.isPressed)))
                 {
                     if (camMode == "chase") { float dy = -d.x * 0.006f; camOff += dy; if (camYaw.HasValue) camYaw += dy; camPitch = clamp(camPitch - d.y * 0.004f, 0.12f, 1.35f); }
                     else { lookYaw = clamp(lookYaw - d.x * 0.004f, -2.4f, 2.4f); lookPitch = clamp(lookPitch + d.y * 0.003f, -0.8f, 0.6f); }
@@ -78,6 +78,7 @@ namespace Backlot
             cam.transform.rotation = Quaternion.LookRotation(target - pos, Vector3.up);
             if (loader.cabInterior) loader.cabInterior.gameObject.SetActive(camMode == "cab" && isL);
             if (camMode == "cab" && isL) UpdateLoaderGauges();
+            UpdateCabKeys();
             if (exc.cabInterior) exc.cabInterior.gameObject.SetActive(camMode == "cab" && active == "exc");
             if (harv != null) foreach (var Mc in new[] { harv, fwd }) if (Mc.cabInterior) Mc.cabInterior.gameObject.SetActive(camMode == "cab" && F == Mc);
             // mirror the picture (see the class comment): flip clip-space x
