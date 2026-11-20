@@ -102,6 +102,20 @@ namespace Backlot
                 Log($"forwarder load {F.load.Count} logs, {G.FLOGS.FindAll(L => L.state == 0).Count} on the ground");
                 yield return Shot("forwarder");
             }
+            if (name == "save")
+            {
+                Hud.I.Default();
+                var L = G.loader; L.x += 3; L.z -= 2; L.y = G.heightAt(L.x, L.z);
+                int k0 = G.idx(G.N / 2, G.N / 2); G.h[k0] += 0.5f; float hk = G.h[k0];
+                if (G.FOREST) { G.TestPress("harv"); for (float t = 0; t < 20 && G.harv.task != null; t += Time.deltaTime) yield return null; }
+                int logs = G.FOREST ? G.FLOGS.Count : 0, felled = G.FOREST ? G.fst.felled : 0; string scn = G.SCN;
+                Save.Write(G); Log($"saved {scn}: loader {L.x:F1},{L.z:F1} h {hk:F2} logs {logs} felled {felled}");
+                var G2 = Boot.StartMap(scn, true); float w0 = Time.realtimeSinceStartup;
+                while (!G2.ready && Time.realtimeSinceStartup - w0 < 60) yield return null;
+                Log($"continued: loader {G2.loader.x:F1},{G2.loader.z:F1} h {G2.h[k0]:F2} logs {(G2.FOREST ? G2.FLOGS.Count : 0)} felled {(G2.FOREST ? G2.fst.felled : 0)}");
+                yield return Shot("continued");
+                Save.Delete(scn);
+            }
             Log($"fps {1f / Time.smoothDeltaTime:F0}");
             Log("DONE");
             Application.Quit(0);
