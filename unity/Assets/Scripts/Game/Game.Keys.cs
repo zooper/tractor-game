@@ -23,7 +23,7 @@ namespace Backlot
             if (kb.bKey.wasPressedThisFrame && active == "loader" && RURAL) coneAction();
             if (kb.bKey.wasPressedThisFrame && active == "blower") ToggleBlower();
             if (kb.bKey.wasPressedThisFrame && active == "salt") { saltTruck.on = !saltTruck.on; Toast(saltTruck.on ? "Spridaren på" : "Spridaren av", 1.1f); }
-            if (kb.bKey.wasPressedThisFrame && active == "loader" && SNOW) { SetSnowTool(loader.tool == "plow" ? "bucket" : "plow"); Toast(loader.tool == "plow" ? "Plogblad" : "Skopa", 1.2f); }
+            if (kb.bKey.wasPressedThisFrame && active == "loader" && SNOW) CycleSnowTool();
             if (kb.hKey.wasPressedThisFrame && SNOW && shift.started && !shift.over) endShift();
             if (kb.bKey.wasPressedThisFrame && active == "lorry") { lorry.spread = !lorry.spread; Toast(lorry.spread ? $"Spridaren på · fyller till {Mathf.RoundToInt(lorry.layer * 100)} cm över vägen" : "Spridaren av", 1.5f); }
             if (kb.bKey.wasPressedThisFrame && active == "fwd") fwdAction();
@@ -37,7 +37,7 @@ namespace Backlot
                 if (p.buttonNorth.wasPressedThisFrame) SwitchMachine();
                 if (p.buttonSouth.wasPressedThisFrame && active == "loader" && PIT && !Hud.I.Blocking) toolAction();
                 if (p.buttonSouth.wasPressedThisFrame && !Hud.I.Blocking && RURAL && active == "loader") coneAction();
-                if (p.buttonSouth.wasPressedThisFrame && !Hud.I.Blocking) { if (active == "harv") harvAction(); else if (active == "fwd") fwdAction(); else if (active == "blower") ToggleBlower(); }
+                if (p.buttonSouth.wasPressedThisFrame && !Hud.I.Blocking) { if (active == "harv") harvAction(); else if (active == "fwd") fwdAction(); else if (active == "blower") ToggleBlower(); else if (SNOW && active == "loader") CycleSnowTool(); }
                 if (p.buttonWest.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
                 if (p.dpad.up.wasPressedThisFrame) gearOf[active] = Mathf.Min(4, gearOf[active] + 1);
                 if (p.dpad.down.wasPressedThisFrame) gearOf[active] = Mathf.Max(1, gearOf[active] - 1);
@@ -48,6 +48,12 @@ namespace Backlot
             var order = SNOW ? new[] { "loader", "salt", "blower" } : FOREST ? new[] { "harv", "fwd", "loader", "exc" } : RURAL ? new[] { "loader", "lorry", "exc" } : new[] { "loader", "exc" };
             active = order[(System.Array.IndexOf(order, active) + 1) % order.Length]; camYaw = null;
             Toast(MachineName(), 1.0f);
+        }
+        void CycleSnowTool()
+        {
+            if (loader.tool == "bucket" && loader.load > .001f) { Toast("Töm skopan först", 1.2f); return; }
+            SetSnowTool(loader.tool == "plow" ? "bucket" : loader.tool == "bucket" ? "blower" : "plow");
+            Toast(loader.tool == "plow" ? "Plogblad" : loader.tool == "bucket" ? "Skopa" : "Monterad snöslunga", 1.2f);
         }
         void ToggleBlower() { blower.on = !blower.on; Toast(blower.on ? "Snöslungan på" : "Snöslungan av", 1.1f); }
         string MachineName() => active == "blower" ? "Snöslunga" : active == "salt" ? "Saltbil" : active == "lorry" ? "Lastbil med spridare" : active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : "Hjullastare";
@@ -78,6 +84,8 @@ namespace Backlot
                 var T = tools != null ? tools[toolKey] : null;
                 H.SetMachine("Hjullastare" + (T != null && toolKey != "bucket" ? " · " + T.name.ToLower() : ""));
                 if (loader.tool == "plow") H.SetFill("Plogbladet", $"vinkel {Mathf.RoundToInt(plowAng * 57.3f)}° · {(plowRest ? "på vägen" : "lyft")}", plowRest ? 1 : 0);
+                else if (loader.tool == "blower") H.SetFill("Snöslungan", $"utkast {Mathf.RoundToInt(loaderChuteAngle * Mathf.Rad2Deg)}°", loaderBlowerBuffer / LoaderBlowerCapacity);
+                else if (SNOW) H.SetFill("Snö i skopan", $"{loader.load:0.00} m³", loader.load / loader.cap);
                 else if (loader.tool == "forks") H.SetFill("Gafflarna", held != null ? $"{(held.kind == "bag" ? "Storsäck" : "Stenblock")} · {held.w:0.0} t" : "tomma", held != null ? 1 : 0);
                 else H.SetFill("Skopan", $"{loader.load:0.00} m³ · {tonnesOf(loader.mix):0.0} t", loader.load / loader.cap);
             }

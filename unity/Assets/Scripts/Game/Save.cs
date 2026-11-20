@@ -20,6 +20,8 @@ namespace Backlot
         public byte[] fAlive, fMark; public List<LogSave> logs = new List<LogSave>(); public int[] bunk, piles; public List<Game.Trakt> trakts = new List<Game.Trakt>();
         public Game.RurSave rur;
         public Game.BlowerSave blower;
+        public string loaderSnowTool;
+        public float loaderChuteAngle, loaderBlowerBuffer;
         public int fNextId, fFelled; public float fEarned; public float[] fDelivered; public float[] harvS, fwdS;
         public Dictionary<string, int> gears;
     }

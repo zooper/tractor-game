@@ -9,7 +9,7 @@ namespace Backlot
     // again (or a truck's load, or a plant's feed). Drawn as instanced little rocks in each one's material colour.
     public partial class Game
     {
-        public class Clump { public Vector3 p, v; public float vol, r; public int m; public Vector2 snowSource; }
+        public class Clump { public Vector3 p, v; public float vol, r; public int m, snowMachine; public Vector2 snowSource; }
         public readonly List<Clump> parts = new List<Clump>();
         public const int MAXP = 2400;
         Mesh clumpMesh; Material clumpMat;

@@ -12,7 +12,14 @@ namespace Backlot
             var c = new SaveCore { scn = SCN, N = N, timeIdx = timeIdx, moved = moved, lx = L.x, lz = L.z, ly = L.y, ltF = L.tF, ltR = L.tR, lphi = L.phi, la = L.a, lb = L.b, lload = L.load, lmix = L.mix, toolKey = toolKey, active = active,
                 gears = new System.Collections.Generic.Dictionary<string, int>(gearOf) };
             if (exc != null) { c.ex = exc.x; c.ez = exc.z; c.eyaw = exc.yaw; c.esw = exc.sw; c.ebA = exc.bA; c.esR = exc.sR; c.ebR = exc.bR; c.eload = exc.load; c.emix = exc.mix; }
-            if (SNOW && blower != null) c.blower = SaveBlower();
+            if (SNOW && blower != null)
+            {
+                c.blower = SaveBlower(); c.loaderSnowTool = L.tool;
+                c.loaderChuteAngle = loaderChuteAngle; c.loaderBlowerBuffer = loaderBlowerBuffer;
+                foreach (var p in parts)
+                    if (p.snowMachine == 3) c.loaderBlowerBuffer += p.vol;
+                    else if (p.snowMachine == 2) c.lload += p.vol;
+            }
             if (PIT)
             {
                 c.pit = pit; c.plantLoad = PLANTS.Select(p => p.load).ToArray(); c.plantMix = PLANTS.Select(p => p.mix).ToArray();
@@ -84,7 +91,17 @@ namespace Backlot
                 foreach (var t in c.tools) if (tools.ContainsKey(t.key) && t.key != toolKey) parkTool(t.key, t.x, t.z, t.yaw);
             }
             if (FOREST) RestoreForest(c);
-            if (SNOW && c.blower != null) RestoreBlower(c.blower);
+            if (SNOW)
+            {
+                if (c.blower != null) RestoreBlower(c.blower);
+                System.Array.Clear(L.mix,0,L.mix.Length); // Old snow saves used the default gravel slot.
+                if (c.loaderSnowTool != null)
+                {
+                    loaderChuteAngle = c.loaderChuteAngle; loaderBlowerBuffer = c.loaderBlowerBuffer;
+                    SetSnowTool(c.loaderSnowTool);
+                }
+                else if (L.load > .001f) SetSnowTool("bucket");
+            }
             ApplyTime(c.timeIdx);
             if (!string.IsNullOrEmpty(c.active) && (c.active != "harv" && c.active != "fwd" || FOREST)) active = c.active;
             PoseLoader();

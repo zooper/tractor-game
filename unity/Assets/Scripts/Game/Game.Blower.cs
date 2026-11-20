@@ -20,7 +20,7 @@ namespace Backlot
         {
             var b=blower;
             float inFlight=0;
-            foreach(var p in parts) if(p.m==-1) inFlight+=p.vol;
+            foreach(var p in parts) if(p.snowMachine==1) inFlight+=p.vol;
             return new BlowerSave { x=b.x,z=b.z,yaw=b.yaw,chute=b.chuteAngle,buffer=b.buffer+inFlight,on=b.on };
         }
         void RestoreBlower(BlowerSave s)
@@ -111,18 +111,7 @@ namespace Backlot
                 if (vol<=0) continue;
                 h[at]-=vol/A; disturb(at); B.buffer+=vol; budget-=vol; Sfx.push+=vol;
             }
-            float put=Mathf.Min(B.buffer,1.4f*dt);
-            if (put>0 && parts.Count<MAXP)
-            {
-                B.buffer-=put;
-                int n=Mathf.Min(3,MAXP-parts.Count);
-                for(int i=0;i<n;i++)
-                {
-                    float yaw=B.yaw+B.chuteAngle+(rnd()-.5f)*.28f, speed=6.5f+rnd()*2.3f;
-                    var mouth=B.chute.TransformPoint(new Vector3((rnd()-.5f)*.14f,.79f,.37f));
-                    parts.Add(new Clump { p=mouth, v=new Vector3(Mathf.Sin(yaw)*speed+s*B.v,3.4f+rnd()*1.2f,Mathf.Cos(yaw)*speed+c*B.v), vol=put/n,m=-1,r=rnd()*6,snowSource=new Vector2(B.x,B.z) });
-                }
-            }
+            B.buffer -= EmitSnow(B.chute, new Vector3(0,.79f,.37f), B.x,B.z,B.yaw,B.v,B.chuteAngle,Mathf.Min(B.buffer,1.4f*dt),6.5f,2.3f,3.4f,1);
             return Mathf.Abs(thr);
         }
     }

@@ -207,6 +207,48 @@ namespace Backlot
                 Log($"loader roll: {roll:F1}° peak plowing across a snow edge; {solidRoll:F1}° at the same height difference on solid ground; plowed {plowed}");
                 if (!plowed || roll >= 5 || solidRoll <= 10) { Log("FAIL: loader snow support"); Application.Quit(1); yield break; }
             }
+            if (name == "loader-snow")
+            {
+                if (!G.SNOW) { Log("FAIL: requires a snow map"); Application.Quit(1); yield break; }
+                Hud.I.Default(); G.shift.started = true; G.shift.snowRate = 0;
+                var L = G.loader;
+                float x0 = G.VILLAGE ? 114 : 65, z0 = G.VILLAGE ? 139.25f : 135;
+                void Stage(float depth)
+                {
+                    for (int j=0;j<=G.N;j++) for (int i=0;i<=G.N;i++)
+                    {
+                        if (Mathf.Abs(G.wx(i)-x0)>26 || Mathf.Abs(G.wz(j)-z0)>6) continue;
+                        int k=G.idx(i,j);
+                        if (G.kind[k]>=7) continue;
+                        G.hMin[k]=G.gnd[k]=0; G.h[k]=depth; G.dirtyCell(k);
+                    }
+                    L.x=x0; L.z=z0; L.y=0; L.v=L.vy=L.phi=L.pitch=L.rollF=L.rollR=0;
+                    L.tF=L.tR=L.yaw=G.VILLAGE?-Mathf.PI/2:Mathf.PI/2;
+                    L.b=.02f; L.a=-.62f;
+                }
+                Stage(.65f); G.SetSnowTool("bucket");
+                yield return Hold(new Inp { fwd=1, down=1 },4);
+                float speed=L.v, filled=L.load;
+                bool white=L.fillMat.GetColor("_BaseColor").b > .9f;
+                G.camOff=1.8f; G.camDist=10; G.camPitch=.34f;
+                yield return Hold(new Inp { up=1 },.9f); yield return Shot("snow_bucket");
+                float before=G.moved;
+                yield return Hold(new Inp { dump=1 },3.2f);
+                yield return new WaitForSeconds(.65f);
+                float dumped=G.moved-before;
+                Log($"snow bucket: {filled:F2} m3 filled, {speed:F2} m/s driving full, white {white}, {dumped:F2} m3 dumped");
+                if (filled<2 || speed<2.7f || !white || L.load>.02f || dumped<1.8f) { Log("FAIL: snow bucket"); Application.Quit(1); yield break; }
+                Stage(.44f); G.SetSnowTool("blower");
+                before=G.moved;
+                yield return Hold(new Inp { curl=1 },.32f);
+                yield return Hold(new Inp { fwd=1,down=1 },3.5f);
+                yield return Shot("loader_blower");
+                yield return new WaitForSeconds(2);
+                float thrown=G.moved-before;
+                var saved=G.MakeCore();
+                Log($"loader blower: {thrown:F2} m3 thrown, save {saved.loaderSnowTool}, chute {saved.loaderChuteAngle:F2}");
+                if(thrown<.4f || saved.loaderSnowTool!="blower" || saved.loaderChuteAngle<=-1.2f) { Log("FAIL: loader blower"); Application.Quit(1); yield break; }
+            }
             if (name == "snow-machines")
             {
                 if (!G.SNOW || G.TrainDistance < 0) { Log("FAIL: snow machines not loaded"); Application.Quit(1); yield break; }

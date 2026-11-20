@@ -116,5 +116,43 @@ def railcar(end):
     EXPORT(str(OUT/f'railcar_{"cab" if end else "centre"}.glb'))
 
 
-OUT.mkdir(parents=True,exist_ok=True)
-blower(); railcar(True); railcar(False)
+def loader_blower():
+    C.reset(); m=materials()
+    orange=K.mat('orange enamel',0xD75C29,rough=.38,metal=.14)
+    steel, dark=m['silver'],m['graphite']
+    p=K.Part('housing'); a=K.Part('auger',(0,.02,1.05),p); ch=K.Part('chute',(0,.47,.32),p)
+    p.add(orange,K.arc_shell(.58,2.90,math.radians(175),math.radians(360),.055,(0,.02,1.05),seg=36))
+    p.add(dark,box(1.40,.69,.23,(0,.05,.07),r=.065))
+    p.add(orange,cyl(.48,.45,(0,.12,.40),axis='z',seg=30,bevel=.04))
+    p.add(orange,box(2.89,.23,.25,(0,.55,.82),r=.055))
+    p.add(steel,box(2.98,.08,.16,(0,-.56,1.40),r=.017))
+    for s in [-1,1]:
+        p.add(orange,cyl(.61,.07,(s*1.46,.02,1.05),axis='x',seg=32,bevel=.018))
+        p.add(steel,box(.085,.115,.88,(s*1.50,-.53,1.03),r=.022))
+        p.add(dark,beam((s*.57,.04,.16),(s*.57,.08,.77),.13,.14))
+        p.add(dark,cyl(.017,.94,(s*1.40,1.03,.94),seg=10))
+        p.add(m['amber'],cyl(.043,.14,(s*1.40,1.55,.94),seg=12))
+        for i in range(6):
+            p.add(m['gold'],box(.074,.059,.022,(s*(.78+i*.086),.56,.953),r=.005,rot=K.rot_game(rz=s*.31)))
+    label(p,m,'FJORD  290',(0,.56,.963),.70,.115,1)
+    a.add(dark,cyl(.126,2.81,(0,.02,1.05),axis='x',seg=22))
+    for s in [-1,1]:
+        for phase in [0,math.pi]:
+            points=[(s*(.05+i*1.33/48),.02+.409*math.cos(phase+i*math.tau/30),1.05+.409*math.sin(phase+i*math.tau/30)) for i in range(49)]
+            a.add(steel,tube(points,.063,seg=8,samples=1))
+            for i in range(0,49,6):
+                x,y,z=points[i]; a.add(dark,beam((x,.02,1.05),(x,y,z),.075,.065,r=.009))
+    ch.add(dark,cyl(.259,.16,(0,.51,.32),seg=24,bevel=.021))
+    ch.add(orange,tube([(0,.56,.32),(0,1.14,.32),(0,1.62,.42),(0,1.88,.60),(0,1.98,.83)],.203,seg=18))
+    ch.add(dark,box(.44,.28,.19,(0,1.98,.84),r=.059))
+    ch.add(m['dark'],box(.37,.217,.028,(0,1.98,.944),r=.041))
+    for part in [p,a,ch]: part.build()
+    EXPORT(str(OUT/'loader_blower.glb'))
+
+
+if __name__=='__main__':
+    OUT.mkdir(parents=True,exist_ok=True)
+    if '--' in sys.argv and 'loader_blower' in sys.argv[sys.argv.index('--')+1:]:
+        loader_blower()
+    else:
+        blower(); loader_blower(); railcar(True); railcar(False)

@@ -38,7 +38,7 @@ namespace Backlot
             else { AllocGrid(520, 130, 0.62f); genPit(); }
             var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
             if (S != null && S.core.N == N) RestoreGround(S); else S = null;
-            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "salttruck", "car_sedan", "car_suv", "snow_blower", "railcar_cab", "railcar_centre", SnowTownModel } : RURAL ? new[] { "loader", "excavator", "lorry" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "tipper_small", "tipper_big", "utility_trailer", "car_sedan", "car_suv" });
+            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "salttruck", "car_sedan", "car_suv", "snow_blower", "loader_blower", "railcar_cab", "railcar_centre", SnowTownModel } : RURAL ? new[] { "loader", "excavator", "lorry" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "tipper_small", "tipper_big", "utility_trailer", "car_sedan", "car_suv" });
             BuildEnv();
             BuildTerrain();
             if (!SNOW) BuildTufts();
@@ -54,6 +54,7 @@ namespace Backlot
             else { BuildLoader(-8, 28, Mathf.PI, 0.05f); BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z); }
             if (SNOW)
             {
+                BuildLoaderBlower();
                 if (VILLAGE) BuildBlower(155,148.75f,-Mathf.PI/2);
                 else BuildBlower(70,135.9f,loader.yaw);
                 BuildTrain();
@@ -114,6 +115,7 @@ namespace Backlot
                 thr = updateLoader(inp, dt);
                 hydOn = loader.a != prevA || loader.b != prevB;
                 if (loader.tool == "plow") plowWork(dt, inp);
+                else if (loader.tool == "blower") LoaderBlowerWork(dt, inp);
                 else if (loader.tool == "bucket") blocked = bucketWork(dt, hydOn, loader.b > prevB, inp);
                 else if (loader.tool == "forks") forkWork(dt, prevA);
                 if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
@@ -197,9 +199,11 @@ namespace Backlot
         }
 
         const float OFFX = 5000; // the excavator is parked far off the map in the snow jobs
-        void SetSnowTool(string t)
+        internal void SetSnowTool(string t)
         {
             var L = loader; L.tool = t; L.plow.gameObject.SetActive(t == "plow"); L.bucket.gameObject.SetActive(t == "bucket");
+            if (loaderBlower) loaderBlower.gameObject.SetActive(t == "blower");
+            L.bucketFloat = plowFloat = loaderBlowerFloat = false;
             BUCKET_CAP = 2.2f; L.cap = BUCKET_CAP; setArm(); L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));
         }
         public void Toast(string msg, float secs = 1.6f) => Hud.I?.Toast(msg, secs);
