@@ -7,47 +7,72 @@ namespace Backlot
 {
     public partial class Game
     {
-        readonly List<(Transform key, Material material, System.Action click, System.Func<bool> state)> cabKeys = new();
+        readonly Dictionary<string,List<(Transform key, Material material, System.Action click, System.Func<bool> state)>> cabKeys = new();
         AudioSource cabRadio;
         AudioClip radioLoop;
         bool radioOn;
 
         void BuildCabKeys()
         {
-            if (!loader.cabInterior) return;
-            var panel = U.Node("Cab switch panel", loader.cabInterior, .41f, 2.50f, .07f);
-            panel.localRotation = Quaternion.LookRotation(new Vector3(0,.33f,-1));
-            Kit.Box(.195f,.071f,.026f,Mats.Std(0x232c33),0,0,0,panel);
+            // Mount coordinates are relative to the body/house or imported interior in metres.
+            MountCabKeys("loader",loader.cabInterior,new Vector3(.34f,2.43f,.013f),new Vector3(0,.32f,-1),.91f);
+            if (!SNOW)
+                MountCabKeys("exc",exc.cabInterior,new Vector3(.35f,2.605f,.752f),new Vector3(.5f,.48f,-1),.73f);
+            if (SNOW)
+            {
+                MountCabKeys("salt",saltTruck.g,new Vector3(.02f,2.174f,3.22f),new Vector3(.42f,.78f,-1));
+                MountCabKeys("blower",blower.g,new Vector3(.23f,1.39f,.52f),new Vector3(0,1.5f,-1),.85f);
+            }
+            if (RURAL) MountCabKeys("lorry",lorry.g,new Vector3(.24f,2.223f,3.00f),new Vector3(.27f,1f,-1));
+            if (FOREST)
+            {
+                MountCabKeys("harv",harv.g,new Vector3(.29f,2.427f,1.49f),new Vector3(-.25f,1f,-1));
+                MountCabKeys("fwd",fwd.g,new Vector3(.29f,2.178f,2.24f),new Vector3(-.25f,1f,-1));
+            }
+        }
+
+        void MountCabKeys(string machine,Transform dashboard,Vector3 position,Vector3 facing,float size=1)
+        {
+            if (!dashboard) return;
+            var panel = U.Node(machine+" dashboard switch bank",dashboard);
+            panel.localPosition=position;
+            panel.localRotation=Quaternion.LookRotation(facing);
+            panel.localScale=Vector3.one*size;
+            var keys = new List<(Transform key, Material material, System.Action click, System.Func<bool> state)>();
+            cabKeys.Add(machine,keys);
+            // Recess the bezel into the fascia; only the caps and labels stand proud.
+            Kit.Box(.198f,.063f,machine=="blower"?.19f:.060f,Mats.Std(0x232c33),0,0,machine=="blower"?-.09f:-.024f,panel);
             void Button(float x,string label,int color,System.Action press,System.Func<bool> state)
             {
                 var m=Mats.Std(color);
-                var key=Kit.Box(.050f,.045f,.023f,m,x,0,.020f,panel);
+                var key=Kit.Box(.050f,.041f,.013f,m,x,0,.009f,panel);
                 var text=TextTex.Sign(new[] { new TextTex.Line(label,240,.5f) },1,1,bg:color,ink:0xffffff,border:false);
                 var face=new MB().Plane(.043f,.040f).Mesh("switch label");
-                Kit.Mesh(face,Mats.Std(0xffffff,tex:text,twoSided:true),key,0,0,.013f,false);
-                cabKeys.Add((key,m,press,state));
+                Kit.Mesh(face,Mats.Std(0xffffff,tex:text,twoSided:true),key,0,0,.0075f,false);
+                keys.Add((key,m,press,state));
             }
-            Button(.06f,"U",0x385976,()=>ToggleMachineLight(false),()=>machineLights["loader"].work);
-            Button(0,"Y",0x815424,()=>ToggleMachineLight(true),()=>machineLights["loader"].beacon);
+            Button(.06f,"U",0x385976,()=>ToggleMachineLight(false),()=>machineLights[machine].work);
+            Button(0,"Y",0x815424,()=>ToggleMachineLight(true),()=>machineLights[machine].beacon);
             Button(-.06f,"M",0x345850,ToggleCabRadio,()=>radioOn);
         }
 
         // Pick the physical switch in its own local box, using the same mirrored projection as the display.
         bool TryCabClick(Mouse mouse)
         {
-            if (camMode!="cab" || active!="loader" || !mouse.leftButton.wasPressedThisFrame) return false;
+            if (camMode!="cab" || !mouse.leftButton.wasPressedThisFrame) return false;
             return ClickCabPoint(mouse.position.ReadValue());
         }
         bool ClickCabPoint(Vector2 point)
         {
+            if (!cabKeys.TryGetValue(active,out var keys)) return false;
             var projection=cam.projectionMatrix;
             cam.ResetProjectionMatrix();
             var ray=cam.ScreenPointToRay(new Vector3(Screen.width-point.x,point.y));
             cam.projectionMatrix=projection;
-            float nearest=1.2f; System.Action chosen=null;
-            foreach(var entry in cabKeys)
+            float nearest=1.5f; System.Action chosen=null;
+            foreach(var entry in keys)
             {
-                var local=new Ray(entry.key.InverseTransformPoint(ray.origin),entry.key.InverseTransformDirection(ray.direction));
+                var local=new Ray(entry.key.InverseTransformPoint(ray.origin),entry.key.InverseTransformVector(ray.direction));
                 if(new Bounds(Vector3.zero,new Vector3(.054f,.049f,.029f)).IntersectRay(local,out float d) && d<nearest)
                 { nearest=d; chosen=entry.click; }
             }
@@ -56,8 +81,8 @@ namespace Backlot
         }
         void UpdateCabKeys()
         {
-            if(camMode!="cab" || active!="loader") return;
-            foreach(var entry in cabKeys) entry.material.SetColor("_Emission",entry.state()?Hex(0x75bbad).linear*.30f:Color.black);
+            if(camMode!="cab" || !cabKeys.TryGetValue(active,out var keys)) return;
+            foreach(var entry in keys) entry.material.SetColor("_Emission",entry.state()?Hex(0x75bbad).linear*.30f:Color.black);
         }
 
         void ToggleCabRadio()
@@ -102,11 +127,19 @@ namespace Backlot
 
         internal bool TestCabRadio()
         {
-            if (cabKeys.Count != 3) return false;
-            var point=cam.WorldToScreenPoint(cabKeys[2].key.position);
-            if (point.z <= 0 || point.x < 0 || point.x > Screen.width || point.y < 0 || point.y > Screen.height) return false;
-            bool ok=ClickCabPoint(point) && cabRadio && cabRadio.isPlaying && radioLoop.samples==576000;
-            return ClickCabPoint(point) && ok && !cabRadio.isPlaying;
+            if (!cabKeys.TryGetValue(active,out var keys) || keys.Count != 3) return false;
+            foreach (var entry in keys)
+            {
+                var point=cam.WorldToScreenPoint(entry.key.position);
+                if (point.z <= 0 || point.x < 0 || point.x > Screen.width || point.y < 0 || point.y > Screen.height)
+                {
+                    Debug.Log($"Cab switch out of view on {active}: {point}");
+                    return false;
+                }
+                bool before=entry.state();
+                if (!ClickCabPoint(point) || entry.state()==before || !ClickCabPoint(point) || entry.state()!=before) return false;
+            }
+            return cabRadio && !cabRadio.isPlaying && radioLoop.samples==576000;
         }
         void ReleaseCabRadio() { if(radioLoop) Destroy(radioLoop); }
     }

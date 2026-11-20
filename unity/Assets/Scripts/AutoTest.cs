@@ -58,6 +58,20 @@ namespace Backlot
                 { Log("FAIL: loader load or gauges"); Application.Quit(1); yield break; }
                 yield return Shot("loader_gauges");
             }
+            if (name == "cab-switches")
+            {
+                Hud.I.Default(); G.camMode="cab";
+                var machines=G.SNOW ? new[] {"loader","blower","salt"} : G.FOREST ? new[] {"loader","exc","harv","fwd"} : G.RURAL ? new[] {"loader","exc","lorry"} : new[] {"loader","exc"};
+                foreach (string machine in machines)
+                {
+                    G.active=machine;
+                    yield return new WaitForSeconds(.3f);
+                    bool ok=G.TestCabRadio();
+                    Log($"cab switches {machine}: {ok}");
+                    yield return Shot($"dash_{machine}");
+                    if(!ok) { Application.Quit(1); yield break; }
+                }
+            }
             if (name == "audio")
             {
                 Hud.I.Default();
