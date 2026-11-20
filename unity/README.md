@@ -1,0 +1,73 @@
+# Backlot Loader for macOS (Unity)
+
+The desktop version of the game, on the `unity` branch. It is a port of the web version (`../index.html`), which
+stays the reference for how everything should behave: the Unity code follows its functions closely, often line by
+line, and most C# methods keep the JavaScript names (`updateLoader`, `bucketWork`, `genPit`, ...) so the two are easy
+to compare. Unity 6000.6.9f1, URP, C#, macOS (Mono backend).
+
+## Building and running
+
+Everything is done from the command line; the editor is only needed for playing in it or inspecting things.
+
+```
+U=/Applications/Unity/Hub/Editor/6000.6.9f1/Unity.app/Contents/MacOS/Unity
+$U -batchmode -nographics -projectPath unity -executeMethod Setup.Configure -quit -logFile /tmp/cfg.log   # once, or after changing project settings
+$U -batchmode -nographics -projectPath unity -executeMethod Setup.BuildMac  -quit -logFile /tmp/build.log # builds unity/Build/BacklotLoader.app
+open unity/Build/BacklotLoader.app
+```
+
+`Setup.BuildMac` copies the vehicle models in from `../assets/models` (into `Assets/StreamingAssets/models`, which
+git ignores), so the models stay in one place for both versions. In the editor the models are read straight from
+`../assets/models`.
+
+Command-line options for the app (`"BacklotLoader.app/Contents/MacOS/Backlot Loader" ...`):
+
+| Option | What it does |
+|---|---|
+| `-map dirt` / `-map forest` | start that map directly, skipping the start screen |
+| `-fps` | a frame-rate readout in the corner |
+| `-autotest dig\|pit\|forest -shots DIR` | run a scripted test (`Assets/Scripts/AutoTest.cs`), save screenshots to DIR and quit |
+| `-logFile FILE` | where Unity writes the log (the tests write `TEST ...` lines there) |
+| `-screen-width 1280 -screen-height 720 -screen-fullscreen 0` | Unity's own window options |
+
+## How it is put together
+
+- **One scene, everything in code.** `Assets/Scenes/Main.unity` holds a single `Boot` object. Like the web version,
+  the game builds all of its world in code when a map starts: terrain, buildings, signs, machines.
+- **`Game` is the web version's `boot()` closure** as a partial class spread over `Assets/Scripts/Game/*.cs`, one file
+  per system (`Game.Grid.cs` the heightfield, `Game.Loader.cs` the wheel loader, `Game.Pit.cs` the gravel pit's
+  business, `Game.Forest*.cs` Skogsskiftet, ...). Shared state lives on `Game` as it did in the closure.
+- **Coordinates are three.js's.** All game code uses the web version's coordinates and angles unchanged: y up, a
+  heading of 0 faces +z, a machine's local +x is its left. Unity's rotation matrices are numerically the same as
+  three.js's (`Quaternion.Euler` is three.js's 'YXZ' order; `U.XYZ` gives the default 'XYZ'), so numbers port as they
+  are. Only the picture would come out mirrored (three.js is right-handed, Unity left-handed), so the main camera's
+  projection is flipped left to right (`Game.Cam.cs`), and the game's shaders cull the other face to match
+  (`_Cull` defaults to Front). Procedural meshes keep three.js's counter-clockwise winding (`Core/Geo.cs`).
+- **Models.** `Core/Models.cs` loads the `.glb` files with glTFast, then mirrors them back into the game's
+  coordinates (positions, rotations, mesh vertices and winding) and makes the game's own materials for them
+  (`GameMaterials`), so the rig code works on the same numbers as `attachModel` in the web version: named parts are
+  re-parented onto the game's joints while the machine stands at the origin in its modelling pose.
+- **Shaders.** `Backlot/VertexLit` (`Assets/Shaders/VertexLit.shader`) is the game's lit surface for everything: base
+  colour times vertex colour times texture, roughness, metalness, emission, URP lighting, shadows, SSAO and fog; the
+  `_INSTCOLOR` keyword adds a per-instance colour for instanced drawing (trees, tufts, clumps). `Backlot/Unlit` is for
+  the sky and glows. Because every material is made at runtime, `Setup.Configure` tells the build to keep the
+  instancing and fog variants (otherwise Unity strips them and instanced things silently disappear).
+- **Interface.** UI Toolkit, built in code (`Assets/Scripts/UI`): `Hud` (machine, load bar, stats, gears, toasts,
+  tags over trucks, the stock card, panels, the minimap), `Menu` (start screen and pause menu), `Settings`.
+  Text on signs and the weighbridge display is drawn into textures with the game's fonts (`Core/TextTex.cs`).
+- **Sound** is synthesised sample by sample (`Game/Audio.cs`), like the web version's oscillators.
+- **Saves** are one file per map in the app's persistent data folder (`~/Library/Application Support/Tomas
+  Jonsson/Backlot Loader`): the grids compressed plus a JSON block (`Game/Save.cs`, `Game.SaveLoad.cs`). The account
+  is `profile.json` next to them (`Game/Profile.cs`).
+
+## Where the port stands
+
+| Map | State |
+|---|---|
+| Grustaget (`dirt`) | Playable: loader with bucket, big bucket and forks, excavator, customers and orders, weighbridge, plants, boulders and big bags, the working day and its summary, saves. |
+| Skogsskiftet (`forest`) | Playable: the seeded forest, cutting areas, harvester and forwarder with their cranes and assisted work, logs and piles, landing, saves. |
+| Granbacka (`rural`) | Not ported yet (roads and jobs, cones, seasons, traffic, the lorry, the machine hall). |
+| Kvarnby (`village`), Paulus Hook (`snow`) | Not ported yet (snow physics, plows, salt truck, snow blower, city and village, traffic and the train). |
+
+Not yet in the Unity version on any map: tyre tracks, exhaust smoke, beacons and headlights at night, rain and
+weather, the garage and upgrades, tips, the controls panel, mirrors, the cab instruments' needles and screen.

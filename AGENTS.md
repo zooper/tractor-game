@@ -11,3 +11,4 @@
 - Keep the game screen free of instructions: explanations belong on the start screen's Controls panel or in the one-at-a-time tips (`TIPS` in `boot()`, with key / touch / pad wording); in-game toasts are for short feedback.
 - Where things stand and what is next: HANDOFF.md.
 - Testing: serve the folder (`python3 -m http.server`) and open `index.html`; add `?fps` for a frame-rate readout.
+- On the `unity` branch, `unity/` holds the macOS desktop port (see `unity/README.md`). It follows `index.html`, which stays the reference; game changes for the desktop version go into the C# port, keeping the web version's names and coordinates.

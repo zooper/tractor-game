@@ -246,3 +246,11 @@ These are also in AGENTS.md.
 - State that should survive Continue goes in both `stateCore()` / `makeSave()` and `start()`.
 - No instructions on the game screen: explanations go in Controls or in the tips.
 - Comments explain the why in plain sentences, and commit messages are descriptive.
+
+## The Unity version (branch `unity`)
+
+A macOS desktop version in Unity lives in `unity/` on the `unity` branch; see `unity/README.md` for building,
+testing and how it is put together. It ports the web version function by function (C# methods keep the JavaScript
+names), in the web version's own coordinates. Grustaget and Skogsskiftet are playable; Granbacka, Kvarnby and Paulus
+Hook are next, in that order. When porting a system, read its section of `index.html` and follow it closely; the
+web version stays the reference for behaviour.
