@@ -11,13 +11,22 @@ namespace Backlot
 
     public static class Profile
     {
-        static string PathF => System.IO.Path.Combine(Application.persistentDataPath, "profile.json");
+        static string PathF => Path.Combine(Boot.Arg("-save-dir", Application.persistentDataPath), "profile.json");
         public static ProfileData Load()
         {
             try { if (File.Exists(PathF)) return JsonUtility.FromJson<ProfileData>(File.ReadAllText(PathF)) ?? new ProfileData(); } catch { }
             return new ProfileData();
         }
-        public static void Write(ProfileData p) { try { File.WriteAllText(PathF, JsonUtility.ToJson(p, true)); } catch (System.Exception e) { Debug.LogWarning("profile: " + e.Message); } }
+        public static void Write(ProfileData p)
+        {
+            try
+            {
+                string path=PathF;
+                Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
+                File.WriteAllText(path, JsonUtility.ToJson(p, true));
+            }
+            catch (System.Exception e) { Debug.LogWarning("profile: " + e.Message); }
+        }
         public static float Wallet => Load().wallet;
         // always from a fresh load, never a stale copy
         public static void AddMoney(float kr) { var p = Load(); p.wallet += kr; Write(p); }

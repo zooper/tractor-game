@@ -41,25 +41,36 @@ namespace Backlot
 
         // ---- tools ----
         public class Tool { public Transform g, fill; public Material fillMat; public float cap; public string name, tool; public Vector3? parked; }
-        public Dictionary<string, Tool> tools;
-        public string toolKey = "bucket";
-        public Item held;
+        public ref Dictionary<string,Tool> tools=>ref loader.rig.tools;
+        public ref string toolKey=>ref loader.rig.toolKey;
+        public ref Item held=>ref loader.rig.held;
         const float LIFT_MAX = 4.6f;
 
-        void SetupPitTools()
+        void SetupPitTools(float rackOffset=0)
         {
             var L = loader;
             tools = new Dictionary<string, Tool>();
             tools["bucket"] = new Tool { g = L.bucket, fill = L.fill, fillMat = L.fillMat, cap = BUCKET_CAP, name = "Skopa", tool = "bucket" };
             // the big bucket: a copy of the bucket, larger, with its own load
             var big = Instantiate(L.bucket.gameObject, world).transform; big.name = "big bucket"; big.localScale = new Vector3(1.22f, 1.12f, 1.28f);
+            if(L.volvoLegacyLinkage!=null||L.falken!=null)
+            {
+                foreach(string n in new[]{"approved_gp_form","approved_gp_mount"})
+                    if(big.Find(n) is Transform approved&&approved)Destroy(approved.gameObject);
+                var legacy=big.Find("legacy_volvo_bucket");if(legacy)legacy.gameObject.SetActive(true);
+                if(L.falken!=null)
+                {
+                    var spare=FindDeep(L.arm,"legacy_volvo_bucket");
+                    if(spare){var copy=Instantiate(spare.gameObject,big);copy.SetActive(true);}
+                }
+            }
             var bf = big.Find("load"); var bm = Mats.New(new Color(0.6f, 0.5f, 0.4f), 0.95f); bf.GetComponent<MeshRenderer>().sharedMaterial = bm; bf.gameObject.SetActive(false);
             tools["big"] = new Tool { g = big, fill = bf, fillMat = bm, cap = 2.8f, name = "Lättmaterialskopa", tool = "bucket" };
             tools["forks"] = new Tool { g = BuildForks(), cap = 0.001f, name = "Pallgafflar", tool = "forks" };
             tools["none"] = new Tool { g = BuildCoupler(), cap = 0.001f, name = "Inget redskap", tool = "none" };
             foreach (var k in new[] { "forks", "none" }) { var d = U.Node("load", tools[k].g); tools[k].fill = d; tools[k].fillMat = bm; d.gameObject.SetActive(false); }
             tools["none"].g.gameObject.SetActive(false);
-            parkTool("big", RACK.x - 4, RACK.y + 1, PI); parkTool("forks", RACK.x + 4, RACK.y + 1, PI); // coupler side toward the yard
+            parkTool("big", RACK.x - 4, RACK.y + 1+rackOffset, PI); parkTool("forks", RACK.x + 4, RACK.y + 1+rackOffset, PI); // coupler side toward the yard
         }
         Transform BuildForks()
         {

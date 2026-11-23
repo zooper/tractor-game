@@ -22,7 +22,7 @@ namespace Backlot
             if(!SNOW) AddCabDisplay("exc",exc.house,exc.cabInterior,new Vector3(.68f,1.95f,.3f),new Vector3(.34f,1.82f,.777f),.155f);
             if(SNOW)
             {
-                AddCabDisplay("salt",saltTruck.g,saltTruck.g,new Vector3(.5f,2.55f,2.45f),new Vector3(.02f,2.255f,3.25f),.165f);
+                AddCabDisplay("salt",saltTruck.g,saltTruck.g,new Vector3(.5f,2.55f,2.45f),new Vector3(-.17f,2.382f,3.10f),.165f);
                 AddCabDisplay("blower",blower.g,null,new Vector3(0,1.85f,.05f),new Vector3(-.21f,1.39f,.51f),.15f);
             }
             if(RURAL) AddCabDisplay("lorry",lorry.g,null,new Vector3(.5f,2.55f,2.45f),new Vector3(.58f,2.244f,3.012f),.20f);
@@ -38,7 +38,15 @@ namespace Backlot
             otherDisplays.Add(key,d);
             var mount=Node("Instrument display",root,pos.x,pos.y,pos.z);
             mount.localRotation=Quaternion.LookRotation(eye-pos);
-            Kit.Box(width+.014f,width*.56f+.012f,.027f,Mats.Std(0x202931),0,0,-.008f,mount,false);
+            var bezel=CabHardware("display_bezel",mount);
+            bezel.localScale=new Vector3(width+.014f,width+.022f,.5f);
+            if(key=="salt")
+            {
+                var foot=CabHardware("salt_lcd_mount",root);
+                var back=mount.localRotation*new Vector3(0,-.025f,-.022f);
+                foot.localPosition=new Vector3(pos.x+back.x,2.286f,pos.z+back.z);
+                foot.localRotation=Quaternion.Euler(0,mount.localEulerAngles.y,0);
+            }
             d.material=Mats.Std(0xffffff,.9f,twoSided:true);
             d.face=Kit.Mesh(new MB().Plane(width,width*.56f).Mesh("Dashboard LCD"),d.material,mount,0,0,.007f,false);
             if(!needleRoot) return;

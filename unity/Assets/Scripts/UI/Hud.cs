@@ -16,7 +16,14 @@ namespace Backlot
         public bool Blocking => blockers > 0;
         public int blockers;
         Label machine, fillLbl, fillTxt, toast, fps, clock; VisualElement fillBar, gears, stats;
-        float toastT, fpsT; int fpsN;
+        float toastT;
+        readonly float[] frameTimes=new float[2048], frameSort=new float[2048];
+        bool showFps;
+        int frameCount,frameNext,logFrames,logSlow;
+        float logWorst;
+        double lastFrame,nextFps,logStarted;
+        internal bool FpsVisible=>showFps;
+        internal string FpsText=>fps.text;
         readonly List<Label> gearCells = new List<Label>();
         readonly List<(Label k, Label v)> statRows = new List<(Label, Label)>();
 
@@ -87,8 +94,11 @@ namespace Backlot
             toast.style.backgroundColor = new Color(0.08f, 0.07f, 0.055f, 0.82f); toast.style.paddingLeft = toast.style.paddingRight = 14; toast.style.paddingTop = toast.style.paddingBottom = 7;
             toast.style.borderTopLeftRadius = toast.style.borderTopRightRadius = toast.style.borderBottomLeftRadius = toast.style.borderBottomRightRadius = 3;
             toast.style.display = DisplayStyle.None;
-            fps = L("", Bold, 12, Color.white, hud); Abs(fps, null, null, 18, 16);
-            fps.style.display = System.Environment.GetCommandLineArgs().Contains("-fps") ? DisplayStyle.Flex : DisplayStyle.None;
+            fps = L("", Bold, 15, Color.white, root, false); Abs(fps, null, null, 18, 16);
+            fps.pickingMode=PickingMode.Ignore;
+            fps.style.backgroundColor=new Color(.055f,.065f,.075f,.88f);
+            Pad(fps,10,6);Round(fps,4);
+            SetFpsVisible(Boot.Flag("-fps"));
         }
 
         public void Toast(string msg, float secs) { toast.text = msg.ToUpperInvariant(); toast.style.display = DisplayStyle.Flex; toastT = secs; }
@@ -114,8 +124,44 @@ namespace Backlot
         {
             PanelKeys();
             if (toastT > 0) { toastT -= Time.unscaledDeltaTime; if (toastT <= 0) toast.style.display = DisplayStyle.None; }
-            fpsN++; fpsT += Time.unscaledDeltaTime;
-            if (fpsT > 0.5f) { var G = Game.I; fps.text = $"{Mathf.RoundToInt(fpsN / fpsT)} fps · grid {(G ? G.N : 0)} · {Screen.width}x{Screen.height}"; fpsN = 0; fpsT = 0; }
+            if(UnityEngine.InputSystem.Keyboard.current?.f7Key.wasPressedThisFrame==true)SetFpsVisible(!showFps);
+            if(showFps)SampleFrameTiming();
+        }
+
+        void SetFpsVisible(bool on)
+        {
+            showFps=on;fps.style.display=on?DisplayStyle.Flex:DisplayStyle.None;
+            if(!on)return;
+            fps.BringToFront();fps.text="Mäter bildfrekvens…";
+            frameCount=frameNext=logFrames=logSlow=0;logWorst=0;
+            lastFrame=0;nextFps=0;logStarted=Time.realtimeSinceStartupAsDouble;
+        }
+        void SampleFrameTiming()
+        {
+            double now=Time.realtimeSinceStartupAsDouble;
+            double previous=lastFrame;lastFrame=now;
+            if(previous<=0||now<=previous)return;
+            float ms=(float)((now-previous)*1000);
+            frameTimes[frameNext]=ms;frameNext=(frameNext+1)%frameTimes.Length;
+            frameCount=Mathf.Min(frameCount+1,frameTimes.Length);
+            logFrames++;logWorst=Mathf.Max(ms,logWorst);if(ms>33.33f)logSlow++;
+            if(now>=nextFps)
+            {
+                nextFps=now+.25;
+                float sum=0;int count=0;
+                while(count<frameCount&&sum<2000)
+                {
+                    float frame=frameTimes[(frameNext+frameTimes.Length-1-count)%frameTimes.Length];
+                    frameSort[count++]=frame;sum+=frame;
+                }
+                System.Array.Sort(frameSort,0,count);
+                float p95=frameSort[Mathf.CeilToInt(count*.95f)-1],worst=frameSort[count-1];
+                fps.text=$"{1000*count/sum:0} FPS  ·  95 % inom {p95:0.0} ms  ·  max {worst:0.0} ms";
+            }
+            if(now-logStarted<5)return;
+            var game=Game.I;
+            Debug.Log($"FRAME TIMING: {(game?game.SCN:"menu")}/{(game?game.active:"-")} {Screen.width}x{Screen.height}, {logFrames/(now-logStarted):F1} FPS, peak {logWorst:F1} ms, {logSlow}/{logFrames} frames over 33.3 ms");
+            logStarted=now;logFrames=logSlow=0;logWorst=0;
         }
     }
 

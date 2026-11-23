@@ -11,9 +11,19 @@ namespace Backlot
     public partial class Game
     {
         const int CH = 64;
-        class Chunk { public int i0, j0, n, m; public Mesh mesh; public Vector3[] v, nr; public Color[] c; public bool dirty; }
+        class Chunk
+        {
+            public int i0,j0,n,m,minX,maxX,minZ,maxZ;
+            public Mesh mesh;
+            public Vector3[] v,nr;
+            public Color[] c;
+            public bool dirty;
+        }
         Chunk[] chunks; int chunksX;
+        readonly List<Chunk> dirtyChunks=new();
+        int lastTerrainChunks,lastTerrainVertices;
         Color[] tcol; Vector3[] tnrm; // per grid vertex, linear colour and normal
+        Color32[] mapGround; // The same shade in display space, before terrain's linear conversion.
         public bool gradeView;
         Material terrainMat;
 
@@ -21,8 +31,9 @@ namespace Backlot
 
         void BuildTerrain()
         {
-            tcol = new Color[NV]; tnrm = new Vector3[NV];
+            tcol = new Color[NV]; tnrm = new Vector3[NV];mapGround=new Color32[NV];
             terrainMat = Mats.New(Color.white, 0.92f, 0, vcol: true);
+            if(VILLAGE)terrainMat.SetFloat("_IceTerrain",1);
             var root = U.Node("Terrain", world);
             chunksX = (N + CH - 1) / CH;
             chunks = new Chunk[chunksX * chunksX];
@@ -49,30 +60,81 @@ namespace Backlot
             dirtyAll(); UpdateTerrain();
         }
 
-        // recompute the changed cells (plus a margin for the normals and the occlusion) and refresh their chunks
+        // Each chunk is uploaded at most once per frame. Adjacent meshes share their
+        // edge vertices, so include both copies and the normal/occlusion apron.
+        void MarkTerrainRect(int i0,int i1,int j0,int j1)
+        {
+            if(chunks==null)return; // BuildTerrain marks the entire mesh after initialization.
+            i0=Mathf.Max(0,i0-2);i1=Mathf.Min(N,i1+2);
+            j0=Mathf.Max(0,j0-2);j1=Mathf.Min(N,j1+2);
+            int c0=Mathf.Max(0,(i0-1)/CH),c1=Mathf.Min(chunksX-1,i1/CH);
+            int r0=Mathf.Max(0,(j0-1)/CH),r1=Mathf.Min(chunksX-1,j1/CH);
+            for(int z=r0;z<=r1;z++)for(int x=c0;x<=c1;x++)
+            {
+                var c=chunks[z*chunksX+x];
+                int loX=Mathf.Max(i0,c.i0),hiX=Mathf.Min(i1,c.i0+c.n);
+                int loZ=Mathf.Max(j0,c.j0),hiZ=Mathf.Min(j1,c.j0+c.m);
+                if(!c.dirty)
+                {
+                    c.dirty=true;dirtyChunks.Add(c);
+                    c.minX=loX;c.maxX=hiX;c.minZ=loZ;c.maxZ=hiZ;
+                }
+                else
+                {
+                    c.minX=Mathf.Min(c.minX,loX);c.maxX=Mathf.Max(c.maxX,hiX);
+                    c.minZ=Mathf.Min(c.minZ,loZ);c.maxZ=Mathf.Max(c.maxZ,hiZ);
+                }
+            }
+        }
         void UpdateTerrain()
         {
-            if (di1 >= di0 && dj1 >= dj0) RefreshTerrain(di0, di1, dj0, dj1);
-            di0 = dj0 = int.MaxValue; di1 = dj1 = -1;
-            if (SNOW) RefreshSnowfallRows();
+            if(SNOW)RefreshSnowfallRows();
+            lastTerrainChunks=dirtyChunks.Count;lastTerrainVertices=0;
+            foreach(var c in dirtyChunks)
+            {
+                int vw=c.n+1;
+                for(int j=c.minZ;j<=c.maxZ;j++)for(int i=c.minX;i<=c.maxX;i++)
+                {
+                    ShadeVertex(i,j);
+                    int k=idx(i,j),q=(j-c.j0)*vw+i-c.i0;
+                    c.v[q].y=h[k];c.nr[q]=tnrm[k];c.c[q]=tcol[k];
+                }
+                lastTerrainVertices+=(c.maxX-c.minX+1)*(c.maxZ-c.minZ+1);
+                c.mesh.SetVertices(c.v);c.mesh.SetNormals(c.nr);c.mesh.SetColors(c.c);c.mesh.RecalculateBounds();
+                c.dirty=false;
+            }
+            dirtyChunks.Clear();
         }
 
-        void RefreshTerrain(int i0, int i1, int j0, int j1)
+        internal bool CheckSparseTerrain()
         {
-            i0 = Mathf.Max(0, i0 - 2); i1 = Mathf.Min(N, i1 + 2);
-            j0 = Mathf.Max(0, j0 - 2); j1 = Mathf.Min(N, j1 + 2);
-            for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) ShadeVertex(i, j);
-            int c0 = Mathf.Max(0, (i0 - 1) / CH), c1 = Mathf.Min(chunksX - 1, i1 / CH), r0 = Mathf.Max(0, (j0 - 1) / CH), r1 = Mathf.Min(chunksX - 1, j1 / CH);
-            for (int cj = r0; cj <= r1; cj++) for (int ci = c0; ci <= c1; ci++)
+            const int edge=CH*2;
+            int a=idx(edge,edge),b=idx(edge+CH*3+15,edge+CH*3+17);
+            int oldChunks=0,newChunks=0,oldVertices=0,newVertices=0;
+            var watch=new System.Diagnostics.Stopwatch();
+            double oldMs=0,newMs=0;
+            bool match=true;
+            for(int pass=0;pass<13;pass++)
+            {
+                MarkTerrainRect(edge,edge+CH*3+15,edge,edge+CH*3+17);
+                watch.Restart();UpdateTerrain();watch.Stop();
+                oldChunks=lastTerrainChunks;oldVertices=lastTerrainVertices;
+                if(pass>0)oldMs+=watch.Elapsed.TotalMilliseconds/12;
+                h[a]+=.01f;h[b]+=.01f;
+                dirtyCell(a);dirtyCell(b);
+                watch.Restart();UpdateTerrain();watch.Stop();
+                newChunks=lastTerrainChunks;newVertices=lastTerrainVertices;
+                if(pass>0)newMs+=watch.Elapsed.TotalMilliseconds/12;
+                for(int z=1;z<=2;z++)for(int x=1;x<=2;x++)
                 {
-                    var C = chunks[cj * chunksX + ci]; int vw = C.n + 1;
-                    for (int j = 0; j <= C.m; j++) for (int i = 0; i <= C.n; i++)
-                        {
-                            int k = idx(C.i0 + i, C.j0 + j), q = j * vw + i;
-                            C.v[q].y = h[k]; C.nr[q] = tnrm[k]; C.c[q] = tcol[k];
-                        }
-                    C.mesh.SetVertices(C.v); C.mesh.SetNormals(C.nr); C.mesh.SetColors(C.c); C.mesh.RecalculateBounds();
+                    var c=chunks[z*chunksX+x];
+                    int p=(edge-c.j0)*(c.n+1)+edge-c.i0;
+                    match &= Mathf.Abs(c.v[p].y-h[a])<.00001f;
+                    match &= (c.nr[p]-tnrm[a]).sqrMagnitude<1e-10f;
                 }
+            }
+            Debug.Log($"TEST terrain bursts: wide rectangle {oldChunks} chunks / {oldVertices} vertices / {oldMs:F2} ms; sparse {newChunks} chunks / {newVertices} vertices / {newMs:F2} ms; seams agree {match}");
+            return match&&newChunks==5&&oldChunks>newChunks&&newVertices<oldVertices/100;
         }
 
         void ShadeVertex(int i, int j)
@@ -90,7 +152,9 @@ namespace Backlot
                 float ao = clamp(1 - (avg - h[k]) * 2.4f, 0.45f, 1);
                 r *= ao; g *= ao; b *= ao;
             }
-            tcol[k] = new Color(lin(r), lin(g), lin(b), 1);
+            float gloss=VILLAGE&&markS[k]==7&&kind[k]<7?RinkGloss(k):0;
+            tcol[k] = new Color(lin(r), lin(g), lin(b), gloss);
+            mapGround[k]=(Color32)new Color(r,g,b,1);
         }
 
         // Granbacka's and Skogsskiftet's ground in the season's colours: gravel roads with paler wheel tracks and

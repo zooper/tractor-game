@@ -29,7 +29,7 @@ namespace Backlot
         }
 
         // a box in the middle of the screen: a title, lines of text, rows of figures, and buttons (the first is the default)
-        public void Panel(string id, string title, string[] lines, IList<(string, string)> rows, params (string label, System.Action act, bool primary)[] buttons)
+        public VisualElement Panel(string id, string title, string[] lines, IList<(string, string)> rows, params (string label, System.Action act, bool primary)[] buttons)
         {
             ClosePanel(id);
             var shade = Box(root); shade.style.position = Position.Absolute; shade.style.left = shade.style.right = shade.style.top = shade.style.bottom = 0;
@@ -48,6 +48,7 @@ namespace Backlot
             }
             panels[id] = shade; blockers++;
             if (buttons.Length > 0) { var first = buttons[0].act; defaultAction = () => { ClosePanel(id); first(); }; }
+            return box;
         }
         System.Action defaultAction;
         public void Default() { var a = defaultAction; defaultAction = null; a?.Invoke(); }
@@ -60,6 +61,7 @@ namespace Backlot
         // Enter or the controller's A takes a panel's first button
         void PanelKeys()
         {
+            if (HasPanel("pause")) Menu.UpdatePauseSliders();
             if (defaultAction == null) return;
             var kb = Keyboard.current; var gp = Gamepad.current;
             if ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (gp != null && gp.buttonSouth.wasPressedThisFrame)) { var a = defaultAction; defaultAction = null; a(); }
@@ -111,6 +113,7 @@ namespace Backlot
         }
         public void ResetGame()
         {
+            ResetMouseControls();
             foreach (var l in tags.Values) l.RemoveFromHierarchy(); tags.Clear();
             foreach (var p in panels.Values) p.RemoveFromHierarchy(); panels.Clear(); defaultAction = null; blockers = 0;
             if (stockCard != null) { stockCard.RemoveFromHierarchy(); stockCard = null; stockRows.Clear(); }

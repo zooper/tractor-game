@@ -53,7 +53,10 @@ namespace Backlot
         float gateAngle=1.45f,crossingX,crossingZ;
         bool crossingClosed;
         AudioSource crossingBell;
-        float nextBell;
+        const float BellPeriod=.62f;
+        float warningTime,nextBell;
+        bool warningActive;
+        int bellStrikes;
 
         void MarkRailGround()
         {
@@ -118,7 +121,7 @@ namespace Backlot
                 float f = Mathf.Min(1,i / 240f);
                 samples[i] *= f; samples[samples.Length - 1 - i] *= f;
             }
-            var src = coach.gameObject.AddComponent<AudioSource>();
+            var src = Settings.AddEffectsSource(coach.gameObject);
             src.clip = AudioClip.Create("Rail rolling stock", samples.Length, 1, sr, false);
             src.clip.SetData(samples, 0); src.loop = true; src.playOnAwake = false;
             src.spatialBlend = 1; src.minDistance = 12; src.maxDistance = 115; src.volume = 0;
@@ -128,16 +131,21 @@ namespace Backlot
         {
             var data=Json.O(Json.Get(snowData,"crossing"));
             crossingX=Json.F(Json.Get(data,"x")); crossingZ=Json.F(Json.Get(data,"z"));
-            crossingBell=Node("crossing bell",world,crossingX,1.8f,crossingZ).gameObject.AddComponent<AudioSource>();
+            crossingBell=Settings.AddEffectsSource(Node("crossing bell",world,crossingX,1.8f,crossingZ).gameObject);
             crossingBell.spatialBlend=1; crossingBell.minDistance=12; crossingBell.maxDistance=120; crossingBell.volume=.42f;
-            const int sampleRate=24000;
-            var samples=new float[sampleRate/3];
+            crossingBell.playOnAwake=false;crossingBell.loop=false;
+            // Original modal model of a small steel railway gong: a short mallet attack,
+            // sustained bright paired modes, and faster-decaying high metallic partials.
+            const int sampleRate=48000;
+            var samples=new float[(int)(sampleRate*.52f)];
             for(int i=0;i<samples.Length;i++)
             {
                 float t=(float)i/sampleRate;
-                samples[i]=(.68f*Mathf.Sin(2*PI*880*t)+.28f*Mathf.Sin(2*PI*2210*t))*Mathf.Exp(-15*t)*Mathf.Min(1,t*800);
+                float Mode(float frequency,float fall)=>Mathf.Sin(2*PI*frequency*t)*Mathf.Exp(-fall*t);
+                float tone=.48f*Mode(1480,6.2f)+.19f*Mode(1493,7.5f)+.19f*Mode(2384,11)+.11f*Mode(3125,15)+.045f*Mode(4870,43);
+                samples[i]=tone*Mathf.SmoothStep(0,1,t*700)*Mathf.SmoothStep(0,1,(.52f-t)*28);
             }
-            crossingBell.clip=AudioClip.Create("Crossing bell",samples.Length,1,sampleRate,false);
+            crossingBell.clip=AudioClip.Create("Level crossing steel gong",samples.Length,1,sampleRate,false);
             crossingBell.clip.SetData(samples,0);
             for(int i=0;i<2;i++) train.crossing[i]=train.tracks[i].Nearest(new Vector2(crossingX,crossingZ));
             Material white=Mats.Std(0xf0efe1), red=Mats.Std(0xb3262c), iron=Mats.Std(0x303b43);
@@ -209,15 +217,27 @@ namespace Backlot
             if(!VILLAGE) return;
             float ds=T.crossing[T.route]-T.s;
             crossingClosed=T.state==0 && ds<75 && ds>-34;
-            if(crossingClosed && time>=nextBell && crossingBell) { crossingBell.Play(); nextBell=time+.56f; }
             gateAngle=Mathf.MoveTowards(gateAngle,crossingClosed?0:1.45f,dt*.9f);
-            int lamp=Mathf.FloorToInt(time*2.8f)%2;
+            bool warn=crossingClosed || gateAngle<1.45f;
+            if(warn && !warningActive) warningTime=nextBell=0;
+            if(warn)
+            {
+                if(warningTime>=nextBell && crossingBell)
+                {
+                    crossingBell.Play();bellStrikes++;
+                    nextBell+=BellPeriod;
+                }
+                warningTime+=dt;
+            }
+            else if(warningActive && crossingBell) crossingBell.Stop();
+            warningActive=warn;
+            int lamp=Mathf.FloorToInt(warningTime*2.8f)%2;
             for(int i=0;i<2;i++)
             {
                 gates[i].localRotation=Rz((i==0?1:-1)*gateAngle);
                 for(int j=0;j<2;j++)
                 {
-                    var mat=crossingClosed && lamp==j?crossingOn:crossingOff;
+                    var mat=warningActive && lamp==j?crossingOn:crossingOff;
                     if(crossingLamps[i,j].sharedMaterial!=mat) crossingLamps[i,j].sharedMaterial=mat;
                 }
             }
@@ -231,6 +251,38 @@ namespace Backlot
             var T=train; T.route=0; T.state=0; T.served=atCrossing;
             T.s=(atCrossing?T.crossing[0]:T.stop[0])-30; T.v=6;
             return T.tracks[0].At(T.s+(atCrossing?10:13));
+        }
+
+        internal bool CheckCrossingGong()
+        {
+            var T=train;if(!VILLAGE || T==null || !crossingBell || !crossingBell.outputAudioMixerGroup)return false;
+            T.route=0;T.s=T.crossing[0]-80;T.state=0;T.served=true;T.v=6;
+            warningActive=false;gateAngle=1.45f;crossingBell.Stop();bellStrikes=0;
+            float first=-1,last=-1,largestError=0;bool down=false,alternate=false,matched=true,stop=false;
+            for(int i=0;i<1300;i++)
+            {
+                float tick=i*.02f;int prior=bellStrikes;
+                UpdateTrain(.02f);
+                bool left=crossingLamps[0,0].sharedMaterial==crossingOn,right=crossingLamps[0,1].sharedMaterial==crossingOn;
+                if(bellStrikes>prior)
+                {
+                    if(first<0){first=tick;matched&=left!=right && gateAngle<1.45f;}
+                    else largestError=Mathf.Max(largestError,Mathf.Abs((tick-last)-BellPeriod));
+                    last=tick;matched&=warningActive;
+                }
+                alternate|=right;down|=CrossingDown;
+                if(first>=0 && !warningActive)
+                {
+                    stop=!left&&!right && CrossingClear && !crossingBell.isPlaying;
+                    int count=bellStrikes;
+                    for(int n=0;n<25;n++)UpdateTrain(.02f);
+                    stop&=bellStrikes==count;break;
+                }
+            }
+            var clip=crossingBell.clip;var pcm=new float[clip.samples];
+            bool imported=clip.GetData(pcm,0) && Mathf.Abs(pcm[10])>1e-4f && Mathf.Abs(pcm[^1])<.001f;
+            Debug.Log($"TEST crossing gong: first {first:F2}s, strikes {bellStrikes}, max cadence error {largestError:F3}s, gate down {down}, lamps alternate {alternate}, stopped at clear {stop}, playable PCM {imported}");
+            return first>=0 && bellStrikes>10 && largestError<.045f && matched && down && alternate && stop && imported;
         }
 
         void UpdateTrainPose()

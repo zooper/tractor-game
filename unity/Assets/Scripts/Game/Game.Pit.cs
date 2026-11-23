@@ -273,24 +273,19 @@ namespace Backlot
         }
 
         // ---- the working day: 07:00 to 16:00, a morning rush, and a summary at closing ----
-        const float DAY_RATE = 0.5f; // game minutes per real second
-        string clockText() { int c = Mathf.FloorToInt(pit.clock); return $"{(c / 60) % 24:00}:{c % 60:00}"; }
-        void updateDay(float dt)
+        const float CustomerCadence = 1.41421356f; // Preserve order spacing independently of clock speed.
+        string clockText()=>ClockLabel();
+        void updateDay(float dt,float realSeconds=-1)
         {
             if (pit.choose) { if (!Hud.I.HasPanel("day")) showDayChoice(); return; }
-            pit.clock += dt * DAY_RATE;
-            if (!pit.manualLight)
-            {
-                float c0 = pit.clock; int ix = c0 < 8 * 60 ? 1 : c0 < 15 * 60 + 15 ? 0 : c0 < 17 * 60 + 30 ? 1 : 2;
-                if (ix != timeIdx) ApplyTime(ix);
-            }
+            pit.clock=AdvanceWorkClock(pit.clock,realSeconds<0?dt:realSeconds);
             float c = pit.clock; bool open = !pit.closed && c < 15 * 60 + 30;
             if (open)
             {
                 pit.spawnT -= dt;
                 if (pit.spawnT <= 0)
                 {
-                    float gap = (c < 8.5f * 60 ? 16 + rnd() * 12 : c < 14 * 60 ? 32 + rnd() * 26 : 26 + rnd() * 18) * Mathf.Sqrt(1 / DAY_RATE);
+                    float gap = (c < 8.5f * 60 ? 16 + rnd() * 12 : c < 14 * 60 ? 32 + rnd() * 26 : 26 + rnd() * 18) * CustomerCadence;
                     pit.spawnT = fleet.Count < 3 && spawnVehicle() != null ? gap : 6;
                 }
             }
@@ -326,7 +321,7 @@ namespace Backlot
         }
         void nextDay()
         {
-            pit.day++; pit.clock = 7 * 60; pit.dayStats = new DayStats(); pit.spawnT = 2; pit.summaryShown = pit.manualLight = pit.closedToast = pit.eveningToast = pit.closed = false; pit.choose = true;
+            pit.day++; pit.clock = 7 * 60; ResetClockJump(); RestoreClockView(timeIdx); pit.dayStats = new DayStats(); pit.spawnT = 2; pit.summaryShown = pit.manualLight = pit.closedToast = pit.eveningToast = pit.closed = false; pit.choose = true;
             // overnight the bag supplier tops the yard back up to six big bags of sand
             var Y = yardPile(); int bags = pitItems.Count(i => i.kind == "bag");
             for (int k = bags; k < 6; k++) addBag(Y.x - 3.5f + (k % 3) * 1.5f, Y.z + 3.2f + (k / 3) * 1.5f);

@@ -44,7 +44,10 @@ namespace Backlot
             // the spreader behind: a hopper and a roller, with a lamp showing its state
             if (!model) Kit.Box(2.6f, 0.5f, 0.6f, frame, 0, 0.95f, -4.1f, Lo.g);
             Lo.roller = U.Node("roller", Lo.g, 0, 0.75f, -4.1f); if (!model) Kit.Cyl(0.15f, 2.4f, Mats.Std(0x3a3d40, 0.6f, 0.4f), Lo.roller, 'x', 12);
-            Lo.lampMat = Mats.New(Hex(0x3a3a3a), 0.4f); Kit.Box(0.15f, 0.15f, 0.15f, Lo.lampMat, 1.2f, 1.3f, -4.1f, Lo.g);
+            var status=CabHardware("spreader_status",Lo.g);
+            status.localPosition=new Vector3(1.2f,1.3f,-4.1f);
+            foreach(var renderer in status.GetComponentsInChildren<MeshRenderer>())
+                foreach(var mat in renderer.materials) if(mat.name.StartsWith("spreader_lens")) Lo.lampMat=mat;
             foreach (var x in new[] { -1.1f, 1.1f })
             {
                 var p = U.Node("steer", Lo.g, x, 0.55f, 2.4f); Lo.frontPiv.Add(p); var w = U.Node("wheel", p); Lo.frontW.Add(w); if (!model) { Kit.Cyl(0.55f, 0.42f, tyre, w, 'x', 18); Kit.Cyl(0.32f, 0.44f, rim, w, 'x', 12); }

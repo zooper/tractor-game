@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Backlot
@@ -11,17 +12,39 @@ namespace Backlot
             var L = loader;
             var c = new SaveCore { scn = SCN, N = N, timeIdx = timeIdx, moved = moved, lx = L.x, lz = L.z, ly = L.y, ltF = L.tF, ltR = L.tR, lphi = L.phi, la = L.a, lb = L.b, lload = L.load, lmix = L.mix, toolKey = toolKey, active = active,
                 gears = new System.Collections.Generic.Dictionary<string, int>(gearOf) };
+            c.loaderModel=loader.falken!=null?FalkenLoaderId:HasVolvoLoader?VolvoLoaderId:null;
+            c.shelteredSnowVersion=SNOW?1:0;
+            StoreLoaderFleet(c);StoreWorldClock(c);
+            SaveRink(c);
+            StoreSaltService(c);
+            c.climate=new List<CabClimate>(climate.Values).ToArray();
+            SaveFuel(c);
+            c.drivewayJob=drivewayJob;
             c.workLightsOff = machineLights.Where(e => !e.Value.work).Select(e => e.Key).ToArray();
             c.beaconsOff = machineLights.Where(e => !e.Value.beacon).Select(e => e.Key).ToArray();
             if (exc != null) { c.ex = exc.x; c.ez = exc.z; c.eyaw = exc.yaw; c.esw = exc.sw; c.ebA = exc.bA; c.esR = exc.sR; c.ebR = exc.bR; c.eload = exc.load; c.emix = exc.mix; }
             if (SNOW && blower != null)
             {
+                StoreDrySnow(c);
                 c.blower = SaveBlower(); c.loaderSnowTool = L.tool;
+                c.snowShiftNumber=shift.n; c.snowShiftClock=shift.clock;
+                c.hasShiftState=true;c.shiftStarted=shift.started;c.shiftOver=shift.over;
+                c.shiftSnowRate=shift.snowRate;c.shiftEarned=shift.earned;c.savedClockRate=ClockSpeed;
+                if (coworker != null)
+                {
+                    c.coworkerDistance = coworkerDistance; c.coworkerWork=coworkerWork;
+                    c.coworkerPlanVersion=CoworkerPlanVersion;
+                    c.coworkerServiced=new List<int>(servicedCoworkerCells).ToArray();
+                    c.coworkerSnow = (float[])coworkerBlade.snow.Clone();
+                    c.coworkerBladeDirection = coworkerBlade.direction;
+                }
                 c.loaderChuteAngle = loaderChuteAngle; c.loaderBlowerBuffer = loaderBlowerBuffer;
                 c.bladeSnow = (float[])bladeSnow.Clone(); c.bladeDirection = bladeDirection; c.bladeAngle = plowAng; c.hasBladeAngle = true;
-                foreach (var p in parts)
-                    if (p.snowMachine == 3) c.loaderBlowerBuffer += p.vol;
-                    else if (p.snowMachine == 2) c.lload += p.vol;
+                foreach(var p in parts)if(p.loaderOwner==null||p.loaderOwner==L)
+                {
+                    if(p.snowMachine==3)c.loaderBlowerBuffer+=p.vol;
+                    else if(p.snowMachine==2)c.lload+=p.vol;
+                }
             }
             if (PIT)
             {
@@ -96,14 +119,26 @@ namespace Backlot
             if (FOREST) RestoreForest(c);
             if (SNOW)
             {
+                RestoreDrySnow(c);
                 if (c.blower != null) RestoreBlower(c.blower);
+                if (c.snowShiftNumber>0) { shift.n=c.snowShiftNumber; shift.clock=c.snowShiftClock; }
+                if(c.hasShiftState)
+                {
+                    shift.started=c.shiftStarted;shift.over=c.shiftOver;
+                    shift.snowRate=Mathf.Max(0,c.shiftSnowRate);shift.earned=c.shiftEarned;
+                    if(System.Array.IndexOf(ClockRates,c.savedClockRate)>=0)ClockSpeed=c.savedClockRate;
+                }
+                RestoreCoworker(c);
+                RestoreRink(c);
+                RestoreSaltService(c);
+                drivewayJob=c.drivewayJob;
                 System.Array.Clear(L.mix,0,L.mix.Length); // Old snow saves used the default gravel slot.
                 if (c.loaderSnowTool != null)
                 {
                     loaderChuteAngle = c.loaderChuteAngle; loaderBlowerBuffer = c.loaderBlowerBuffer;
                     if (c.hasBladeAngle) plowAng = c.bladeAngle;
                     SetSnowTool(c.loaderSnowTool);
-                    if (c.bladeSnow?.Length == bladeSnow.Length && L.tool == "plow")
+                    if (c.bladeSnow?.Length == bladeSnow.Length && IsPlow(L.tool))
                     { System.Array.Copy(c.bladeSnow,bladeSnow,bladeSnow.Length); bladeDirection=c.bladeDirection; }
                 }
                 else if (L.load > .001f) SetSnowTool("bucket");
@@ -112,7 +147,9 @@ namespace Backlot
                 if (machineLights.TryGetValue(key, out var rig)) { rig.work = false; rig.refresh = true; }
             if (c.beaconsOff != null) foreach (var key in c.beaconsOff)
                 if (machineLights.TryGetValue(key, out var rig)) rig.beacon = false;
-            ApplyTime(c.timeIdx);
+            if(c.climate!=null) foreach(var state in c.climate) if(state!=null && state.key!=null) climate[state.key]=state;
+            RestoreFuel(c);
+            LoadWorldClock(c);RestoreClockView(c.timeIdx);
             if (!string.IsNullOrEmpty(c.active) && (c.active != "harv" && c.active != "fwd" || FOREST)) active = c.active;
             PoseLoader();
         }

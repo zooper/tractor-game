@@ -28,6 +28,11 @@ namespace Backlot
             go.AddComponent<AudioListener>();
         }
 
+        internal void RefreshCabFieldOfView()
+        {
+            if(cam) cam.fieldOfView=camMode=="cab" ? Mathf.Min(104,(active=="salt"?84:active=="loader"||active=="blower"?73:65)+Settings.CabViewOffset) : 50;
+        }
+
         void UpdateCamera(float dt)
         {
             // mouse: drag orbits (chase) or looks (cab), the wheel zooms
@@ -35,7 +40,7 @@ namespace Backlot
             if (ms != null && (Hud.I == null || !Hud.I.Blocking))
             {
                 var d = ms.delta.ReadValue();
-                if (!TryCabClick(ms) && (ms.rightButton.isPressed || (camMode == "chase" && ms.leftButton.isPressed)))
+                if (!Hud.I.OverMouseControls(ms.position.ReadValue()) && !TryCabClick(ms) && (ms.rightButton.isPressed || (camMode == "chase" && ms.leftButton.isPressed)))
                 {
                     if (camMode == "chase") { float dy = -d.x * 0.006f; camOff += dy; if (camYaw.HasValue) camYaw += dy; camPitch = clamp(camPitch - d.y * 0.004f, 0.12f, 1.35f); }
                     else { lookYaw = clamp(lookYaw - d.x * 0.004f, -2.4f, 2.4f); lookPitch = clamp(lookPitch + d.y * 0.003f, -0.8f, 0.6f); }
@@ -52,7 +57,7 @@ namespace Backlot
 
             var P = Me(); bool isL = active == "loader";
             var F = FMc;
-            float followYaw = active == "blower" ? blower.yaw : active == "salt" ? saltTruck.yaw : active == "lorry" ? lorry.yaw : F != null ? F.yaw : isL ? loader.tR + loader.phi * 0.5f : exc.yaw + exc.sw;
+            float followYaw = active == "blower" ? blower.yaw : active == "salt" ? saltTruck.yaw : active == "lorry" ? lorry.yaw : F != null ? F.yaw : isL ? loader.tR + (camMode=="cab" ? 0 : loader.phi * 0.5f) : exc.yaw + exc.sw;
             Vector3 pos, target;
             if (camMode == "chase")
             {
@@ -72,13 +77,25 @@ namespace Backlot
                 float y = followYaw + lookYaw + lookKey, p = (F != null ? -0.18f : isL ? -0.22f : -0.3f) + lookPitch;
                 target = pos + new Vector3(Mathf.Sin(y) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Cos(y) * Mathf.Cos(p));
             }
+            if(RinkService)
+            {
+                var point=walking?pedestrian:RinkResurfacer.position;
+                var heading=walking?Quaternion.Euler(0,walkYaw*Mathf.Rad2Deg,0):RinkResurfacer.rotation;
+                target=point+Vector3.up*.85f; pos=point+heading*new Vector3(0,2.55f,-3.8f);
+                pos.y=Mathf.Max(pos.y,heightAt(pos.x,pos.z)+1);
+                if(resurfacing&&camMode=="cab")
+                {
+                    pos=RinkResurfacer.TransformPoint(new Vector3(.33f,1.76f,-.43f));
+                    target=pos+heading*(Quaternion.Euler(15-lookPitch*Mathf.Rad2Deg,lookYaw*Mathf.Rad2Deg,0)*Vector3.forward);
+                }
+            }
             if (VILLAGE) UpdateDepotRoof(pos, new Vector3(P.x, P.y + 1.5f, P.z));
-            cam.fieldOfView = camMode == "cab" ? 65 : 50;
+            RefreshCabFieldOfView();
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(target - pos, Vector3.up);
-            if (loader.cabInterior) loader.cabInterior.gameObject.SetActive(camMode == "cab" && isL);
-            UpdateLoaderGlass(camMode == "cab" && isL);
-            if (camMode == "cab" && isL) UpdateLoaderGauges();
+            // The authored seat and steering wheel are also visible through the exterior glass.
+            UpdateLoaderGlass(camMode == "cab" && isL&&!RinkService);
+            if (camMode == "cab" && isL&&!RinkService) UpdateLoaderGauges();
             else if (camMode == "cab") UpdateOtherDashboard();
             UpdateCabKeys();
             if (exc.cabInterior) exc.cabInterior.gameObject.SetActive(camMode == "cab" && active == "exc");
@@ -86,9 +103,10 @@ namespace Backlot
             // mirror the picture (see the class comment): flip clip-space x
             cam.ResetProjectionMatrix();
             cam.projectionMatrix = Matrix4x4.Scale(new Vector3(-1, 1, 1)) * cam.projectionMatrix;
+            UpdateRearViews();
             // the sun's shadows follow the machine
             sunT.position = new Vector3(P.x + 16, 26, P.z + 10);
-            sunT.rotation = Quaternion.LookRotation(new Vector3(P.x, 0, P.z) - sunT.position);
+            // Direction is defined by the simulation clock or the explicit preview preset.
         }
     }
 }

@@ -11,10 +11,12 @@ namespace Backlot
         readonly AudioSource[] tools;
         int bank, previous = -1;
         float load;
+        readonly AudioClip suppliedLoader;
+        internal AudioSource LoaderVoice => previous==(int)Audio.Motor.Loader && suppliedLoader ? motorVoices[bank,0] : null;
         static AudioSource Voice(Transform parent,string name,AudioClip clip=null)
         {
             var go=new GameObject(name); go.transform.SetParent(parent,false);
-            var a=go.AddComponent<AudioSource>(); a.clip=clip; a.loop=true; a.volume=0; a.playOnAwake=false;
+            var a=Settings.AddEffectsSource(go); a.clip=clip; a.loop=true; a.volume=0; a.playOnAwake=false;
             var filter=go.AddComponent<AudioLowPassFilter>(); filter.lowpassResonanceQ=1; filter.cutoffFrequency=8200;
             if(clip) a.Play();
             return a;
@@ -24,13 +26,14 @@ namespace Backlot
         {
             var bus=new GameObject("Recorded engines and tools"); bus.transform.SetParent(parent,false);
             for(int i=0;i<Motors.Length;i++) { engines[i,0]=Clip(Motors[i]+"_idle"); engines[i,1]=Clip(Motors[i]+"_work"); }
+            suppliedLoader=Clip("cat938g_loader_loop");
             for(int i=0;i<2;i++) for(int j=0;j<2;j++) motorVoices[i,j]=Voice(bus.transform,$"Engine {i}/{j}");
             var names=new[] { "hydraulics", "snow", "scrape", "gravel", "auger", "saw" };
             tools=new AudioSource[names.Length];
             for(int i=0;i<tools.Length;i++) tools[i]=Voice(bus.transform,names[i],Clip(names[i]));
         }
         public bool HasEngine(Audio.Motor motor) => engines[(int)motor,0] && engines[(int)motor,1];
-        public bool Playing(Audio.Motor motor) => previous==(int)motor && motorVoices[bank,0].isPlaying && motorVoices[bank,1].isPlaying;
+        public bool Playing(Audio.Motor motor) => previous==(int)motor && motorVoices[bank,0].isPlaying && (motor==Audio.Motor.Loader && suppliedLoader || motorVoices[bank,1].isPlaying);
         public void Update(Audio.Mix m,float dt)
         {
             int id=(int)m.motor;
@@ -39,7 +42,7 @@ namespace Backlot
                 previous=id; bank=1-bank;
                 for(int i=0;i<2;i++)
                 {
-                    var s=motorVoices[bank,i]; s.Stop(); s.volume=0; s.clip=engines[id,i];
+                    var s=motorVoices[bank,i]; s.Stop(); s.volume=0; s.clip=id==(int)Audio.Motor.Loader && suppliedLoader ? (i==0?suppliedLoader:null) : engines[id,i];
                     if(s.clip) s.Play();
                 }
             }
@@ -52,10 +55,14 @@ namespace Backlot
             for(int i=0;i<2;i++) for(int j=0;j<2;j++)
             {
                 var s=motorVoices[i,j];
-                float volume=!s.clip || i!=bank?0:gain*(j==0?(1-work)*.75f:work);
+                bool cat=s.clip && s.clip==suppliedLoader;
+                float volume=m.engineOff || !s.clip || i!=bank?0:gain*(cat?Mathf.Lerp(.49f,.86f,work):j==0?(1-work)*.75f:work);
+                if(cat && (m.engineOff || i!=bank) && s.volume<=.001f && s.isPlaying) s.Stop();
+                else if(cat && volume>0 && !s.isPlaying) s.Play();
                 s.volume=Mathf.MoveTowards(s.volume,volume,dt*2.9f);
-                if(i==bank) s.pitch=loader ? (j==0?.94f:.98f)+Mathf.Clamp01((m.rpm-710)/1450)*.39f
+                float pitch=loader ? (cat?.86f:j==0?.94f:.98f)+Mathf.Clamp01((m.rpm-710)/1450)*(cat?.23f:.39f)
                     : (j==0?.96f:proxy?1.02f:1f)+load*(j==0?.17f:.14f);
+                if(i==bank) s.pitch=cat?Mathf.MoveTowards(s.pitch,pitch,dt*.45f):pitch;
                 LowPass(s,m.cab);
             }
             SetTool(0,m.hydraulic*.36f+m.stall*.18f,.92f+load*.14f,m,dt);
@@ -69,7 +76,7 @@ namespace Backlot
         {
             var source=tools[i];
             if(!source.clip) return;
-            source.volume=Mathf.MoveTowards(source.volume,Mathf.Clamp01(volume)*(m.cab>0?.78f:1),dt*7);
+            source.volume=Mathf.MoveTowards(source.volume,(m.engineOff?0:Mathf.Clamp01(volume)*(m.cab>0?.78f:1)),dt*7);
             source.pitch=pitch;
             LowPass(source,m.cab);
         }

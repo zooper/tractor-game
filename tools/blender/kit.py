@@ -262,7 +262,7 @@ def arc_shell(radius, width, a0, a1, th, pos, seg=28, rot=None):
     return _finish(bm, pos, rot)
 
 
-def tube(points, r, seg=8, samples=6):
+def tube(points, r, seg=8, samples=6, frame_axis=(0, 0, 1)):
     """A pipe or handrail along game-coordinate points (Catmull-Rom through them)."""
     P = [Vector(G(*p)) for p in points]
     pts = []
@@ -276,7 +276,7 @@ def tube(points, r, seg=8, samples=6):
     rings = []
     for i, p in enumerate(pts):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        u = d.cross(Vector((0, 0, 1)))
+        u = d.cross(Vector(frame_axis))
         if u.length < 1e-3:
             u = d.cross(Vector((1, 0, 0)))
         u.normalize()

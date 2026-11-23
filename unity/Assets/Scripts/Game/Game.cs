@@ -21,7 +21,7 @@ namespace Backlot
 
         public bool continueSave;
         float lastSaveT;
-        public async void Begin(string scn, bool cont = false)
+        public async void Begin(string scn, bool cont = false,bool volvo=false)
         {
             continueSave = cont;
             I = this; SCN = scn;
@@ -38,35 +38,48 @@ namespace Backlot
             else { AllocGrid(520, 130, 0.62f); genPit(); }
             var S = cont && Save.Exists(scn) ? Save.Read(scn) : null;
             if (S != null && S.core.N == N) RestoreGround(S); else S = null;
-            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "salttruck", "car_sedan", "car_suv", "snow_blower", "loader_blower", "railcar_cab", "railcar_centre", SnowTownModel } : RURAL ? new[] { "loader", "excavator", "lorry" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "tipper_small", "tipper_big", "utility_trailer", "car_sedan", "car_suv" });
+            await Models.LoadAll(SNOW ? new[] { "loader", "excavator", "salttruck", "car_sedan", "car_suv", "snow_blower", "loader_blower", "plow_control", "salt_blade", "salt_bay", "railcar_cab", "railcar_centre", SnowTownModel } : RURAL ? new[] { "loader", "excavator", "lorry" } : FOREST ? new[] { "loader", "excavator", "harvester", "forwarder" } : new[] { "loader", "excavator", "dumptruck", "tipper_small", "tipper_big", "utility_trailer", "car_sedan", "car_suv" });
+            wantsVolvoLoader=S!=null?(S.core.loaderModel==VolvoLoaderId||S.core.loaderModel==FalkenLoaderId):volvo;
+            await Models.LoadAll(new[]{VolvoLoaderId,FalkenLoaderId,"volvo_gp_approved","volvo_gp_dimensioned","ignition_lock"});
             BuildEnv();
             BuildTerrain();
             if (!SNOW) BuildTufts();
             BuildClumps();
             if (!SNOW) BuildPitScene();
+            await Models.LoadAll(VILLAGE ? new[] { "service_pump", "cab_hardware", "seated_driver", "loader_driver", "blower_driver", "ice_resurfacer", "rink_shed", "handheld_tablet", "rink_goal", "winter_person", "winter_walker", "winter_resident", "resident_shovel" } : new[] { "service_pump", "cab_hardware", "seated_driver", "loader_driver", "blower_driver" });
             if (FOREST) buildForest();
             if (RURAL) buildRural();
-            if (SNOW) { buildCity(); BuildSnowStakes(); }
+            if (SNOW) { buildCity(); BuildSnowStakes(); BuildTownLighting(); }
             if (FOREST) { BuildLoader(58, 126, Mathf.PI, 0.05f); BuildExcavator(34, 127, Mathf.PI / 2); }
             else if (RURAL) { BuildLoader(50, -31, 0, 0.05f); BuildExcavator(58.5f, -36, Mathf.PI); BuildLorry(); }
-            else if (VILLAGE) { BuildLoader(155, 139.25f, -Mathf.PI / 2, -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); BuildSaltTruck(155, 129.75f, -Mathf.PI / 2); }
-            else if (SNOW) { float e = Mathf.Atan2(30.9f, 4.3f); BuildLoader(58, 134.17f, e, -0.63f); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); BuildSaltTruck(58 - Mathf.Sin(e) * 9, 134.17f - Mathf.Cos(e) * 9, e); }
+            else if (VILLAGE) { BuildLoader(155, 139.25f, -Mathf.PI / 2, -0.63f); BuildPlowStorage(); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); BuildSaltTruck(155, 129.75f, -Mathf.PI / 2); }
+            else if (SNOW) { float e = Mathf.Atan2(30.9f, 4.3f); BuildLoader(58, 134.17f, e, -0.63f); BuildPlowStorage(); BuildExcavator(OFFX, OFFX, 0); SetSnowTool("plow"); BuildSaltTruck(58 - Mathf.Sin(e) * 9, 134.17f - Mathf.Cos(e) * 9, e); }
             else { BuildLoader(-8, 28, Mathf.PI, 0.05f); BuildExcavator(EXC_HOME.x, EXC_HOME.y, EXC_HOME.z); }
+            if(S?.core.loaderModel==FalkenLoaderId)FitFalkenLoader(loader);
             if (SNOW)
             {
                 BuildLoaderBlower();
                 if (VILLAGE) BuildBlower(155,148.75f,-Mathf.PI/2);
                 else BuildBlower(70,135.9f,loader.yaw);
                 BuildTrain();
+                if (VILLAGE) { BuildCoworker(); BuildTownTraffic(); BuildResidents(); }
             }
             if (PIT) SetupPitTools();
+            BuildParkedLoader(S?.core);BuildFalkenParking(S?.core);
             BuildCamera();
             BuildMachineLights();
-            BuildCabKeys();
+            BuildCabKeys();MountParkedCabKeys();MountLoaderLever();
+            BuildCabClimate();
+            BuildBlenderDetails();
+            BuildRink();
+            if(SNOW)BuildSnowShelters(S?.core);
+            BuildTownTablet();
+            BuildSaltService();
+            BuildFuelService();
             BindLoaderGlass();
             BuildOtherDashboards();
             if (RURAL) { if (S != null && S.core.rur != null) RestoreRural(S.core); else rurNewDay(); }
-            if (S != null) RestoreState(S);
+            if (S != null) {RestoreState(S);RestoreLoaderFleet(S.core);}
             Sfx.Init(this);
             Settings.Apply();
             ready = true;
@@ -78,22 +91,40 @@ namespace Backlot
             if (!ready) return;
             float dt = Mathf.Min(0.05f, Time.deltaTime);
             time += dt;
+            long probe=FrameProbe.Begin();
             Keys();
-            Tick(dt);
-            UpdateTerrain();
+            clockDelta=Time.timeScale>0?Time.unscaledDeltaTime:0;
+            if(!SNOW&&!PIT)freeClock+=(double)clockDelta*ClockSpeed/60;
+            Tick(dt);RenderBucketBow();
+            FrameProbe.End(FrameProbe.Slot.Tick,probe);
+            probe=FrameProbe.Begin();UpdateTerrain();FrameProbe.End(FrameProbe.Slot.Terrain,probe);
             if (FOREST || RURAL) DrawForest();
-            if (time - lastSaveT > 45) { lastSaveT = time; Save.Write(this); }
+            if(time-lastSaveT>45)
+            {
+                lastSaveT=time;probe=FrameProbe.Begin();Save.Write(this);FrameProbe.End(FrameProbe.Slot.Save,probe);
+            }
+            probe=FrameProbe.Begin();
             tufts?.Flush();
+            Hud.I.UpdateMouseControls(this);
             UpdateCamera(dt);
+            FrameProbe.End(FrameProbe.Slot.Camera,probe);
+            probe=FrameProbe.Begin();
+            UpdateClimate(dt);
+            if(SNOW) UpdateSnowStakes(dt);
+            UpdateTabletAppearance();
+            UpdateFuel(dt);
+            UpdateBlenderDetails(dt);
             UpdateEnv();
-            HudTick();
+            FrameProbe.End(FrameProbe.Slot.Presentation,probe);
+            probe=FrameProbe.Begin();HudTick();FrameProbe.End(FrameProbe.Slot.Hud,probe);
         }
 
         void Tick(float dt)
         {
-            var inp = Inp.Read(this); lastInp = inp;
+            var inp = IgnitionOn(active) ? Inp.Read(this) : default; lastInp = inp;
             float thr = 0; bool hydOn = false, blocked = false;
-            if (active == "blower")
+            if(RinkService) TickRinkService(Inp.Read(this),dt);
+            else if (active == "blower")
             {
                 int steps = SnowToolSteps(blower.v, dt);
                 for (int i=0;i<steps;i++) thr = UpdateBlower(inp, dt/steps, true);
@@ -115,6 +146,9 @@ namespace Backlot
             }
             else if (active == "loader")
             {
+                if(UsingCampaignDryPlow) { thr=dryThrottle;hydOn=dryLift; }
+                else
+                {
                 int steps = SNOW ? SnowToolSteps(loader.v, dt) : 1;
                 float step = dt / steps;
                 for (int i=0;i<steps;i++)
@@ -123,11 +157,12 @@ namespace Backlot
                     thr = updateLoader(inp, step);
                     bool lifting = loader.a != prevA || loader.b != prevB;
                     hydOn |= lifting;
-                    if (loader.tool == "plow") plowWork(step, inp);
+                    if (IsPlow(loader.tool)) plowWork(step, inp);
                     else if (loader.tool == "blower") LoaderBlowerWork(step, inp);
                     else if (loader.tool == "bucket") blocked = bucketWork(step, lifting, loader.b > prevB, inp);
                     else if (loader.tool == "forks") forkWork(step, prevA);
                     if (blocked) { loader.a = prevA; loader.b = prevB; setArm(); loader.prevEdge = loader.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f)); }
+                }
                 }
                 updateExcavator(default, dt, false);
                 if (FOREST) { updateForestMachine(harv, default, dt, false); updateForestMachine(fwd, default, dt, false); }
@@ -146,13 +181,17 @@ namespace Backlot
             if (RURAL) updateRural(dt);
             if (SNOW)
             {
-                UpdateDepot(dt); updateShift(dt); updateSalt(dt);
+                UpdateDepot(dt); updateShift(dt,clockDelta); updateSalt(dt);
                 if (active != "salt") updateSaltTruck(default, dt, false);
                 if (active != "blower") UpdateBlower(default, dt, false);
                 UpdateTrain(dt);
+                UpdateTownTraffic(dt);
+                UpdateIce(dt); UpdateResidents(dt);
+                UpdateDrivewayJob(dt);
+                WorkSaltBlade(dt);
             }
             if (lorry != null && active != "lorry") updateLorry(default, dt, false);
-            if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt); }
+            if (PIT) { updatePlants(dt); updateFleet(dt); updateDay(dt,clockDelta); }
             UpdateClumps(dt);
             var P = Me();
             var (a0, a1, b0, b1) = relaxBox(P.x, P.z, Mathf.RoundToInt((SNOW ? 27 : 16) / CS));
@@ -185,13 +224,19 @@ namespace Backlot
 
         // ---- obstacles: what a machine can't drive through ----
         public readonly List<Vector3> trees = new List<Vector3>(); // (x, z, radius)
-        bool obstacleHit(float px, float pz, float r, string self)
+        bool obstacleHit(float px, float pz, float r, string self,bool includeRinkBoards=true)
         {
             foreach (var t in trees) if ((t.x - px) * (t.x - px) + (t.y - pz) * (t.y - pz) < (t.z + r) * (t.z + r)) return true;
             if (PIT && pitHit(px, pz, r)) return true;
             if (FOREST && forestHit(px, pz, r)) return true;
             if (RURAL && ruralHit(px, pz, r)) return true;
-            if (SNOW && (cityHit(px, pz, r) || RailObstacle(px, pz, r))) return true;
+            if(VILLAGE && ResidentHit(px,pz,r))return true;
+            if (SNOW && (cityHit(px, pz, r,includeRinkBoards && !(self=="loader" && loader?.tool=="bucket")) || RailObstacle(px, pz, r))) return true;
+            if(GoalCollision(px,pz,r)||ParkedLoaderHit(px,pz,r,self)) return true;
+            if(TownTrafficHit(px,pz,r,self)) return true;
+            if (self != "coworker" && coworker != null)
+                foreach (var p in loaderPts(coworker.x,coworker.z,coworker.tF,coworker.tR))
+                    if ((p-new Vector2(px,pz)).sqrMagnitude < (r+1.2f)*(r+1.2f)) return true;
             if (self != "blower" && blower != null) for (int i=0;i<3;i++)
             {
                 var a=BlowerPoint(blower.x,blower.z,blower.yaw,i);
@@ -212,14 +257,15 @@ namespace Backlot
         internal void SetSnowTool(string t)
         {
             var L = loader;
-            if (L.tool == "plow" && t != "plow") DropBladeSnow();
-            L.tool = t; L.plow.gameObject.SetActive(t == "plow"); L.bucket.gameObject.SetActive(t == "bucket");
+            if (IsPlow(L.tool) && L.tool != t) DropBladeSnow();
+            L.tool = t; L.plow.gameObject.SetActive(IsPlow(t));
+            PosePlowSelection(); L.bucket.gameObject.SetActive(t == "bucket");
             if (loaderBlower) loaderBlower.gameObject.SetActive(t == "blower");
             L.bucketFloat = plowFloat = loaderBlowerFloat = false;
             BUCKET_CAP = 2.2f; L.cap = BUCKET_CAP; setArm(); L.prevEdge = L.bucket.TransformPoint(new Vector3(0, -0.57f, 1.2f));
         }
         public void Toast(string msg, float secs = 1.6f) => Hud.I?.Toast(msg, secs);
-        void OnDestroy() { ReleaseLoaderGauges(); ReleaseCabRadio(); }
+        void OnDestroy() { if(bowMesh)Destroy(bowMesh);if(loader?.volvoSnow.fillMesh)Destroy(loader.volvoSnow.fillMesh);if(parkedLoader?.volvoSnow.fillMesh)Destroy(parkedLoader.volvoSnow.fillMesh);if(dryMaterial)Destroy(dryMaterial); ReleaseLoaderGauges(); ReleaseCabRadio(); ReleaseRearViews(); ReleaseTablet(); }
         void OnApplicationQuit() { if (ready && !Boot.Flag("-autotest")) Save.Write(this); }
     }
 }

@@ -308,24 +308,7 @@ class Town:
         self.sign('ISBANAN',b+.11,1.60,(d+r['gate1'])/2,2.9,.70,(0,1))
         for u in [a-.8,b+.8]:
             for v in [c-.8,d+.8]: self.lamp(u,v,(1 if u<a else -1,0),7.6)
-        for s in [-1,1]:
-            gx=x+s*(r['w']/2-2.2)
-            for offset in [-.9,.9]:
-                self.beam((gx,.16,z+offset),(gx,1.36,z+offset),.062,RED)
-                self.beam((gx,.18,z+offset),(gx+.72*s,.18,z+offset),.046,RED)
-                self.beam((gx+.72*s,.18,z+offset),(gx+.72*s,1.05,z+offset),.044,RED)
-                self.beam((gx,1.36,z+offset),(gx+.72*s,1.05,z+offset),.045,RED)
-                for i in range(1,5):
-                    t=i/5
-                    self.beam((gx+t*s*.72,.18,z+offset),(gx+t*s*.72,1.36-t*.31,z+offset),.011,WHITE)
-            self.beam((gx,1.36,z-.9),(gx,1.36,z+.9),.062,RED)
-            for j in range(16):
-                v=z-.9+.12*j
-                self.beam((gx,1.36,v),(gx+.72*s,1.05,v),.011,WHITE)
-                self.beam((gx+.72*s,1.05,v),(gx+.72*s,.18,v),.011,WHITE)
-            for j in range(8):
-                y=.18+j*.12
-                self.beam((gx+.72*s,y,z-.9),(gx+.72*s,y,z+.9),.011,WHITE)
+        # Rink goals are separate native models so they can be moved by contact.
 
     def props(self,data):
         for p in data['props']:

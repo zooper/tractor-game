@@ -82,7 +82,7 @@ public static class Setup
         var boot = new GameObject("Boot");
         boot.AddComponent<Backlot.Boot>();
         EditorSceneManager.SaveScene(scene, Scene);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true), new EditorBuildSettingsScene(Backlot.DrySnow.DrySnowYard.ScenePath, true) };
 
         // the game's shaders are found by name at runtime, so keep them in every build
         var gs = AssetDatabase.LoadAssetAtPath<Object>("ProjectSettings/GraphicsSettings.asset");
@@ -120,12 +120,24 @@ public static class Setup
         CopyModels();
         var opts = new BuildPlayerOptions
         {
-            scenes = new[] { Scene },
-            locationPathName = "Build/BacklotLoader.app",
+            scenes = new[] { Scene, Backlot.DrySnow.DrySnowYard.ScenePath },
+            locationPathName = Backlot.Boot.Arg("-mac-output", "Build/BacklotLoader.app"),
             target = BuildTarget.StandaloneOSX,
             options = BuildOptions.None,
         };
-        var rep = BuildPipeline.BuildPlayer(opts);
+        var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+        string previousId = PlayerSettings.GetApplicationIdentifier(target);
+        string buildId = Backlot.Boot.Arg("-mac-bundle-id");
+        BuildReport rep;
+        try
+        {
+            if (buildId != null) PlayerSettings.SetApplicationIdentifier(target, buildId);
+            rep = BuildPipeline.BuildPlayer(opts);
+        }
+        finally
+        {
+            if (buildId != null) PlayerSettings.SetApplicationIdentifier(target, previousId);
+        }
         Debug.Log($"BUILD {rep.summary.result} {rep.summary.totalSize / (1024 * 1024)} MB {rep.summary.totalTime}");
         if (rep.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
     }

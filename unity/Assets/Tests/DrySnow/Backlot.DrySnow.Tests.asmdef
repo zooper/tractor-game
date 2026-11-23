@@ -1,0 +1,4 @@
+{
+  "name": "Backlot.DrySnow.Tests",
+  "optionalUnityReferences": ["TestAssemblies"]
+}

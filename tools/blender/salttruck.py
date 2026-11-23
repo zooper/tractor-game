@@ -91,6 +91,8 @@ body.add(frame, box(0.12, 0.12, 0.2, (1.25, 1.95, 1.62), r=0.02))
 body.add(iron, tube([(1.25, 1.9, 1.62), (1.1, 1.3, 1.62), (0.6, 1.05, 1.62)], 0.07, seg=12))
 
 # ================================================================ cab: hollow shell with real window openings
+from rearview import mirror
+native = C.args().get('native',False)
 cx, cy, cz = 0.0, CAB["y"], CAB["z"]
 W2, H2, D2 = CAB["w"] / 2, CAB["h"] / 2, CAB["d"] / 2
 WS = dict(w=2.0, y0=2.12, y1=2.8)                                                 # windshield opening
@@ -113,11 +115,13 @@ for sx in (-1, 1):
     body.add(chrome, box(0.03, 0.04, 0.18, (sx * (W2 + 0.012), 2.05, 2.2), r=0.01))   # door handle
     body.add(chrome, tube([(sx * 1.2, 1.5, 3.36), (sx * 1.24, 1.9, 3.38), (sx * 1.24, 2.6, 3.38), (sx * 1.2, 2.75, 3.36)], 0.016))   # grab handle
     # west-coast mirror on two arms, with a convex spotter below
-    body.add(iron, tube([(sx * 1.18, 2.7, 3.3), (sx * 1.5, 2.72, 3.4), (sx * 1.52, 2.66, 3.4)], 0.016))
-    body.add(iron, tube([(sx * 1.18, 2.15, 3.3), (sx * 1.5, 2.18, 3.4), (sx * 1.52, 2.24, 3.4)], 0.016))
-    body.add(black, box(0.06, 0.44, 0.24, (sx * 1.53, 2.45, 3.4), r=0.025))
-    body.add(chrome, box(0.01, 0.4, 0.2, (sx * 1.53, 2.45, 3.4 - 0.13)))
-    body.add(black, cyl(0.09, 0.06, (sx * 1.48, 2.1, 3.48), axis="z", seg=16))
+    if native:
+        mirror(body,sx,(sx*(1.39 if sx<0 else 1.67),2.55,3.98 if sx<0 else 3.58),.25,.36,-sx*(.66 if sx<0 else .45),black,chrome,(sx*1.21,2.67,3.35),'truck')
+    else: body.add(iron, tube([(sx * 1.18, 2.7, 3.3), (sx * 1.5, 2.72, 3.4), (sx * 1.52, 2.66, 3.4)], 0.016))
+    if not native: body.add(iron, tube([(sx * 1.18, 2.15, 3.3), (sx * 1.5, 2.18, 3.4), (sx * 1.52, 2.24, 3.4)], 0.016))
+    if not native: body.add(black, box(0.06, 0.44, 0.24, (sx * 1.53, 2.45, 3.4), r=0.025))
+    if not native: body.add(chrome, box(0.01, 0.4, 0.2, (sx * 1.53, 2.45, 3.4 - 0.13)))
+    if not native: body.add(black, cyl(0.09, 0.06, (sx * 1.48, 2.1, 3.48), axis="z", seg=16))
     for k in range(3):                                                           # roof marker lamps
         body.add(amber, box(0.08, 0.04, 0.05, (sx * 0.25 + (k - 1) * 0.12 * sx, 2.97, cz + 0.88), r=0.012))
 # light bar across the roof, pads under the game's two beacons (+-0.8)
@@ -228,7 +232,7 @@ for sx in (-0.85, -0.25, 0.85):                                                 
 needles = CP.dial_pod(cab, M, (0.5, 2.24, 3.14), EYE,
                       [("rpm", -0.11, 0.0, 0.07), ("speed", 0.11, 0.0, 0.07), ("fuel", -0.215, -0.03, 0.035), ("temp", 0.215, -0.03, 0.035)],
                       pod_size=(0.54, 0.2))
-CP.screen(cab, M, (-0.05, 2.08, 3.09), EYE, w=0.22, h=0.14)
+if not native: CP.screen(cab, M, (-0.05, 2.08, 3.09), EYE, w=0.22, h=0.14)
 # switch bank below the screen, and the spreader panel the game lights (its lamp sits at x 0.2, y 2.18, z 3.1)
 for r_ in range(2):
     for c_ in range(5):
@@ -239,7 +243,11 @@ cab.add(M.dash, box(0.18, 0.1, 0.06, (0.2, 2.15, 3.125), r=0.015, rot=K.rot_game
 cab.add(M.dash, box(0.44, 1.95 - FL - 0.03, 0.9, (0.05, (1.95 + FL - 0.03) / 2, 2.65), r=0.05, seg=3))
 cab.add(M.trim, box(0.4, 0.02, 0.86, (0.05, 1.925, 2.65), r=0.008))
 cab.add(M.btn, box(0.14, 0.012, 0.1, (0.05, 1.94, 2.85), r=0.004))
-stick = CP.lever(cab, M, "joystick", (0.05, 1.95, 2.6), length=0.26, grip="knob")
+stick_pos=(.095,1.88,2.71) if native else (.05,1.95,2.6)
+if native:
+    cab.add(M.trim,box(.15,.17,.19,(.095,1.797,2.71),r=.026))
+    cab.add(M.black,box(.117,.034,.119,(.095,1.88,2.71),r=.017))
+stick = CP.lever(cab, M, "joystick", stick_pos, length=.19 if native else .26, grip="knob")
 # steering wheel on the game's hub: tilted 0.62 rad, radius 0.23
 sw = CP.steering_wheel(cab, M, (0.5, 2.25, 2.87), 0.62, r=0.23, column=0.32, knob=False)
 CP.pedals(cab, M, 0.5, FL, 3.0, pairs=((0.16, 0.22), (-0.05, 0.24), (-0.2, 0.2)))
@@ -261,7 +269,7 @@ for sx in (-0.75, 0.0, 0.75):
 cab.add(M.dome, box(0.2, 0.015, 0.08, (0, 2.765, cz - 0.1), r=0.006))
 for sx in (0.5, -0.6):
     cab.add(M.black, box(0.6, 0.02, 0.22, (sx, 2.72, FZ - 0.48), r=0.01, rot=K.rot_game(rx=0.3)))             # sun visors
-cab.add(M.chrome, box(0.24, 0.08, 0.015, (0.1, 2.66, FZ - 0.12), r=0.01))         # rear-view mirror
+if not native: cab.add(M.chrome, box(0.24, 0.08, 0.015, (0.1, 2.66, FZ - 0.12), r=0.01))         # rear-view mirror
 cab.add(M.red, cyl(0.05, 0.32, (-0.15, FL + 0.18, BZ + 0.12), seg=20, bevel=0.02))
 cab.add(M.black, box(0.3, 0.2, 0.18, (-0.55, 2.62, BZ + 0.12), r=0.02))          # radio box on the back wall
 

@@ -117,7 +117,23 @@ namespace Backlot
                 m.SetFloat("_Roughness", pbr != null ? Mathf.Clamp01(pbr.roughnessFactor) : 0.8f); m.SetFloat("_Metallic", pbr != null ? Mathf.Clamp01(pbr.metallicFactor) : 0);
                 var name = (gm.name ?? "").ToLowerInvariant();
                 if (name.StartsWith("light") || name.Contains("beacon")) m.SetColor("_Emission", (Color)(Vector4)baseCol * (name.Contains("rear") ? 1.5f : 3f));
-                else m.SetColor("_Emission", gm.Emissive);
+                else
+                {
+                    m.SetColor("_Emission",gm.Emissive);
+                    // Some cab faces use the markings texture as their backlight mask.
+                    // Treating its emission factor as a flat glow washes out the dark face.
+                    if(gm.EmissiveTexture is { index: >= 0 } emission)
+                    {
+                        var texture=gltf.GetTexture(emission.index);
+                        if(texture)
+                        {
+                            m.SetTexture("_EmissionMap",texture);
+                            // A physical dial has a black mask and backlit ink, not a face
+                            // that turns white under the vehicle's own work lamps.
+                            if(name.StartsWith("dial_")) m.SetFloat("_Display",1);
+                        }
+                    }
+                }
                 bool glass = name.Contains("glass") || gm.GetAlphaMode() == MaterialBase.AlphaMode.Blend;
                 if (glass) { var c = baseCol; c.a = Mathf.Min(c.a, 0.45f); m.SetColor("_BaseColor", c); Mats.Transparent(m); }
                 if (glass || gm.doubleSided) m.SetFloat("_Cull", (float)CullMode.Off);

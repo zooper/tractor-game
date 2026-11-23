@@ -8,4 +8,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Main.unity
     guid: 106c46f5b09464a6e94c6659c1185ffe
+  - enabled: 1
+    path: Assets/Scenes/DrySnowYard.unity
+    guid: 4ee8f286dd654ec095c94647595e32b2
   m_configObjects: {}

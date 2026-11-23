@@ -20,11 +20,12 @@ namespace Backlot
             if (Override.HasValue) { G.padLook = Vector2.zero; return Override.Value; }
             var kb = Keyboard.current; var i = new Inp();
             if (Hud.I != null && Hud.I.Blocking) return i;
-            i.fwd = K(kb, Key.W); i.back = K(kb, Key.S); i.left = K(kb, Key.A); i.right = K(kb, Key.D);
-            i.up = Mathf.Max(K(kb, Key.I), K(kb, Key.UpArrow)); i.down = Mathf.Max(K(kb, Key.K), K(kb, Key.DownArrow));
-            i.curl = Mathf.Max(K(kb, Key.J), K(kb, Key.LeftArrow)); i.dump = Mathf.Max(K(kb, Key.L), K(kb, Key.RightArrow));
-            i.swingL = K(kb, Key.Q); i.swingR = K(kb, Key.E); i.stickOut = K(kb, Key.R); i.stickIn = K(kb, Key.F);
-            i.lookL = K(kb, Key.Z); i.lookR = K(kb, Key.V);
+            float H(Key key)=>G.MouseHolding(key)?1:K(kb,key);
+            i.fwd=H(Key.W); i.back=H(Key.S); i.left=H(Key.A); i.right=H(Key.D);
+            i.up=Mathf.Max(H(Key.I),H(Key.UpArrow)); i.down=Mathf.Max(H(Key.K),H(Key.DownArrow));
+            i.curl=Mathf.Max(H(Key.J),H(Key.LeftArrow)); i.dump=Mathf.Max(H(Key.L),H(Key.RightArrow));
+            i.swingL=H(Key.Q); i.swingR=H(Key.E); i.stickOut=H(Key.R); i.stickIn=H(Key.F);
+            i.lookL=H(Key.Z); i.lookR=H(Key.V);
             var p = Gamepad.current;
             if (p != null)
             {

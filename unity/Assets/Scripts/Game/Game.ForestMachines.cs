@@ -20,11 +20,9 @@ namespace Backlot
         public class Ram
         {
             Transform g, barrel, rod; float bl;
-            public Ram(Material barrelMat, Material rodMat, float rB, float rR, float barrelLen, Transform parent)
+            public Ram(Transform barrel, Transform rod, float barrelLen, Transform root)
             {
-                bl = barrelLen; g = U.Node("ram", parent);
-                barrel = U.Node("barrel", g); Kit.Cyl(rB, 1, barrelMat, barrel, 'y', 12).localPosition = new Vector3(0, 0.5f, 0);
-                rod = U.Node("rod", g); Kit.Cyl(rR, 1, rodMat, rod, 'y', 10).localPosition = new Vector3(0, -0.5f, 0);
+                this.barrel=barrel; this.rod=rod; bl=barrelLen; g=root;
             }
             public void Set(Vector3 a, Vector3 b)
             {
@@ -60,7 +58,8 @@ namespace Backlot
             C.stick = U.Node("crane_stick", C.boom, 0, 0, L1); Kit.Box(0.26f, 0.3f, L2 * 0.62f, paint0, 0, 0, L2 * 0.31f, C.stick);
             C.tele = U.Node("crane_tele", C.stick); Kit.Box(0.2f, 0.24f, L2 * 0.45f, paint0, 0, 0, L2 * 0.775f, C.tele);
             C.tip = U.Node("tip", C.tele, 0, 0, L2);
-            C.ram = new Ram(Mats.Std(0x2b2d30, 0.5f, 0.4f), Mats.Std(0xdadcdf, 0.15f, 1), 0.08f, 0.05f, 1.6f, world);
+            var ramRoot=U.Node("ram",world);
+            C.ram = new Ram(CabHardware("ram_barrel",ramRoot),CabHardware("ram_rod",ramRoot),1.6f,ramRoot);
             return C;
         }
         // close in, the telescope pulls in so the boom stays low instead of standing on end

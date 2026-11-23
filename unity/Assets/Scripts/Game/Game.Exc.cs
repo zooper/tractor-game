@@ -107,10 +107,12 @@ namespace Backlot
         }
 
         // Now and then the face gives up a boulder too big for the bucket: it rolls out in front of the excavator
-        float faceDug, faceNext = 4 + Random.value * 5; bool boulderTold;
+        float faceDug, faceNext; bool boulderTold;
         void faceBoulders()
         {
-            if (!PIT || faceDug < faceNext) return;
+            if (!PIT) return;
+            if(faceNext==0) faceNext=4+rnd()*5;
+            if(faceDug<faceNext) return;
             faceDug = 0; faceNext = 4 + rnd() * 6;
             float a = exc.yaw + exc.sw, d = 4.2f, x = exc.x + Mathf.Sin(a) * d, z = exc.z + Mathf.Cos(a) * d;
             if (itemHit(x, z, 1.2f) || Mathf.Abs(x) > HALF - 4 || Mathf.Abs(z) > HALF - 4) return;

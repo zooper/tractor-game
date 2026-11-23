@@ -14,9 +14,11 @@ import bpy
 sys.path.insert(0, os.path.dirname(__file__))
 import common as C  # noqa: E402
 import kit as K  # noqa: E402
+from rearview import mirror
 from kit import G, box, cyl, plate, tube, arc_shell, merge  # noqa: E402
 
 opt = C.args()
+native = opt.get('native', False)
 C.reset()
 
 HALF_WB, ARM_L = 1.25, 2.6
@@ -36,6 +38,7 @@ chrome = K.mat("chrome", 0xdadcdf, rough=0.15, metal=1.0)
 iron = K.mat("iron", 0x2c2c2e, rough=0.5, metal=0.6)
 glass = K.mat("glass", 0x2a3a40, rough=0.04, metal=0.1, alpha=0.38)
 lensF = K.mat("light_front", 0xfff4dc, rough=0.05, emit=0xfff0d0, emit_strength=2.0)
+reverse_lens = K.mat('loader_reverse_lens',0xc5d1d9,rough=.3) if native else lensF
 lensR = K.mat("light_rear", 0x9c1c14, rough=0.1, emit=0xb0170f, emit_strength=1.0)
 hazard_y = K.mat("hazard_yellow", 0xf2c21a, rough=0.5)
 hazard_k = K.mat("hazard_black", 0x141414, rough=0.5)
@@ -103,7 +106,7 @@ for sx in (-0.82, 0.82):
     rear.add(iron, box(0.24, 0.16, 0.06, (sx, 1.0, -2.69), r=0.02))
     rear.add(lensR, box(0.2, 0.12, 0.02, (sx, 1.0, -2.72), r=0.006))
     rear.add(iron, box(0.16, 0.12, 0.06, (sx * 0.68, 1.0, -2.69), r=0.02))
-    rear.add(lensF, box(0.12, 0.08, 0.02, (sx * 0.68, 1.0, -2.72), r=0.006))
+    rear.add(reverse_lens, box(0.12, 0.08, 0.02, (sx * 0.68, 1.0, -2.72), r=0.006))
 rear.add(frame, box(1.36, 0.5, 0.04, (0, 1.75, -2.43), r=0.01))                 # grille frame
 for k in range(9):
     rear.add(iron, box(1.28, 0.025, 0.035, (0, 1.53 + k * 0.05, -2.45), rot=K.rot_game(rx=0.6)))
@@ -128,6 +131,10 @@ for sx in (-1.12, -0.84):
 rear.add(iron, tube([(-1.12, 0.6, -0.48), (-1.14, 1.4, -0.48), (-1.08, 2.0, -0.5)], 0.022))
 for sx in (-1, 1):
     rear.add(iron, tube([(sx * 0.92, 2.12, -0.95), (sx * 0.95, 2.2, -1.6), (sx * 0.92, 2.14, -2.25)], 0.02))
+    if native:
+        for z, top in [(-.95,2.12),(-2.25,2.14)]:
+            rear.add(iron, box(.13,.035,.15,(sx*.855,1.97,z),r=.008))
+            rear.add(iron, K.beam((sx*.855,1.97,z),(sx*.92,top,z),.046,.046,r=.007))
 # articulation hitch, pin, steering ram lugs, rear axle
 rear.add(frame, box(0.9, 0.5, 0.5, (0, 1.0, -0.3), r=0.05))
 rear.add(iron, cyl(0.13, 1.0, (0, 1.0, 0), seg=24, bevel=0.02))
@@ -168,8 +175,19 @@ for sx in (-0.5, 0.5):
     rear.add(iron, box(0.2, 0.12, 0.1, (sx, 3.02, CZ - 0.82), r=0.03))
     rear.add(lensF, box(0.15, 0.08, 0.02, (sx, 3.02, CZ - 0.875), r=0.008))
 rear.add(iron, box(0.3, 0.03, 0.2, (0, 3.235, CZ + 0.2), r=0.01))              # beacon base plate
-rear.add(black, box(0.02, 0.6, 0.015, (0.2, 2.36, CZ + 0.672), rot=K.rot_game(rz=0.5)))
-for sd in (-1, 1):
+if native:
+    wiper = K.Part('winter_wiper',(.19,2.18,CZ+.672),rear)
+    wiper.add(black,K.beam((.19,2.18,CZ+.672),(.07,2.53,CZ+.672),.023,.015,r=.003))
+    wiper.add(black,K.beam((.03,2.47,CZ+.677),(.01,2.86,CZ+.677),.026,.020,r=.004))
+    wiper.build()
+else:
+    rear.add(black, box(0.02, 0.6, 0.015, (0.2, 2.36, CZ + 0.672), rot=K.rot_game(rz=0.5)))
+if native:
+    for sx in [-1,1]:
+        rear.add(iron, K.beam((sx*.64,3.09,-1.35),(sx*.78,3.12,-1.49),.09,.085,r=.012))
+        rear.add(iron, K.beam((sx*.5,3.07,-1.42),(sx*.5,3.10,-1.37),.085,.085,r=.012))
+        mirror(rear,sx,(sx*.99,2.75,.56),.22,.31,-sx*.48,black,chrome,(sx*.73,2.82,.13),'loader')
+for sd in (() if native else (-1, 1)):
     rear.add(iron, tube([(sd * 0.7, 2.9, CZ + 0.6), (sd * 0.95, 2.92, CZ + 0.62), (sd * 1.02, 2.75, CZ + 0.62)], 0.015))
     rear.add(black, box(0.05, 0.32, 0.22, (sd * 1.03, 2.6, CZ + 0.62), r=0.02))
     rear.add(chrome, box(0.01, 0.28, 0.18, (sd * 1.0, 2.6, CZ + 0.62)))
@@ -267,13 +285,13 @@ plow.add(steel, box(3.46, 0.1, 0.12, at(plow, 0, by - 0.02, bz + 0.02), r=0.02))
 for k in range(12):                                                              # cutting-edge bolts
     plow.add(iron, cyl(0.018, 0.02, at(plow, -1.6 + k * 0.29, by + 0.01, bz + 0.085), axis="z", seg=8))
 plow.add(orange, box(3.44, 0.07, 0.26, at(plow, 0, ty + 0.03, (tz + T_b[0]) / 2), r=0.025))
-hazard(plow, 3.38, 0.05, at(plow, 0, ty + 0.03, tz + 0.12), normal_z=1, stripes=21)
+hazard(plow, 3.38, 0.05, at(plow, 0, ty + 0.03, tz + (.035 if native else .12)), normal_z=1, stripes=21)
 for x in (-1.72, 1.72):
     plow.add(black, cyl(0.012, 1.2, at(plow, x, ty + 0.62, T_b[0] + 0.05), seg=8))
     plow.add(orange, cyl(0.03, 0.18, at(plow, x, ty + 1.25, T_b[0] + 0.05), seg=12))
 # mounting frame: mount block, pivot pin, struts out to the back sheet, coupler beam across the arm tips
 plow.add(frame, box(0.9, 0.42, 0.4, at(plow, 0, 0.05, 0.23), r=0.05))
-plow.add(iron, cyl(0.09, 0.5, at(plow, 0, 0.05, 0.08), seg=20, bevel=0.015))
+plow.add(iron, cyl(0.09, 0.5, at(plow, 0, 0.05, 0 if native else 0.08), seg=20, bevel=0.015))
 # push frame: an A-frame of heavy beams from the pivot out to the back of the blade, braced across,
 # with hinge brackets bolted to the back sheet, so the blade is visibly carried by the loader
 sheet_z = (T_b[0] + B_b[0]) / 2 - 0.03          # back face of the back sheet, plow-local
@@ -286,7 +304,12 @@ for sd in (-1, 1):
 plow.add(frame, K.beam(at(plow, -0.62, 0.05, 0.5), at(plow, 0.62, 0.05, 0.5), 0.14, 0.14, r=0.03))      # cross brace
 plow.add(frame, K.beam(at(plow, 0, 0.05, 0.2), at(plow, 0, sheet_y - 0.05, sheet_z - 0.04), 0.18, 0.2, r=0.03))  # centre spine
 plow.add(frame, box(0.3, 0.5, 0.1, at(plow, 0, sheet_y, sheet_z - 0.05), r=0.02))
-plow.add(frame, box(1.82, 0.3, 0.26, at(plow, 0, 0.02, 0.08), r=0.05))
+coupler = K.Part('plow_coupler', bpos, arm) if native else plow
+if native:
+    coupler.add(frame, box(1.82, .24, .24, at(coupler, 0, .02, -.045), r=.035))
+    coupler.add(iron, cyl(.135,.13,at(coupler,0,.06,0),seg=24,bevel=.012))
+else:
+    plow.add(frame, box(1.82, 0.3, 0.26, at(plow, 0, 0.02, 0.08), r=0.05))
 
 # ================================================================ wheels
 wheels = []
@@ -342,7 +365,7 @@ cab.add(chrome, box(0.03, 0.04, 0.16, (HW - 0.05, WAIST + 0.12, CZ + 0.1), r=0.0
 cab.add(black, tube([(HW - 0.08, dashTop + 0.25, FZ - 0.1), (HW - 0.12, dashTop + 0.4, FZ - 0.12), (HW - 0.08, dashTop + 0.55, FZ - 0.1)], 0.014))  # grab handle
 cab.add(liner, box(HW * 2 - 0.06, 0.03, FZ - BZ - 0.04, (0, RF - 0.05, CZ), r=0.01))
 cab.add(trimP, box(0.5, 0.06, 0.18, (0, RF - 0.09, BZ + 0.2), r=0.02))                                         # radio console
-cab.add(K.mat("radio_display", 0x0c1a2a, rough=0.2, emit=0x2a6a9a, emit_strength=0.6), box(0.16, 0.03, 0.005, (0, RF - 0.09, BZ + 0.293)))
+if not native: cab.add(K.mat("radio_display", 0x0c1a2a, rough=0.2, emit=0x2a6a9a, emit_strength=0.6), box(0.16, 0.03, 0.005, (0, RF - 0.09, BZ + 0.293)))
 for sx in (-0.3, 0.3):
     cab.add(black, cyl(0.06, 0.02, (sx, RF - 0.075, BZ + 0.25), seg=20))                                       # speakers
 cab.add(lensF, box(0.14, 0.015, 0.06, (0, RF - 0.07, CZ - 0.1), r=0.006))                                      # dome light
@@ -351,7 +374,7 @@ for sx in (-0.35, 0.35):
     for k in range(4):
         cab.add(black, box(0.14, 0.004, 0.006, (sx, RF - 0.088, FZ - 0.22 + k * 0.014)))
 cab.add(black, box(0.5, 0.02, 0.2, (0.15, RF - 0.11, FZ - 0.17), r=0.01, rot=K.rot_game(rx=0.25)))            # sun visor
-cab.add(chrome, box(0.2, 0.07, 0.015, (0, RF - 0.12, FZ - 0.1), r=0.01))                                       # mirror
+if not native: cab.add(chrome, box(0.2, 0.07, 0.015, (0, RF - 0.12, FZ - 0.1), r=0.01))                                       # mirror
 cab.add(red, cyl(0.05, 0.32, (HW - 0.12, FL + 0.3, BZ + 0.15), seg=20, bevel=0.02))                              # extinguisher
 cab.add(black, cyl(0.02, 0.05, (HW - 0.12, FL + 0.49, BZ + 0.15), seg=10))
 # pedals and the steering column pod
@@ -359,9 +382,9 @@ for sx, h in ((0.13, 0.22), (-0.13, 0.26)):
     cab.add(black, box(0.1, h, 0.025, (sx, FL + 0.18, FZ - 0.32), r=0.01, rot=K.rot_game(rx=-0.5)))
     for k in range(4):
         cab.add(mat_rubber, box(0.09, 0.006, 0.01, (sx, FL + 0.11 + k * 0.045, FZ - 0.34 + k * 0.022)))
-H = Vector((0, 2.45, -0.09))                                    # the game's steering hub and tilt
+H = Vector((0, 2.45, -0.16 if native else -0.09))                                    # the game's steering hub and tilt
 WX, WY, WZ = Vector((1, 0, 0)), Vector((0, math.cos(0.62), math.sin(0.62))), Vector((0, -math.sin(0.62), math.cos(0.62)))
-cab.add(dashP, K.oriented_box(H + WZ * 0.07, WZ, WX, WY, 0.075, 0.075, 0.1, r=0.025))                         # column stub into the pedestal
+cab.add(dashP, K.oriented_box(H + WZ * 0.095, WZ, WX, WY, 0.075, 0.075, 0.18, r=0.025))                         # column stub into the pedestal
 # instrument pod on the dash, facing the driver: rpm and speed, fuel and temperature, warning lamps
 POD = Vector((0, 2.47, 0.0))
 n, u, v = K.frame_at(POD, EYE)
@@ -433,7 +456,7 @@ js.add(btnM, box(0.018, 0.014, 0.018, (J[0] - 0.015, J[1] + 0.3, J[2] + 0.03), r
 
 # ================================================================ build, export, preview
 objs = []
-for part in (rear, front, arm, bucket, plow, *wheels, cab, sw, js, *needles):
+for part in (rear, front, arm, bucket, plow, *((coupler,) if native else ()), *wheels, cab, sw, js, *needles):
     objs += part.build()
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
 print(f"loader: {len(objs)} mesh objects, about {tris} triangles")

@@ -7,6 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from native_fleet import C, K, OUT, EXPORT, materials, label, lightbar, worklight, box, cyl, beam, tube
 
 
+from rearview import mirror
+
+
 def blower():
     C.reset(); m=materials()
     orange=K.mat('burnt orange enamel',0xDB642D,rough=.35,metal=.14)
@@ -17,18 +20,18 @@ def blower():
     p.add(orange,box(1.18,.61,1.10,(0,1,-1.04),r=.14))
     p.add(graphite,box(.89,.34,.043,(0,.99,-1.60),r=.035))
     for i in range(7): p.add(metal,box(.77,.016,.026,(0,.865+i*.038,-1.625),r=.004))
-    p.add(orange,box(1.23,.47,1.18,(0,.98,.04),r=.068))
+    p.add(orange,box(1.23,.25,1.18,(0,.728,.04),r=.056))
     p.add(orange,box(1.32,.119,1.33,(0,2.30,.04),r=.055))
     p.add(graphite,box(1.25,.057,1.23,(0,2.23,.04),r=.015))
     for s in [-1,1]:
         for t in [-1,1]: p.add(graphite,beam((s*.58,1.18,t*.53),(s*.55,2.25,t*.59),.075,.085,r=.016))
-        p.add(glass,box(.018,1.03,1.13,(s*.567,1.70,.035),r=.018))
+        p.add(glass,box(.018,1.063,1.13,(s*.567,1.6835,.035),r=.018))
+        p.add(orange,box(.078,.355,1.14,(s*.59,1.01,.035),r=.024))
+        p.add(graphite,box(.052,.062,1.135,(s*.591,1.177,.035),r=.012))
         p.add(graphite,box(.32,.055,.32,(s*.68,.56,.02),r=.013))
         p.add(metal,box(.032,.062,.15,(s*.623,1.105,.22),r=.010))
         p.add(m['red'],box(.15,.089,.042,(s*.45,.77,-1.605),r=.012))
-        p.add(graphite,tube([(s*.57,2.04,.50),(s*.78,2.03,.60),(s*.83,1.94,.62)],.018,seg=8))
-        p.add(graphite,box(.12,.22,.092,(s*.83,1.90,.62),r=.025))
-        p.add(metal,box(.099,.177,.019,(s*.83,1.90,.56),r=.012))
+        mirror(p,s,(s*.67,1.88,.96),.174,.226,-s*.38,graphite,metal,(s*.56,2.01,.57))
         worklight(p,m,s*.43,2.17,.64,1,.25)
         p.add(graphite,beam((s*.31,.60,.61),(s*.31,.45,1.61),.092,.105))
         p.add(orange,cyl(.394,.055,(s*.746,.41,1.77),axis='x',seg=24,bevel=.01))
@@ -36,12 +39,28 @@ def blower():
     for z in [-.55,.615]: p.add(glass,box(1.11,1.02,.018,(0,1.70,z),r=.022))
     p.add(graphite,box(.38,.42,.15,(0,1.41,-.27),r=.046))
     p.add(graphite,box(.39,.10,.36,(0,1.21,-.13),r=.032))
+    p.add(graphite,box(.39,.041,.40,(0,.899,-.15),r=.011))
+    for side in [-1,1]:
+        p.add(graphite,beam((side*.133,.916,-.274),(side*.154,1.16,-.237),.060,.060,r=.010))
+        p.add(graphite,beam((side*.133,.916,-.034),(side*.154,1.16,-.071),.060,.060,r=.010))
+        p.add(metal,box(.056,.023,.34,(side*.154,1.159,-.145),r=.005))
+    for z in [-.54,.591]: p.add(orange,box(1.11,.358,.07,(0,1.01,z),r=.023))
     p.add(graphite,box(.91,.09,.24,(0,1.24,.47),r=.026))
-    p.add(graphite,K.torus((0,1.42,.41),((1,0,0),(0,.83,.56),(0,-.56,.83)),.113,.014,seg=20,rseg=8))
+    p.add(dark,box(1.04,.055,1.12,(0,.86,.015),r=.035))
+    for i in range(8): p.add(graphite,box(.91,.012,.018,(0,.891,-.44+i*.115),r=.004))
+    p.add(graphite,box(.18,.42,.16,(0,1.095,.48),r=.037))
+    p.add(graphite,beam((0,1.24,.52),(0,1.47,.32),.057,.063,r=.009))
+    p.add(dark,K.torus((0,1.47,.32),((1,0,0),(0,.83,.56),(0,-.56,.83)),.139,.015,seg=24,rseg=10))
+    for side in [-1,1]:
+        p.add(graphite,beam((0,1.47,.32),(side*.128,1.47,.32),.031,.024,r=.006))
+        p.add(graphite,beam((side*.128,.90,.40),(side*.128,1.045,.34),.026,.029,r=.006))
+        p.add(metal,box(.080,.14,.027,(side*.128,1.020,.327),r=.009,rot=K.rot_game(rx=.54)))
+        for j in range(3): p.add(dark,box(.059,.011,.027,(side*.128,.976+j*.035,.311+j*.018),r=.002))
+    p.add(graphite,box(.44,.085,.23,(.26,1.305,.44),r=.022))
     p.add(metal,cyl(.04,.78,(-.49,1.66,-.65),bevel=.008))
     lightbar(p,m,0,2.40,.05,.70)
     label(p,m,'FJORD  150',(0,1.03,-1.616),.48,.10,-1)
-    p.add(orange,K.arc_shell(.38,1.48,math.radians(175),math.radians(360),.033,(0,.41,1.77),seg=24))
+    p.add(orange,K.arc_shell(.38,1.48,math.radians(57),math.radians(306),.033,(0,.41,1.77),seg=24))
     p.add(orange,cyl(.25,.34,(0,.49,1.42),axis='z',seg=20,bevel=.025))
     p.add(metal,box(1.52,.06,.17,(0,.064,1.97),r=.016))
     p.add(graphite,box(1.45,.058,.065,(0,.755,1.94),r=.01))
@@ -54,8 +73,9 @@ def blower():
             a.add(metal,tube(points,.049,seg=7,samples=1))
             for i in range(0,31,5):
                 x,y,z=points[i]; a.add(graphite,beam((x,.41,1.77),(x,y,z),.042,.052,r=.007))
-    ch.add(graphite,cyl(.168,.14,(0,.72,1.42),seg=20,bevel=.015))
-    ch.add(orange,tube([(0,.76,1.42),(0,1.08,1.42),(0,1.32,1.49),(0,1.45,1.61),(0,1.48,1.72)],.116,seg=14))
+    p.add(orange,cyl(.151,.21,(0,.682,1.42),seg=28,bevel=.009))
+    ch.add(graphite,cyl(.157,.057,(0,.805,1.42),seg=28,bevel=.008))
+    ch.add(orange,tube([(0,.810,1.42),(0,1.08,1.42),(0,1.32,1.49),(0,1.45,1.61),(0,1.48,1.72)],.116,seg=24,frame_axis=(1,0,0)))
     ch.add(graphite,box(.251,.169,.112,(0,1.48,1.72),r=.034))
     ch.add(dark,box(.201,.120,.021,(0,1.48,1.783),r=.022))
     parts=[p,a,ch]
@@ -68,6 +88,10 @@ def blower():
             w.add(metal,rim); w.add(graphite,holes); w.add(metal,hub); parts.append(w)
             p.add(graphite,K.arc_shell(.457,.33,.18,2.99,.032,pos,seg=18))
     for part in parts: part.build()
+    source=OUT.parent/'BlenderSources'
+    source.mkdir(exist_ok=True)
+    bpy=__import__('bpy'); bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(source/'snow_blower.blend'),compress=True)
     EXPORT(str(OUT/'snow_blower.glb'))
 
 
@@ -142,8 +166,11 @@ def loader_blower():
             a.add(steel,tube(points,.063,seg=8,samples=1))
             for i in range(0,49,6):
                 x,y,z=points[i]; a.add(dark,beam((x,.02,1.05),(x,y,z),.075,.065,r=.009))
-    ch.add(dark,cyl(.259,.16,(0,.51,.32),seg=24,bevel=.021))
-    ch.add(orange,tube([(0,.56,.32),(0,1.14,.32),(0,1.62,.42),(0,1.88,.60),(0,1.98,.83)],.203,seg=18))
+    # A stationary neck joins the impeller to the concentric rotating collar.
+    p.add(orange,cyl(.242,.20,(0,.41,.32),seg=32,bevel=.012))
+    ch.add(dark,cyl(.246,.085,(0,.53,.32),seg=32,bevel=.009))
+    # The curve lies in the YZ plane; a transverse frame avoids a twist at the vertical section.
+    ch.add(orange,tube([(0,.55,.32),(0,.77,.32),(0,1.14,.32),(0,1.62,.42),(0,1.88,.60),(0,1.98,.83)],.203,seg=24,frame_axis=(1,0,0)))
     ch.add(dark,box(.44,.28,.19,(0,1.98,.84),r=.059))
     ch.add(m['dark'],box(.37,.217,.028,(0,1.98,.944),r=.041))
     for part in [p,a,ch]: part.build()
@@ -152,7 +179,9 @@ def loader_blower():
 
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True)
-    if '--' in sys.argv and 'loader_blower' in sys.argv[sys.argv.index('--')+1:]:
+    if '--' in sys.argv and 'blower' in sys.argv[sys.argv.index('--')+1:]:
+        blower()
+    elif '--' in sys.argv and 'loader_blower' in sys.argv[sys.argv.index('--')+1:]:
         loader_blower()
     else:
         blower(); loader_blower(); railcar(True); railcar(False)

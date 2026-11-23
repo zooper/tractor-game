@@ -8,6 +8,7 @@ namespace Backlot
     {
         Dictionary<string, object> snowData;
         string SnowTownModel => VILLAGE ? "kvarnby_town" : "paulus_hook_town";
+        readonly HashSet<int> rinkBoardCells=new();
         readonly List<Vector4> rinkBoards = new List<Vector4>(), depotWalls = new List<Vector4>();
         readonly List<Vector3> townObstacles = new List<Vector3>(); // x, z, radius
         readonly List<DepotDoor> depotDoors = new List<DepotDoor>();
@@ -37,14 +38,13 @@ namespace Backlot
                 new Vector4(x-w,z-d,x+w,z-d), new Vector4(x-w,z+d,x+w,z+d), new Vector4(x-w,z-d,x-w,z+d),
                 new Vector4(x+w,z-d,x+w,g0), new Vector4(x+w,g1,x+w,z+d)
             });
-            foreach (float s in new[] { -1f, 1f }) townObstacles.Add(new Vector3(x + s * (w - 2.2f), z, .78f));
             for (int j = Mathf.Max(0, Mathf.FloorToInt((z-d-1+HALF)/CS)); j <= Mathf.Min(N, Mathf.CeilToInt((z+d+1+HALF)/CS)); j++)
                 for (int i = Mathf.Max(0, Mathf.FloorToInt((x-w-1+HALF)/CS)); i <= Mathf.Min(N, Mathf.CeilToInt((x+w+1+HALF)/CS)); i++)
                 {
                     int k = idx(i, j); float px = wx(i), pz = wz(j);
-                    if (Mathf.Abs(px-x) < w-.3f && Mathf.Abs(pz-z) < d-.3f) markS[k] = 7;
+                    if (Mathf.Abs(px-x) <= w && Mathf.Abs(pz-z) <= d) markS[k] = 7;
                     foreach (var b in rinkBoards)
-                        if (distSeg(px,pz,b.x,b.y,b.z,b.w) < CS*.60f) { kind[k] = 7; markS[k] = 9; break; }
+                        if (distSeg(px,pz,b.x,b.y,b.z,b.w) < CS*.60f) { kind[k] = 7; rinkBoardCells.Add(k); if(markS[k]!=7) markS[k] = 9; break; }
                 }
         }
 
@@ -154,10 +154,23 @@ namespace Backlot
             if (depotRoof.gameObject.activeSelf == hide) depotRoof.gameObject.SetActive(!hide);
         }
 
-        bool TownObstacle(float x,float z,float r)
+        // Fixed safety envelope, independent of the soft-obstacle escape assist.
+        float BoardPenetration(float x,float z,float radius)
+        {
+            float overlap=0;
+            foreach(var b in rinkBoards) overlap=Mathf.Max(overlap,radius+.10f-distSeg(x,z,b.x,b.y,b.z,b.w));
+            return overlap;
+        }
+        bool BoardMotionBlocked(Vector2 from,Vector2 to,float radius)
+        {
+            if(rinkBoards.Count==0) return false;
+            return CrossesRinkBoard(from.x,from.y,to.x,to.y) ||
+                BoardPenetration(to.x,to.y,radius)>BoardPenetration(from.x,from.y,radius)+.0001f;
+        }
+        bool TownObstacle(float x,float z,float r,bool includeRinkBoards=true)
         {
             if (!VILLAGE) return false;
-            foreach (var b in rinkBoards) if (distSeg(x,z,b.x,b.y,b.z,b.w)<r+.08f) return true;
+            if(includeRinkBoards) foreach (var b in rinkBoards) if (distSeg(x,z,b.x,b.y,b.z,b.w)<r+.08f) return true;
             foreach (var b in depotWalls) if (distSeg(x,z,b.x,b.y,b.z,b.w)<r+.15f) return true;
             foreach (var b in depotDoors)
                 if (b.travel<4.35f && distSeg(x,z,b.x,b.z-DoorWidth/2,b.x,b.z+DoorWidth/2)<r+.10f) return true;
@@ -169,19 +182,49 @@ namespace Backlot
             return false;
         }
 
-        bool CrossesRinkBoard(float sx,float sz,float tx,float tz)
+        internal bool CheckRinkSnowBoundary()
         {
+            float mass=0, outside=0, inside=0;
+            void Sample(out float a,out float b)
+            {
+                a=b=0;
+                for(int j=0;j<=N;j++) for(int i=0;i<=N;i++)
+                {
+                    float x=wx(i),z=wz(j); if(x<85 || x>95 || z<71 || z>86) continue;
+                    float v=(h[idx(i,j)]-hMin[idx(i,j)])*A;
+                    if(x<90) a+=v; else b+=v;
+                }
+            }
+            Sample(out inside,out outside);
+            pushTo(88,82,92,82,1,-1);
+            Sample(out float near,out float far);
+            mass=near+far-inside-outside;
+            bool wall=Mathf.Abs(mass-1)<.02f && Mathf.Abs(far-outside)<.01f;
+            pushTo(88,75,92,75,1,-1);
+            Sample(out _,out float gate);
+            Debug.Log($"TEST rink boundary: wall deposited {mass:F2} m3, far side {far-outside:F3}, open gate {gate-far:F2}");
+            return wall && gate-far>.95f;
+        }
+
+        // The authored red cap is centred at 1.22 m and is 0.14 m high.
+        const float RinkBoardTop=1.29f;
+        bool CrossesRinkBoard(float sx,float sz,float tx,float tz) =>
+            RinkBoardCrossing(sx,sz,tx,tz,0,0,float.PositiveInfinity);
+
+        bool RinkBoardCrossing(float sx,float sz,float tx,float tz,float sy,float ty,float maxY)
+        {
+            if(rinkBoards.Count==0 || (sx<64 && tx<64) || (sx>92 && tx>92) || (sz<70 && tz<70) || (sz>90 && tz>90)) return false;
             foreach (var b in rinkBoards)
             {
                 if (b.x==b.z && (sx<b.x)!=(tx<b.x))
                 {
-                    float q=sz+(tz-sz)*(b.x-sx)/(tx-sx);
-                    if (q>=b.y && q<=b.w) return true;
+                    float t=(b.x-sx)/(tx-sx), q=Mathf.Lerp(sz,tz,t);
+                    if (q>=b.y && q<=b.w && Mathf.Lerp(sy,ty,t)<maxY) return true;
                 }
                 else if (b.y==b.w && (sz<b.y)!=(tz<b.y))
                 {
-                    float q=sx+(tx-sx)*(b.y-sz)/(tz-sz);
-                    if (q>=b.x && q<=b.z) return true;
+                    float t=(b.y-sz)/(tz-sz), q=Mathf.Lerp(sx,tx,t);
+                    if (q>=b.x && q<=b.z && Mathf.Lerp(sy,ty,t)<maxY) return true;
                 }
             }
             return false;

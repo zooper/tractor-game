@@ -9,7 +9,7 @@ namespace Backlot
         internal struct Mix
         {
             public Motor motor;
-            public bool recorded;
+            public bool recorded, engineOff;
             public float rpm, effort;
             public float throttle, speed, hydraulic, stall, gravel, snow, metal, auger, spinner, spreader, saw, feed, track, reverse, cab;
         }
@@ -46,7 +46,8 @@ namespace Backlot
         void Awake()
         {
             sampleRate=AudioSettings.outputSampleRate;
-            source=gameObject.AddComponent<AudioSource>(); source.playOnAwake=false; source.loop=true;
+            source=Settings.AddEffectsSource(gameObject); source.playOnAwake=false; source.loop=true;
+            if(sampleRate<=0) sampleRate=48000;
             source.clip=AudioClip.Create("Machine audio carrier",sampleRate,1,sampleRate,false);
             source.Play();
         }
@@ -114,7 +115,7 @@ namespace Backlot
                 float knocks=Tone(impact)*thump*.23f+(Tone(ring)+.41f*Tone(ring*3))*.11f*clang;
                 thump*=1-12*dt; clang*=1-8*dt;
                 float beep=clock%1.12<.30 ? Tone(reverse)*.038f*smooth.reverse : 0;
-                float raw=t.recorded ? knocks+beep : motor+hydraulics+implements+contact+knocks+beep;
+                float raw=t.engineOff ? 0 : t.recorded ? knocks+beep : motor+hydraulics+implements+contact+knocks+beep;
                 Approach(ref filtered,raw,.084f);
                 float sample=(raw+(filtered-raw)*smooth.cab*.73f)*.78f;
                 sample/=1+.65f*Mathf.Abs(sample);

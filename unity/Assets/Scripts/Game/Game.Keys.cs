@@ -12,27 +12,61 @@ namespace Backlot
         int hudFrame;
         void Keys()
         {
-            var kb = Keyboard.current; if (kb == null || (Hud.I != null && Hud.I.Blocking)) return;
-            if (kb.escapeKey.wasPressedThisFrame) { Menu.Pause(); return; }
-            if (kb.cKey.wasPressedThisFrame) camMode = camMode == "chase" ? "cab" : "chase";
-            for (int g = 1; g <= 4; g++) if (kb[(Key)((int)Key.Digit1 + g - 1)].wasPressedThisFrame) gearOf[active] = g;
-            if (kb.tKey.wasPressedThisFrame) { ApplyTime((timeIdx + 1) % 3); pit.manualLight = true; }
-            if (kb.xKey.wasPressedThisFrame) SwitchMachine();
-            if (kb.mKey.wasPressedThisFrame) ToggleCabRadio();
-            if (kb.uKey.wasPressedThisFrame) ToggleMachineLight(false);
-            if (kb.yKey.wasPressedThisFrame || (SNOW && kb.fKey.wasPressedThisFrame)) ToggleMachineLight(true);
-            if (kb.bKey.wasPressedThisFrame && active == "loader" && PIT) toolAction();
-            if (kb.bKey.wasPressedThisFrame && active == "harv") harvAction();
-            if (kb.bKey.wasPressedThisFrame && active == "loader" && RURAL) coneAction();
-            if (kb.bKey.wasPressedThisFrame && active == "blower") ToggleBlower();
-            if (kb.bKey.wasPressedThisFrame && active == "salt") { saltTruck.on = !saltTruck.on; Toast(saltTruck.on ? "Spridaren på" : "Spridaren av", 1.1f); }
-            if (kb.bKey.wasPressedThisFrame && active == "loader" && SNOW) CycleSnowTool();
-            if (kb.hKey.wasPressedThisFrame && SNOW && shift.started && !shift.over) endShift();
-            if (kb.bKey.wasPressedThisFrame && active == "lorry") { lorry.spread = !lorry.spread; Toast(lorry.spread ? $"Spridaren på · fyller till {Mathf.RoundToInt(lorry.layer * 100)} cm över vägen" : "Spridaren av", 1.5f); }
-            if (kb.bKey.wasPressedThisFrame && active == "fwd") fwdAction();
-            if (kb.hKey.wasPressedThisFrame && PIT) { if (canEndDay) showSummary(); else sendOff(); }
-            if (kb.pKey.wasPressedThisFrame) Hud.I.bigMapOpen = !Hud.I.bigMapOpen;
-            if (kb.gKey.wasPressedThisFrame) { gradeView = !gradeView; dirtyAll(); Toast(gradeView ? "Visar material: grönt rätt, rött blandat" : "Vanlig vy", 1.4f); }
+            var kb = Keyboard.current;
+            bool Press(Key key) => (kb!=null && kb[key].wasPressedThisFrame) || mousePressedKeys.Contains(key);
+            // A queued press is consumed exactly once, including when a modal or an early return blocks it.
+            try {
+            if(VILLAGE && Press(Key.Tab))
+            {
+                if(Hud.I.HasPanel(TabletPanel)) Hud.I.ClosePanel(TabletPanel);
+                else if(!Hud.I.Blocking) OpenTablet();
+                return;
+            }
+            if(Hud.I != null && Hud.I.Blocking) return;
+            if (Press(Key.Escape)) { Menu.Pause(); return; }
+            if(VILLAGE && Press(Key.E) && (RinkService || active=="loader")) RinkEnterExit();
+            if(RinkService)
+            {
+                if(Press(Key.Escape)){Menu.Pause();return;}
+                if(Press(Key.T))CycleLightView();
+                if(Press(Key.F9))CycleClockSpeed();
+                if(resurfacing && Press(Key.N))ToggleIgnition();
+                if(resurfacing && Press(Key.C))camMode=camMode=="cab"?"chase":"cab";
+                if(resurfacing && Press(Key.B)) ToggleIceWater();
+                if(Press(Key.P)) Hud.I.bigMapOpen=!Hud.I.bigMapOpen;
+                return;
+            }
+            if (Press(Key.C)) camMode = camMode == "chase" ? "cab" : "chase";
+            for (int g = 1; g <= 4; g++) if (Press((Key)((int)Key.Digit1 + g - 1))) gearOf[active] = g;
+            if (Press(Key.T)) CycleLightView();
+            if (HasSimulationClock && Press(Key.F9)) CycleClockSpeed();
+            if (Press(Key.X)) SwitchMachine();
+            if(SNOW && Press(Key.F8)) SaltServiceAction();
+            if(Press(Key.PageUp)) TuneCabRadio();
+            if(Press(Key.Comma)) SetSignal(-1);
+            if(Press(Key.Period)) SetSignal(1);
+            if(Press(Key.Slash)) SetSignal(2);
+            if(Press(Key.O)) ClimateAction(0);
+            if(Press(Key.LeftBracket)) ClimateAction(1);
+            if(Press(Key.RightBracket)) ClimateAction(2);
+            if(Press(Key.F10)) RefuelPrompt();
+            if (Press(Key.N)) ToggleIgnition();
+            if (Press(Key.M)) ToggleCabRadio();
+            if (Press(Key.U)) ToggleMachineLight(false);
+            if (Press(Key.Y) || (SNOW && Press(Key.F))) ToggleMachineLight(true);
+            if (Press(Key.B) && active == "loader" && PIT) toolAction();
+            if (Press(Key.B) && active == "harv") harvAction();
+            if (Press(Key.B) && active == "loader" && RURAL) coneAction();
+            if (IgnitionOn(active) && Press(Key.B) && active == "blower") ToggleBlower();
+            if (IgnitionOn(active) && Press(Key.B) && active == "salt") { saltTruck.on = !saltTruck.on; Toast(saltTruck.on ? "Spridaren på" : "Spridaren av", 1.1f); }
+            if (Press(Key.B) && active == "loader" && SNOW) CycleSnowTool();
+            if (Press(Key.H) && SNOW && shift.started && !shift.over) endShift();
+            if (IgnitionOn(active) && Press(Key.B) && active == "lorry") { lorry.spread = !lorry.spread; Toast(lorry.spread ? $"Spridaren på · fyller till {Mathf.RoundToInt(lorry.layer * 100)} cm över vägen" : "Spridaren av", 1.5f); }
+            if (Press(Key.B) && active == "fwd") fwdAction();
+            if (Press(Key.H) && PIT) { if (canEndDay) showSummary(); else sendOff(); }
+            if (Press(Key.P)) Hud.I.bigMapOpen = !Hud.I.bigMapOpen;
+            if (Press(Key.G)) { gradeView = !gradeView; dirtyAll(); Toast(gradeView ? "Visar material: grönt rätt, rött blandat" : "Vanlig vy", 1.4f); }
+            } finally { mousePressedKeys.Clear(); }
             var p = Gamepad.current;
             if (p != null)
             {
@@ -48,18 +82,27 @@ namespace Backlot
         }
         void SwitchMachine()
         {
-            var order = SNOW ? new[] { "loader", "salt", "blower" } : FOREST ? new[] { "harv", "fwd", "loader", "exc" } : RURAL ? new[] { "loader", "lorry", "exc" } : new[] { "loader", "exc" };
-            active = order[(System.Array.IndexOf(order, active) + 1) % order.Length]; camYaw = null;
+            var order=SNOW?new[]{"loader","salt","blower",VolvoLoaderId}:FOREST?new[]{"harv","fwd","loader","exc",VolvoLoaderId}:RURAL?new[]{"loader","lorry","exc",VolvoLoaderId}:new[]{"loader","exc",VolvoLoaderId};
+            if(falkenSlot!=null)order=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Append(order,FalkenLoaderId));
+            string current=active=="loader"?LoaderModel(loader):active;
+            string next=order[(System.Array.IndexOf(order,current)+1)%order.Length];
+            if(active=="loader")loader.v=0;
+            if(next=="loader"||next==VolvoLoaderId||next==FalkenLoaderId)
+            {
+                SelectLoaderModel(next);
+                next="loader";
+            }
+            active=next;camYaw=null;UpdateMachineLights();
             Toast(MachineName(), 1.0f);
         }
         void CycleSnowTool()
         {
-            if (loader.tool == "bucket" && loader.load > .001f) { Toast("Töm skopan först", 1.2f); return; }
-            SetSnowTool(loader.tool == "plow" ? "bucket" : loader.tool == "bucket" ? "blower" : "plow");
-            Toast(loader.tool == "plow" ? "Plogblad" : loader.tool == "bucket" ? "Skopa" : "Monterad snöslunga", 1.2f);
+            if (loader.tool == "bucket" && (loader.load > .001f || bucketSalt > .001f)) { Toast("Töm skopan först", 1.2f); return; }
+            SetSnowTool(loader.tool == "plow" ? "bucket" : loader.tool == "bucket" ? "blower" : loader.tool=="blower" ? "wide_plow" : "plow");
+            Toast(loader.tool=="wide_plow"?"Bredplog · 4,1 m":loader.tool == "plow" ? "Plogblad" : loader.tool == "bucket" ? "Skopa" : "Monterad snöslunga", 1.2f);
         }
         void ToggleBlower() { blower.on = !blower.on; Toast(blower.on ? "Snöslungan på" : "Snöslungan av", 1.1f); }
-        string MachineName() => active == "blower" ? "Snöslunga" : active == "salt" ? "Saltbil" : active == "lorry" ? "Lastbil med spridare" : active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : "Hjullastare";
+        string MachineName() => active == "blower" ? "Snöslunga" : active == "salt" ? "Saltbil" : active == "lorry" ? "Lastbil med spridare" : active == "harv" ? "Skördare" : active == "fwd" ? "Skotare" : active == "exc" ? "Grävmaskin" : HasVolvoLoader?"Volvo L70H":"Hjullastare";
         void HudTick()
         {
             var H = Hud.I; if (H == null) return;
@@ -74,7 +117,7 @@ namespace Backlot
             if (++hudFrame % 6 != 0) return;
             UpdateMarkers(); H.UpdateMap(this);
             if (active == "blower") { H.SetMachine(MachineName()); H.SetFill("Utkastet", $"{Mathf.RoundToInt(blower.chuteAngle * Mathf.Rad2Deg)}° · {(blower.on ? "på" : "av")}", blower.buffer / .75f); }
-            else if (active == "salt") { H.SetMachine(MachineName()); H.SetFill("Saltet", $"{saltTruck.load:0.0} / {SALT_CAP:0} t · bredd {saltTruck.width:0} m{(saltTruck.on ? " · sprider" : "")}", saltTruck.load / SALT_CAP); }
+            else if (active == "salt") { H.SetMachine(MachineName()); H.SetFill("Saltet", $"{saltTruck.load:0.0} / {SALT_CAP:0} m³ · bredd {saltTruck.width:0} m{(saltTruck.on ? " · sprider" : "")}", saltTruck.load / SALT_CAP); }
             else if (active == "lorry") { H.SetMachine(MachineName()); H.SetFill("Flaket", $"{lorry.load:0.0} / {LORRY_CAP:0} m³ · lager {Mathf.RoundToInt(lorry.layer * 100)} cm{(lorry.spread ? " · sprider" : "")}", lorryFill()); }
             else if (FMc != null)
             {
@@ -85,9 +128,10 @@ namespace Backlot
             else if (active == "loader")
             {
                 var T = tools != null ? tools[toolKey] : null;
-                H.SetMachine("Hjullastare" + (T != null && toolKey != "bucket" ? " · " + T.name.ToLower() : ""));
-                if (loader.tool == "plow") H.SetFill("Plogbladet", $"vinkel {Mathf.RoundToInt(plowAng * 57.3f)}° · {(plowRest ? "på vägen" : "lyft")}", plowRest ? 1 : 0);
+                H.SetMachine((HasVolvoLoader?"Volvo L70H":"Hjullastare") + (T != null && toolKey != "bucket" ? " · " + T.name.ToLower() : ""));
+                if (IsPlow(loader.tool)) H.SetFill(loader.tool=="wide_plow"?"Bredplog 4,1 m":"Plogbladet", $"vinkel {Mathf.RoundToInt(plowAng * 57.3f)}° · {(plowRest ? "på vägen" : "lyft")}", plowRest ? 1 : 0);
                 else if (loader.tool == "blower") H.SetFill("Snöslungan", $"utkast {Mathf.RoundToInt(loaderChuteAngle * Mathf.Rad2Deg)}°", loaderBlowerBuffer / LoaderBlowerCapacity);
+                else if (SNOW && bucketSalt>.001f) H.SetFill("Salt i skopan",$"{bucketSalt:0.00} m³",bucketSalt/loader.cap);
                 else if (SNOW) H.SetFill("Snö i skopan", $"{loader.load:0.00} m³", loader.load / loader.cap);
                 else if (loader.tool == "forks") H.SetFill("Gafflarna", held != null ? $"{(held.kind == "bag" ? "Storsäck" : "Stenblock")} · {held.w:0.0} t" : "tomma", held != null ? 1 : 0);
                 else H.SetFill("Skopan", $"{loader.load:0.00} m³ · {tonnesOf(loader.mix):0.0} t", loader.load / loader.cap);
@@ -96,8 +140,11 @@ namespace Backlot
             H.SetGear(gearOf[active]);
             if (SNOW)
             {
-                int c = Mathf.FloorToInt(shift.clock);
-                H.SetStats(new[] { (VILLAGE ? "Kvarnby" : "Paulus Hook", $"pass {shift.n} · {c / 60 % 24:00}:{c % 60:00}"), ("Plogat", $"{Mathf.RoundToInt(streetsCleared() * 100)} % av gatorna"), ("Flyttat", $"{moved:0} m³"), ("Intjänat", kr(shift.earned)) });
+                int c = Mathf.FloorToInt(SimulationClock);
+                var winterStats=new List<(string,string)> { (VILLAGE ? "Kvarnby" : "Paulus Hook", $"pass {shift.n} · {c / 60 % 24:00}:{c % 60:00}"), ("Plogat", $"{Mathf.RoundToInt(streetsCleared() * 100)} % av gatorna"), ("Flyttat", $"{moved:0} m³"), ("Intjänat", kr(shift.earned)), ("Bränsle", $"{Fuel(active):P0}"), (VILLAGE?"Kollegans runda":"",VILLAGE?CoworkerProgress:""), ("Saltlager", VILLAGE ? $"{saltStock:0.0} m³" : "—"),("Utomhus",OutdoorTemperatureText) };
+                var cabTemperature=OccupiedCabTemperatureText;
+                if(cabTemperature!=null)winterStats.Add(("I hytten",cabTemperature));
+                H.SetStats(winterStats);
             }
             if (RURAL)
             {

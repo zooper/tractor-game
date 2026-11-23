@@ -97,7 +97,7 @@ def edition(name):
         a=K.mat('edition_accent',accent,rough=.43,metal=.16)
         def trim(p):
             if name=='excavator': lightbar(p,m,.68,3.56,.35,.73)
-            elif name!='harvester': lightbar(p,m,0,roof+.04,rz)
+            elif name!='harvester': lightbar(p,m,0,3.264 if name=='loader' else roof+.04,rz)
             for s in [-1,1]:
                 label(p,m,title,(x*s,y,z),.65,.14,2*s)
                 p.add(a,box(.026,.045,.73,(s*(x+.008),y-.12,z),r=.012))
@@ -162,6 +162,10 @@ def edition(name):
                 if image: image.image=K.grime_image('native_'+n,color,.57,seed=72+len(n),size=1024)
         if 'glass' in n:
             bsdf.inputs['Roughness'].default_value=.12
+    if name in ('loader','salttruck'):
+        source=OUT.parent/'BlenderSources'; source.mkdir(exist_ok=True)
+        bpy.context.preferences.filepaths.save_version=0
+        bpy.ops.wm.save_as_mainfile(filepath=str(source/f'{name}.blend'),compress=True)
     EXPORT(str(OUT/f'{name}.glb'))
 
 
@@ -284,7 +288,7 @@ def main():
         script=SOURCES[name]
         entry=sys.argv[:]
         try:
-            sys.argv=['blender','--','--only',name.removeprefix('car_'),'--out',str(OUT/f'{name}.glb')]
+            sys.argv=['blender','--','--native','--only',name.removeprefix('car_'),'--out',str(OUT/f'{name}.glb')]
             C.export_glb=lambda path,objects=None: edition(name)
             runpy.run_path(str(HERE/f'{script}.py'),run_name='__main__')
         finally:

@@ -51,12 +51,12 @@ namespace Backlot
                 bool hit = hitAt(nx, nz, ny) && !hitAt(S.x, S.z, S.yaw); if (act) jamTick("salt", hit, thr != 0, dt);
                 if (hit) { Sfx.Thump(0.08f); S.v *= -0.2f; } else { S.x = nx; S.z = nz; S.yaw = ny; S.spin += S.v * dt / 0.55f; }
             }
-            if (act) S.width = clamp(S.width + (inp.dump - inp.curl) * 3 * dt, 3, 10);
+            if (act) S.width = clamp(S.width + (inp.dump - inp.curl) * 3 * dt, 3, Profile.Owns(WideSaltRotor) ? 13 : 10);
             float c = Mathf.Cos(S.yaw), s = Mathf.Sin(S.yaw), k = Mathf.Min(1, dt * 8); var hc = new float[4]; int q0 = 0;
             // tyres sink through soft snow almost to the pavement
             foreach (var (lx, lz) in new[] { (-1.1f, 3.6f), (1.1f, 3.6f), (-1.1f, -2f), (1.1f, -2f) }) { float px = S.x + c * lx + s * lz, pz = S.z - s * lx + c * lz; hc[q0++] = snowTyreSupport(px, pz); }
             S.y = lerp(S.y, (hc[0] + hc[1] + hc[2] + hc[3]) / 4, k); S.pitch = lerp(S.pitch, Mathf.Atan2((hc[0] + hc[1]) / 2 - (hc[2] + hc[3]) / 2, 5.6f), k); S.roll = lerp(S.roll, Mathf.Atan2((hc[1] + hc[3]) / 2 - (hc[0] + hc[2]) / 2, 2.2f), k);
-            bool spreading = S.on && S.load > 0 && Mathf.Abs(S.v) > 0.3f;
+            bool spreading = IgnitionOn("salt") && S.on && S.load > 0 && Mathf.Abs(S.v) > 0.3f;
             if (spreading)
             {
                 // salt lands in a band behind the spinner, as wide as the setting

@@ -11,7 +11,7 @@ namespace Backlot
             public Transform g, auger, chute;
             public readonly List<Transform> wheels = new List<Transform>(), steering = new List<Transform>();
             public float x,z,y,yaw,v,steer,spin,pitch,roll,chuteAngle=-1.35f,buffer;
-            public bool on=true;
+            public bool on;
             public Mover Mover => new Mover { x=x,z=z,y=y,yaw=yaw,v=v };
         }
         public Blower blower;
@@ -33,7 +33,7 @@ namespace Backlot
 
         void BuildBlower(float x,float z,float yaw)
         {
-            var B = blower = new Blower { x=x,z=z,yaw=yaw,y=snowTyreSupport(x,z) };
+            var B = blower = new Blower { x=x,z=z,yaw=yaw,y=snowTyreSupport(x,z),on=IgnitionOn("blower") };
             B.g = Node("snow blower",world);
             B.auger = Node("auger", B.g,0,.41f,1.77f);
             B.chute = Node("chute", B.g,0,.69f,1.42f);
@@ -70,16 +70,38 @@ namespace Backlot
             if (B.v!=0)
             {
                 float ny=B.yaw+B.v*Mathf.Tan(B.steer)/1.6f*dt,nx=B.x+Mathf.Sin(ny)*B.v*dt,nz=B.z+Mathf.Cos(ny)*B.v*dt;
-                bool hit=false;
-                for (int i=0;i<3;i++)
+                bool Board(float x,float z,float yaw)
                 {
-                    var prev=BlowerPoint(B.x,B.z,B.yaw,i); var next=BlowerPoint(nx,nz,ny,i);
-                    float r=.72f*jamR("blower");
-                    hit|=CrossesRinkBoard(prev.x,prev.y,next.x,next.y) || (obstacleHit(next.x,next.y,r,"blower") && !obstacleHit(prev.x,prev.y,r,"blower"));
+                    if(!NearLoaderBoard(x,z))return false;
+                    for(int i=0;i<3;i++)if(BoardMotionBlocked(BlowerPoint(B.x,B.z,B.yaw,i),BlowerPoint(x,z,yaw,i),.77f))return true;
+                    return false;
                 }
-                if (activeHere) jamTick("blower",hit,thr!=0,dt);
-                if (hit) { B.v*=-.2f; Sfx.Thump(.05f); }
-                else { B.x=nx; B.z=nz; B.yaw=ny; B.spin+=B.v*dt/.4f; }
+                bool Obstacle(float x,float z,float yaw)
+                {
+                    for(int i=0;i<3;i++)
+                    {
+                        var prev=BlowerPoint(B.x,B.z,B.yaw,i);var next=BlowerPoint(x,z,yaw,i);
+                        float r=.72f*jamR("blower");
+                        if(obstacleHit(next.x,next.y,r,"blower",false)&&!obstacleHit(prev.x,prev.y,r,"blower",false))return true;
+                    }
+                    return false;
+                }
+                bool board=Board(nx,nz,ny),hit=Obstacle(nx,nz,ny);
+                if(board)
+                {
+                    float sx=B.x,sz=B.z,sy=B.yaw,score=0;
+                    void Try(float x,float z,float yaw)
+                    {
+                        float travel=(x-B.x)*(x-B.x)+(z-B.z)*(z-B.z);
+                        if(travel>score&&!Board(x,z,yaw)&&!Obstacle(x,z,yaw)){sx=x;sz=z;sy=yaw;score=travel;}
+                    }
+                    Try(nx,B.z,ny);Try(B.x,nz,ny);Try(nx,B.z,B.yaw);Try(B.x,nz,B.yaw);
+                    if(score>0){nx=sx;nz=sz;ny=sy;board=hit=false;}
+                }
+                if(activeHere)jamTick("blower",hit,thr!=0,dt);
+                if(board)B.v=0;
+                else if(hit){B.v*=-.2f;Sfx.Thump(.05f);}
+                else { B.spin+=Mathf.Sign(B.v)*hypot(nx-B.x,nz-B.z)/.4f; B.x=nx;B.z=nz;B.yaw=ny; }
             }
             float c=Mathf.Cos(B.yaw),s=Mathf.Sin(B.yaw),k=Mathf.Min(1,dt*8);
             float Height(float x,float z)=>snowTyreSupport(B.x+c*x+s*z,B.z-s*x+c*z);
@@ -92,7 +114,7 @@ namespace Backlot
             B.chute.localRotation=Ry(B.chuteAngle);
             foreach (var w in B.wheels) w.localRotation=Rx(B.spin);
             foreach (var w in B.steering) w.localRotation=Ry(B.steer);
-            if (!B.on) return Mathf.Abs(thr);
+            if (!IgnitionOn("blower") || !B.on) return Mathf.Abs(thr);
             B.auger.localRotation*=Rx(18*dt);
             if (!shift.started || shift.over) return Mathf.Abs(thr);
 

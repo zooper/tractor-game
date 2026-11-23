@@ -9,6 +9,7 @@ namespace Backlot
         static RecordedAudio recordings;
         internal static bool PlaysRecording(Audio.Motor motor) => recordings != null && recordings.Playing(motor);
         internal static Audio Output => audio;
+        internal static AudioSource LoaderRecording => recordings?.LoaderVoice;
         public static void Init(Game game)
         {
             var go=new GameObject("Machine audio"); go.transform.SetParent(game.transform,false);
@@ -23,6 +24,7 @@ namespace Backlot
             if(audio)
             {
                 var mix=game.SoundMix(dt,thr,hyd,stall);
+                mix.engineOff=!game.IgnitionOn(game.active);
                 mix.recorded=recordings.HasEngine(mix.motor);
                 recordings.Update(mix,dt);
                 audio.Feed(mix);
@@ -77,8 +79,8 @@ namespace Backlot
                 default:
                     s.motor=Audio.Motor.Loader;
                     if(loader.tool=="blower") s.auger=shift.started && !shift.over?.74f+Mathf.Clamp01(loaderBlowerBuffer/LoaderBlowerCapacity)*.24f:0;
-                    if(loader.tool=="plow") s.metal=Mathf.Max(s.metal,plowRest?contact*.74f:0);
-                    if(loader.tool=="blower" || loader.tool=="plow") s.hydraulic=Mathf.Max(s.hydraulic,Mathf.Abs(input.curl-input.dump)*.60f);
+                    if(IsPlow(loader.tool)) s.metal=Mathf.Max(s.metal,plowRest?contact*.74f:0);
+                    if(loader.tool=="blower" || IsPlow(loader.tool)) s.hydraulic=Mathf.Max(s.hydraulic,Mathf.Abs(input.curl-input.dump)*.60f);
                     // Material moved by the tool, not falling clumps or throttle alone, loads the engine.
                     float work = Mathf.Clamp01((Sfx.scoop + Sfx.push) * rate * (SNOW ? .12f : .20f));
                     if(loader.tool=="blower") work=Mathf.Max(work,Mathf.Clamp01(loaderBlowerBuffer/LoaderBlowerCapacity)*.8f);

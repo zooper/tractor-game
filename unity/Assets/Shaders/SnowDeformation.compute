@@ -1,0 +1,41 @@
+#pragma kernel Resample
+#pragma kernel Normals
+
+StructuredBuffer<float2> _Cpu;
+StructuredBuffer<float4> _Source;
+RWStructuredBuffer<float4> _Destination;
+int2 _CpuSize, _FineSize;
+
+float2 Column(int2 p)
+{
+    p=clamp(p,0,_CpuSize-1);
+    return _Cpu[p.x+p.y*_CpuSize.x];
+}
+
+[numthreads(8,8,1)]
+void Resample(uint3 id:SV_DispatchThreadID)
+{
+    if(any(id.xy >= (uint2)_FineSize))return;
+    float2 p=float2(id.xy)*.2-.5;
+    int2 a=(int2)floor(p);
+    float2 f=frac(p);
+    float2 h=lerp(lerp(Column(a),Column(a+int2(1,0)),f.x),
+                  lerp(Column(a+int2(0,1)),Column(a+int2(1,1)),f.x),f.y);
+    _Destination[id.x+id.y*_FineSize.x]=float4(h.x,h.y,0,0);
+}
+
+float2 HeightAndPack(int2 p)
+{
+    p=clamp(p,0,_FineSize-1);
+    return _Source[p.x+p.y*_FineSize.x].xy;
+}
+[numthreads(8,8,1)]
+void Normals(uint3 id:SV_DispatchThreadID)
+{
+    if(any(id.xy >= (uint2)_FineSize))return;
+    int2 p=int2(id.xy);
+    float dx=HeightAndPack(p+int2(1,0)).x-HeightAndPack(p-int2(1,0)).x;
+    float dz=HeightAndPack(p+int2(0,1)).x-HeightAndPack(p-int2(0,1)).x;
+    float2 h=HeightAndPack(p);
+    _Destination[id.x+id.y*_FineSize.x]=float4(h.x,normalize(float3(-dx,.06,-dz)).xz,h.y);
+}

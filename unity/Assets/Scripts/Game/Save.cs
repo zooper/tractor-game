@@ -11,6 +11,25 @@ namespace Backlot
     [System.Serializable]
     public class SaveCore
     {
+        public float[] ice;
+        public int drivewayJob;
+        public Game.CabClimate[] climate;
+        public string[] fuelKeys;
+        public float[] fuelValues;
+        public bool hasSaltService,saltBlade;
+        public float saltLoad,saltStock,bucketSalt,saltYaw;
+        public Vector3 saltPosition;
+        public Vector3[] rinkGoals;
+        public Vector3 resurfacerPosition;
+        public float resurfacerYaw, pedestrianYaw;
+        public int rinkOccupancy;
+        public Vector3 pedestrianPosition;
+        public bool resurfacerWater,resurfacerRunning;
+        public bool hasShiftState, shiftStarted, shiftOver;
+        public float shiftSnowRate, shiftEarned;
+        public int savedClockRate;
+        public bool hasWorldClock;
+        public double worldClockOffset,freeWorldMinutes,preciseWorkMinutes;
         public int v = 1; public string scn; public int N; public int timeIdx; public float moved;
         public float lx, lz, ly, ltF, ltR, lphi, la, lb, lload; public float[] lmix; public string toolKey, active;
         public float ex, ez, eyaw, esw, ebA, esR, ebR, eload; public float[] emix;
@@ -20,10 +39,25 @@ namespace Backlot
         public byte[] fAlive, fMark; public List<LogSave> logs = new List<LogSave>(); public int[] bunk, piles; public List<Game.Trakt> trakts = new List<Game.Trakt>();
         public Game.RurSave rur;
         public Game.BlowerSave blower;
-        public string loaderSnowTool;
+        public string loaderSnowTool,loaderModel;
+        public ParkedLoaderSave parkedLoader,falkenParking;
+        public string parkedLoaderModel,falkenParkingModel;
+        public ItemSave loaderHeld;
+        public int loaderSignal;
+        public bool hasLoaderFleet,loaderRunning,loaderBucketFloat,loaderPlowFloat,loaderBlowerFloat;
+        public float loaderSpin,loaderRpm,loaderPitch,loaderRollF,loaderRollR;
+        public int shelteredSnowVersion;
         public float loaderChuteAngle, loaderBlowerBuffer;
         public float[] bladeSnow;
+        public Vector2[] drySnowPacked;
+        public DrySnow.SnowGridSimulation.Carry drySnowCarry,dryHelperCarry;
         public int bladeDirection;
+        public int snowShiftNumber;
+        public float snowShiftClock;
+        public float coworkerDistance, coworkerWork;
+        public float[] coworkerSnow;
+        public int coworkerBladeDirection, coworkerPlanVersion;
+        public int[] coworkerServiced;
         public string[] workLightsOff, beaconsOff;
         public float bladeAngle;
         public bool hasBladeAngle;
@@ -46,18 +80,31 @@ namespace Backlot
 
         public static void Write(Game G)
         {
+            G.SettleBucketBow();
             if (!G || !G.ready) return;
             try
             {
                 var c = G.MakeCore();
                 string path = PathFor(G.SCN);
                 Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-                using var fs = File.Create(path);
-                using var gz = new GZipStream(fs, System.IO.Compression.CompressionLevel.Fastest);
-                using var w = new BinaryWriter(gz);
-                var json = JsonUtility.ToJson(new Wrap { core = c, plantMixFlat = Flat(c.plantMix), gearKeys = new List<string>(c.gears.Keys), gearVals = new List<int>(c.gears.Values) });
-                w.Write(json);
-                Arr(w, G.h); Arr(w, G.hMin); w.Write(G.mat.Length); w.Write(G.mat); Arr(w, G.dist);
+                string temporary=path+".tmp";
+                try
+                {
+                    using (var fs=File.Create(temporary))
+                    {
+                        using(var gz=new GZipStream(fs,System.IO.Compression.CompressionLevel.Fastest,true))
+                        using(var w=new BinaryWriter(gz))
+                        {
+                            var json=JsonUtility.ToJson(new Wrap { core=c, plantMixFlat=Flat(c.plantMix), gearKeys=new List<string>(c.gears.Keys), gearVals=new List<int>(c.gears.Values) });
+                            w.Write(json);
+                            Arr(w,G.h);Arr(w,G.hMin);w.Write(G.mat.Length);w.Write(G.mat);Arr(w,G.dist);
+                        }
+                        fs.Flush(true);
+                    }
+                    if(File.Exists(path))File.Replace(temporary,path,null);
+                    else File.Move(temporary,path);
+                }
+                finally { if(File.Exists(temporary))File.Delete(temporary); }
             }
             catch (System.Exception e) { Debug.LogWarning("save: " + e.Message); }
         }

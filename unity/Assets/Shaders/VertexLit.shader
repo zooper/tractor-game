@@ -7,12 +7,19 @@ Shader "Backlot/VertexLit"
     {
         _BaseColor ("Colour", Color) = (1,1,1,1)
         _BaseMap ("Texture", 2D) = "white" {}
+        _Display ("Unlit display", Float) = 0
         _Roughness ("Roughness", Range(0,1)) = 0.85
         _Metallic ("Metalness", Range(0,1)) = 0
         [HDR] _Emission ("Emission", Color) = (0,0,0,0)
+        _EmissionMap ("Emission texture", 2D) = "white" {}
         _UseVertexColor ("Use vertex colour", Float) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 1
         _Surface ("Transparent", Float) = 0
+        [HideInInspector] _IceTerrain ("Rink gloss in vertex alpha", Float) = 0
+        [HideInInspector] _WinterGlass ("Glass frost and snow", Vector) = (0,0,0,0)
+        [HideInInspector] _SweepOrigin ("Wiper origin", Vector) = (0,0,0,0)
+        [HideInInspector] _SweepUp ("Wiper up", Vector) = (0,1,0,0)
+        [HideInInspector] _SweepRight ("Wiper right", Vector) = (1,0,0,0)
         [HideInInspector] _SrcBlend ("Src", Float) = 1
         [HideInInspector] _DstBlend ("Dst", Float) = 0
         [HideInInspector] _ZWrite ("ZWrite", Float) = 1
@@ -23,9 +30,11 @@ Shader "Backlot/VertexLit"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseColor; float4 _BaseMap_ST; float _Roughness; float _Metallic; float4 _Emission; float _UseVertexColor; float _Surface;
+            float4 _BaseColor; float4 _BaseMap_ST; float _Roughness; float _Metallic; float4 _Emission; float _UseVertexColor; float _Surface; float _Display; float _IceTerrain;
+            float4 _SweepOrigin; float4 _SweepUp; float4 _SweepRight; float4 _WinterGlass;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
         ENDHLSL
 
         Pass
@@ -75,7 +84,35 @@ Shader "Backlot/VertexLit"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                if (_Display > .5) return half4(tex.rgb, 1);
                 half4 albedo = _BaseColor * i.col * tex;
+                float crystal=0;
+                if (_Surface > .5 && _WinterGlass.x+_WinterGlass.y > .001)
+                {
+                    float3 p=TransformWorldToObject(i.ws);
+                    float2 g=float2(p.x+p.z*.71,p.y+p.z*.23);
+                    float2 cell=floor(g*30), local=frac(g*30)-.5;
+                    float3 seed=frac(sin(float3(dot(cell,float2(57.2,23.4)),dot(cell,float2(12.7,76.3)),dot(cell,float2(37.3,67.7))))*43758.54);
+                    local-=(seed.xy-.5)*.59;
+                    float blade=1-smoothstep(.025,.09,min(abs(local.x),min(abs(local.x-local.y*.72),abs(local.x+local.y*.72))));
+                    float arms=blade*(1-smoothstep(.19,.43,length(local)));
+                    crystal=arms*smoothstep(1-_WinterGlass.x*.96,1-_WinterGlass.x*.96+.19,seed.z);
+                    float frost=_WinterGlass.x*.14+crystal*.60;
+                    float snow=_WinterGlass.y*(.14+.35*smoothstep(.48,.87,seed.y));
+                    albedo.a=lerp(albedo.a,.87,saturate(frost+snow));
+                    albedo.rgb=lerp(albedo.rgb,float3(.84,.92,.98),saturate(frost*2+snow));
+                }
+                if (_Surface > .5 && _SweepOrigin.w > 0)
+                {
+                    float3 offset = i.ws - _SweepOrigin.xyz;
+                    float x = dot(offset, _SweepRight.xyz), y = dot(offset, _SweepUp.xyz);
+                    float depth = abs(dot(offset, cross(_SweepRight.xyz, _SweepUp.xyz)));
+                    float radius = length(float2(x,y));
+                    float angle = atan2(x,max(.0001,y));
+                    float arc = smoothstep(.31,.36,radius) * (1-smoothstep(.68,.73,radius));
+                    arc *= (1-smoothstep(.046,.085,depth)) * (1-smoothstep(.58,.73,abs(angle+.26))) * step(0,y);
+                    albedo.a = lerp(albedo.a, max(lerp(_SweepUp.w,.87,saturate(_WinterGlass.x*.14+crystal*.60)), albedo.a - _SweepOrigin.w), arc);
+                }
                 float3 n = normalize(i.nw); if (front) n = -n; // mirrored camera: "front" is the far side
                 InputData d = (InputData)0;
                 d.positionWS = i.ws; d.normalWS = n; d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.ws);
@@ -85,8 +122,17 @@ Shader "Backlot/VertexLit"
                 d.shadowMask = half4(1,1,1,1);
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = albedo.rgb; s.alpha = albedo.a; s.metallic = _Metallic; s.smoothness = 1 - _Roughness;
-                s.occlusion = 1; s.emission = _Emission.rgb; s.specular = 0; s.normalTS = float3(0,0,1);
+                s.occlusion = 1; s.emission = _Emission.rgb * SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,i.uv).rgb + crystal*.24; s.specular = 0; s.normalTS = float3(0,0,1);
+                half glaze = _IceTerrain * saturate(i.col.a);
+                s.smoothness = lerp(s.smoothness, .93, glaze);
                 half4 c = UniversalFragmentPBR(d, s);
+                if (glaze > .001)
+                {
+                    // Sky sheen remains visible outside the narrow sun glint, particularly from the cab.
+                    half horizon = pow(1 - saturate(dot(n, d.viewDirectionWS)), 3);
+                    half3 sky = max(SampleSH(half3(0,1,0)), half3(.045,.059,.085));
+                    c.rgb += glaze * sky * (.11 + .72 * horizon);
+                }
                 c.rgb = MixFog(c.rgb, i.fog);
                 return half4(c.rgb, _Surface > 0.5 ? albedo.a : 1);
             }
